@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import QRCode from 'qrcode'
 
 type Props = { onMenuOpen: (tableCode: string) => void }
 
@@ -7,7 +8,12 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
   const { t } = useTranslation()
   const [code, setCode] = useState('')
   const [status, setStatus] = useState<'idle' | 'scanning' | 'error'>('idle')
+  const [qrImage, setQrImage] = useState('')
   const video = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    void QRCode.toDataURL('ZAAD-TABLE-01', { width: 220, margin: 2 }).then(setQrImage)
+  }, [])
 
   function submitCode(event: React.FormEvent) {
     event.preventDefault()
@@ -46,6 +52,8 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
     <section className="qr-entry" aria-labelledby="qr-entry-title">
       <h2 id="qr-entry-title">{t('qrEntryTitle')}</h2>
       <p>{t('qrEntryHelp')}</p>
+      {qrImage && <img className="table-qr" src={qrImage} alt={t('tableQrAlt')} />}
+      <p className="qr-code-label">ZAAD-TABLE-01</p>
       <button type="button" className="device-button" onClick={() => void scanQr()}>{t('scanQr')} <span>{status === 'scanning' ? t('scanning') : ''}</span></button>
       <form className="manual-code" onSubmit={submitCode}>
         <label htmlFor="table-code">{t('manualCode')}</label>

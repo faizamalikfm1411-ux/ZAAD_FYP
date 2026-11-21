@@ -39,5 +39,6 @@
   "manualCode": "Table code",
   "openMenu": "Open menu",
   "invalidTableCode": "QR or table code not recognized.",
-  "menuLoaded": "Menu loaded with {{count}} dishes."
+  "menuLoaded": "Menu loaded with {{count}} dishes.",
+  "tableQrAlt": "ZAAD table QR code"
 }

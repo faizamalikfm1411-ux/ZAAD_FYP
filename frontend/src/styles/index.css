@@ -79,6 +79,8 @@ h1 { margin: 0; color: #4f46e5; font-size: clamp(2rem, 10vw, 3.25rem); letter-sp
 .manual-code input { min-height: 2.75rem; border: 1px solid #cbd5e1; border-radius: .6rem; padding: .65rem .8rem; }
 .manual-code button { min-height: 2.75rem; border: 0; border-radius: .6rem; color: #fff; background: #4f46e5; cursor: pointer; font-weight: 700; }
 .qr-video { width: 1px; height: 1px; opacity: 0; }
+.table-qr { display: block; width: 13.75rem; height: 13.75rem; margin: 1rem auto .35rem; border-radius: .5rem; background: #fff; }
+.qr-code-label { margin: 0 0 .8rem !important; text-align: center; font-family: ui-monospace, monospace; font-size: .8rem !important; letter-spacing: .04em; }
 .language-switch { min-height: 2.75rem; border: 0; border-radius: .75rem; padding: .65rem 1rem; color: #fff; background: #4f46e5; cursor: pointer; font-weight: 700; }
 .language-switch:hover { background: #4338ca; }
 .language-switch:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }

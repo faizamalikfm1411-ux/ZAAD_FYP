@@ -39,5 +39,6 @@
   "manualCode": "میز کا کوڈ",
   "openMenu": "مینو کھولیں",
   "invalidTableCode": "کیو آر یا میز کا کوڈ تسلیم نہیں ہوا۔",
-  "menuLoaded": "{{count}} ڈشز والا مینو لوڈ ہو گیا۔"
+  "menuLoaded": "{{count}} ڈشز والا مینو لوڈ ہو گیا۔",
+  "tableQrAlt": "زاد میز کا کیو آر کوڈ"
 }
