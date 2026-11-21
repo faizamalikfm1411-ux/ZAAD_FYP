@@ -67,6 +67,18 @@ h1 { margin: 0; color: #4f46e5; font-size: clamp(2rem, 10vw, 3.25rem); letter-sp
 .caution-panel { color: #92400e; background: #fef3c7; }
 .danger-panel p, .caution-panel { margin: 0; }
 .danger-panel p + p { margin-top: .45rem; }
+.safety-banner { margin-top: .85rem; padding: .85rem; border-radius: .7rem; border: 1px solid; }
+.safety-banner-heading { display: flex; align-items: center; gap: .5rem; }
+.safety-banner-icon { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; color: #fff; font-weight: 800; }
+.safety-banner p { margin: .45rem 0 0; font-size: .88rem; }
+.safety-banner button { min-height: 2.75rem; margin-top: .75rem; border: 0; border-radius: .55rem; padding: .6rem .8rem; color: #fff; background: #92400e; cursor: pointer; font-weight: 700; }
+.safety-banner-safe { color: #166534; border-color: #86efac; background: #f0fdf4; }
+.safety-banner-safe .safety-banner-icon { background: #16a34a; }
+.safety-banner-caution { color: #92400e; border-color: #fcd34d; background: #fffbeb; }
+.safety-banner-caution .safety-banner-icon { background: #d97706; }
+.safety-banner-danger { color: #991b1b; border-color: #fca5a5; background: #fef2f2; }
+.safety-banner-danger .safety-banner-icon { background: #dc2626; }
+.acknowledged { font-weight: 700; }
 .profile-gate { margin-top: 1rem; padding: 1rem; border: 1px solid #c7d2fe; border-radius: .8rem; background: #eef2ff; }
 .profile-gate h2 { margin: 0; font-size: 1rem; }
 .profile-gate p { margin: .45rem 0 .8rem; color: #475569; font-size: .9rem; }
