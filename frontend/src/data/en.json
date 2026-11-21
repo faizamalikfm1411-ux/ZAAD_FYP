@@ -13,5 +13,13 @@
   "checkPassed": "Passed",
   "checkFailed": "Failed or blocked",
   "installedPath": "Supported path: installed iOS PWA",
-  "browserPath": "Supported path: browser tab"
+  "browserPath": "Supported path: browser tab",
+  "voiceCheckTitle": "Urdu voice test",
+  "voiceCheckHelp": "Tap start, say a short Urdu phrase, and record the transcript and verdict for this phone and browser.",
+  "startUrduTest": "Start Urdu test",
+  "stopListening": "Stop listening",
+  "listening": "Listening...",
+  "voicePassed": "Passed",
+  "voiceUnsupported": "Unsupported on this browser",
+  "voiceFailed": "Failed or permission denied"
 }

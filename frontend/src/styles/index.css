@@ -47,6 +47,7 @@ h1 { margin: 0; color: #4f46e5; font-size: clamp(2rem, 10vw, 3.25rem); letter-sp
 .device-actions { display: grid; gap: .65rem; margin-top: .85rem; }
 .device-button { display: flex; justify-content: space-between; gap: .75rem; min-height: 2.75rem; padding: .65rem .85rem; border: 1px solid #cbd5e1; border-radius: .7rem; color: #172033; background: #f8fafc; cursor: pointer; text-align: start; }
 .device-button span { color: #64748b; font-size: .8rem; }
+.voice-transcript { padding: .75rem; border-radius: .7rem; background: #f8fafc; font-size: 1.1rem !important; }
 .language-switch { min-height: 2.75rem; border: 0; border-radius: .75rem; padding: .65rem 1rem; color: #fff; background: #4f46e5; cursor: pointer; font-weight: 700; }
 .language-switch:hover { background: #4338ca; }
 .language-switch:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }

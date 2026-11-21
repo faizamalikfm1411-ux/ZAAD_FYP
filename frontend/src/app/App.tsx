@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, type Dish, type Profile } from '../lib/api'
 import LanguageSwitch from '../ui/LanguageSwitch'
 import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
+import UrduVoiceCheck from '../ui/UrduVoiceCheck'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -46,6 +47,7 @@ export default function App() {
             </div>
           )}
           <DeviceCapabilityCheck />
+          <UrduVoiceCheck />
         </div>
       </section>
     </main>

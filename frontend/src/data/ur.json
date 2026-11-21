@@ -13,5 +13,13 @@
   "checkPassed": "کامیاب",
   "checkFailed": "ناکام یا مسدود",
   "installedPath": "معاون راستہ: انسٹال شدہ آئی او ایس پی ڈبلیو اے",
-  "browserPath": "معاون راستہ: براؤزر ٹیب"
+  "browserPath": "معاون راستہ: براؤزر ٹیب",
+  "voiceCheckTitle": "اردو آواز کا ٹیسٹ",
+  "voiceCheckHelp": "شروع کریں دبائیں، مختصر اردو جملہ بولیں، پھر اس فون اور براؤزر کا متن اور نتیجہ ریکارڈ کریں۔",
+  "startUrduTest": "اردو ٹیسٹ شروع کریں",
+  "stopListening": "سننا بند کریں",
+  "listening": "سن رہا ہے...",
+  "voicePassed": "کامیاب",
+  "voiceUnsupported": "اس براؤزر میں معاون نہیں",
+  "voiceFailed": "ناکام یا اجازت نہیں ملی"
 }
