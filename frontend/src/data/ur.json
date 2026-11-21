@@ -1,5 +1,7 @@
 {
   "welcome": "زاد میں خوش آمدید",
   "tagline": "آپ کا اسمارٹ اے آر مینو",
-  "switchTo": "English"
+  "switchTo": "English",
+  "signedInAs": "{{name}} کے طور پر سائن اِن ہیں",
+  "calories": "{{count}} کیلوریز"
 }

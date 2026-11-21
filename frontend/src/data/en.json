@@ -1,5 +1,7 @@
 {
   "welcome": "Welcome to ZAAD",
   "tagline": "Your smart AR menu",
-  "switchTo": "اردو"
+  "switchTo": "اردو",
+  "signedInAs": "Signed in as {{name}}",
+  "calories": "{{count}} kcal"
 }
