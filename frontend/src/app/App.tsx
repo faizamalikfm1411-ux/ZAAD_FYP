@@ -49,7 +49,7 @@ export default function App() {
             </div>
           )}
           {selectedDish && (
-            profile && <DishDetailShell dish={selectedDish} profile={profile} />
+            profile && <DishDetailShell dish={selectedDish} profile={profile} dishes={dishes} />
           )}
           <DeviceCapabilityCheck />
           <UrduVoiceCheck />

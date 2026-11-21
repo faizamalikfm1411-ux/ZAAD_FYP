@@ -27,5 +27,6 @@
   "safety": { "SAFE": "SAFE", "CAUTION": "CAUTION", "DANGER": "DANGER" },
   "cautionWarning": "Caution: this dish contains an allergen that needs review.",
   "dangerBlocked": "This dish is blocked because {{name}} matches your allergen profile.",
-  "safeAlternative": "Try this safe alternative: {{name}}."
+  "safeAlternative": "Try this safe alternative: {{name}}.",
+  "noSafeAlternative": "No safe alternative is available."
 }

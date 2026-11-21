@@ -5,14 +5,15 @@ import { getDishSafety } from '../../safety/dishSafety'
 
 const ModelViewerPanel = lazy(() => import('./ModelViewerPanel'))
 
-type Props = { dish: Dish; profile: Profile }
+type Props = { dish: Dish; profile: Profile; dishes: Dish[] }
 
-export default function DishDetailShell({ dish, profile }: Props) {
+export default function DishDetailShell({ dish, profile, dishes }: Props) {
   const { t, i18n } = useTranslation()
   const isUrdu = (i18n.resolvedLanguage ?? i18n.language).startsWith('ur')
   const safety = getDishSafety(dish, profile)
   const dishName = isUrdu ? dish.nameUr : dish.name
-  const safeAlternative = safety === 'DANGER' ? 'Chicken Biryani' : ''
+  const alternative = dishes.find((candidate) => candidate.id !== dish.id && getDishSafety(candidate, profile) === 'SAFE')
+  const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : t('noSafeAlternative')
 
   return (
     <section className={`dish-detail-shell safety-${safety.toLowerCase()}`} aria-labelledby="dish-detail-title">
@@ -23,7 +24,7 @@ export default function DishDetailShell({ dish, profile }: Props) {
       {safety === 'DANGER' ? (
         <div className="danger-panel" role="alert">
           <p>{t('dangerBlocked', { name: dishName })}</p>
-          <p>{t('safeAlternative', { name: safeAlternative })}</p>
+          <p>{t('safeAlternative', { name: alternativeName })}</p>
         </div>
       ) : (
         <>
