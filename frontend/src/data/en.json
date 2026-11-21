@@ -21,5 +21,7 @@
   "listening": "Listening...",
   "voicePassed": "Passed",
   "voiceUnsupported": "Unsupported on this browser",
-  "voiceFailed": "Failed or permission denied"
+  "voiceFailed": "Failed or permission denied",
+  "viewDish": "View 3D",
+  "loadingViewer": "Loading 3D viewer..."
 }

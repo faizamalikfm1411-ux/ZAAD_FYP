@@ -21,5 +21,7 @@
   "listening": "سن رہا ہے...",
   "voicePassed": "کامیاب",
   "voiceUnsupported": "اس براؤزر میں معاون نہیں",
-  "voiceFailed": "ناکام یا اجازت نہیں ملی"
+  "voiceFailed": "ناکام یا اجازت نہیں ملی",
+  "viewDish": "تھری ڈی دیکھیں",
+  "loadingViewer": "تھری ڈی ویور لوڈ ہو رہا ہے..."
 }

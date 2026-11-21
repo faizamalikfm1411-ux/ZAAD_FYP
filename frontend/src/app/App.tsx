@@ -1,15 +1,18 @@
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useEffect, useState } from 'react'
 import { api, type Dish, type Profile } from '../lib/api'
 import LanguageSwitch from '../ui/LanguageSwitch'
 import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
 import UrduVoiceCheck from '../ui/UrduVoiceCheck'
+
+const ModelViewerPanel = lazy(() => import('../features/dish-ar/ModelViewerPanel'))
 
 export default function App() {
   const { t, i18n } = useTranslation()
   const isUrdu = (i18n.resolvedLanguage ?? i18n.language).startsWith('ur')
   const [profile, setProfile] = useState<Profile>()
   const [dishes, setDishes] = useState<Dish[]>([])
+  const [selectedDish, setSelectedDish] = useState<Dish>()
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -41,10 +44,19 @@ export default function App() {
               {dishes.map((dish) => (
                 <article className="dish-card" key={dish.id}>
                   <strong>{isUrdu ? dish.nameUr : dish.name}</strong>
-                  <span>{t('calories', { count: dish.calories })}</span>
+                  <button type="button" onClick={() => setSelectedDish(dish)}>{t('viewDish')}</button>
                 </article>
               ))}
             </div>
+          )}
+          {selectedDish && (
+            <Suspense fallback={<p className="api-state">{t('loadingViewer')}</p>}>
+              <ModelViewerPanel
+                modelUrl={selectedDish.modelUrl}
+                poster={selectedDish.thumbnail}
+                alt={isUrdu ? selectedDish.nameUr : selectedDish.name}
+              />
+            </Suspense>
           )}
           <DeviceCapabilityCheck />
           <UrduVoiceCheck />
