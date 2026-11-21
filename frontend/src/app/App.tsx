@@ -5,6 +5,7 @@ import LanguageSwitch from '../ui/LanguageSwitch'
 import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
 import UrduVoiceCheck from '../ui/UrduVoiceCheck'
 import DishDetailShell from '../features/dish-ar/DishDetailShell'
+import QrMenuEntry from '../ui/QrMenuEntry'
 import { requestedDishAfterProfile } from './guards/dishGuard'
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
   const [selectedDish, setSelectedDish] = useState<Dish>()
   const [requestedDish, setRequestedDish] = useState<Dish>()
   const [profileGateOpen, setProfileGateOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -60,9 +62,11 @@ export default function App() {
         <div className="welcome-copy">
           <p className="welcome-title">{t('welcome')}</p>
           <p className="tagline">{t('tagline')}</p>
+          {!menuOpen && <QrMenuEntry onMenuOpen={() => setMenuOpen(true)} />}
+          {menuOpen && <p className="api-state">{t('menuLoaded', { count: dishes.length })}</p>}
           {error && <p role="alert" className="api-state error">Unable to load the mock menu.</p>}
           {profile && <p className="api-state">{t('signedInAs', { name: profile.name })}</p>}
-          {dishes.length > 0 && (
+          {menuOpen && dishes.length > 0 && (
             <div className="dish-list" aria-label="Mock menu">
               {dishes.map((dish) => (
                 <article className="dish-card" key={dish.id}>

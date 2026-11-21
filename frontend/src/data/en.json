@@ -31,5 +31,13 @@
   "noSafeAlternative": "No safe alternative is available.",
   "profileRequired": "Complete your profile first",
   "profileRequiredHelp": "Your requested dish, {{name}}, will open after your profile is complete.",
-  "completeProfile": "Complete profile"
+  "completeProfile": "Complete profile",
+  "qrEntryTitle": "Open your table menu",
+  "qrEntryHelp": "Scan the ZAAD table QR code or enter the table code manually.",
+  "scanQr": "Scan QR code",
+  "scanning": "Scanning...",
+  "manualCode": "Table code",
+  "openMenu": "Open menu",
+  "invalidTableCode": "QR or table code not recognized.",
+  "menuLoaded": "Menu loaded with {{count}} dishes."
 }

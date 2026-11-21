@@ -31,5 +31,13 @@
   "noSafeAlternative": "کوئی محفوظ متبادل دستیاب نہیں۔",
   "profileRequired": "پہلے اپنا پروفائل مکمل کریں",
   "profileRequiredHelp": "آپ کی مطلوبہ ڈش، {{name}}، پروفائل مکمل ہونے کے بعد کھلے گی۔",
-  "completeProfile": "پروفائل مکمل کریں"
+  "completeProfile": "پروفائل مکمل کریں",
+  "qrEntryTitle": "اپنی میز کا مینو کھولیں",
+  "qrEntryHelp": "زاد میز کا کیو آر کوڈ اسکین کریں یا میز کا کوڈ درج کریں۔",
+  "scanQr": "کیو آر کوڈ اسکین کریں",
+  "scanning": "اسکین ہو رہا ہے...",
+  "manualCode": "میز کا کوڈ",
+  "openMenu": "مینو کھولیں",
+  "invalidTableCode": "کیو آر یا میز کا کوڈ تسلیم نہیں ہوا۔",
+  "menuLoaded": "{{count}} ڈشز والا مینو لوڈ ہو گیا۔"
 }

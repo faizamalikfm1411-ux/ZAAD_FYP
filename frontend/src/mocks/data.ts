@@ -46,4 +46,10 @@ export const mockDishes = [
     thumbnail: '/icons/icon-192.png',
     modelUrl: '/models/peanut-dessert.glb',
   },
+  {
+    id: 'dish-burger', name: 'Classic Burger', nameUr: 'کلاسک برگر', description: 'Grilled beef burger.', descriptionUr: 'گرل کیا ہوا بیف برگر۔', category: 'Fast Food', calories: 570, allergens: ['gluten'], thumbnail: '/icons/icon-192.png', modelUrl: '/models/classic-burger.glb',
+  },
+  {
+    id: 'dish-kheer', name: 'Rice Kheer', nameUr: 'چاول کی کھیر', description: 'Creamy rice pudding.', descriptionUr: 'ملائی دار چاول کی کھیر۔', category: 'Desserts', calories: 290, allergens: ['dairy'], thumbnail: '/icons/icon-192.png', modelUrl: '/models/rice-kheer.glb',
+  },
 ]
