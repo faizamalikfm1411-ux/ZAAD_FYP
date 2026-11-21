@@ -34,4 +34,16 @@ export const mockDishes = [
     thumbnail: '/icons/icon-192.png',
     modelUrl: '/models/seekh-kebab.glb',
   },
+  {
+    id: 'dish-peanut-dessert',
+    name: 'Peanut Dessert',
+    nameUr: 'مونگ پھلی کی مٹھائی',
+    description: 'A sweet dessert containing peanuts.',
+    descriptionUr: 'مونگ پھلی سے بنی میٹھی مٹھائی۔',
+    category: 'Desserts',
+    calories: 380,
+    allergens: ['peanuts'],
+    thumbnail: '/icons/icon-192.png',
+    modelUrl: '/models/peanut-dessert.glb',
+  },
 ]

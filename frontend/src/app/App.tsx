@@ -1,11 +1,10 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { api, type Dish, type Profile } from '../lib/api'
 import LanguageSwitch from '../ui/LanguageSwitch'
 import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
 import UrduVoiceCheck from '../ui/UrduVoiceCheck'
-
-const ModelViewerPanel = lazy(() => import('../features/dish-ar/ModelViewerPanel'))
+import DishDetailShell from '../features/dish-ar/DishDetailShell'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -50,13 +49,7 @@ export default function App() {
             </div>
           )}
           {selectedDish && (
-            <Suspense fallback={<p className="api-state">{t('loadingViewer')}</p>}>
-              <ModelViewerPanel
-                modelUrl={selectedDish.modelUrl}
-                poster={selectedDish.thumbnail}
-                alt={isUrdu ? selectedDish.nameUr : selectedDish.name}
-              />
-            </Suspense>
+            profile && <DishDetailShell dish={selectedDish} profile={profile} />
           )}
           <DeviceCapabilityCheck />
           <UrduVoiceCheck />
