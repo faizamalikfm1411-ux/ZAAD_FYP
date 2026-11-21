@@ -1,6 +1,8 @@
 import { http, HttpResponse } from 'msw'
 import { mockDishes, mockUser } from './data'
 
+let currentUser = { ...mockUser }
+
 const json = (body: unknown, init?: ResponseInit) => HttpResponse.json(body as Record<string, unknown>, init)
 
 export const handlers = [
@@ -8,7 +10,11 @@ export const handlers = [
     const body = (await request.json()) as { email?: string }
     return json({ accessToken: 'mock-token', user: { ...mockUser, email: body.email ?? mockUser.email } })
   }),
-  http.get('/api/v1/profile/me', () => json(mockUser)),
+  http.get('/api/v1/profile/me', () => json(currentUser)),
+  http.post('/api/v1/profile/complete', () => {
+    currentUser = { ...currentUser, profileComplete: true }
+    return json(currentUser)
+  }),
   http.get('/api/v1/menu', () => json({ dishes: mockDishes, total: mockDishes.length })),
   http.get('/api/v1/menu/:dishId', ({ params }) => {
     const dish = mockDishes.find((item) => item.id === params.dishId)

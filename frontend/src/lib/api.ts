@@ -30,5 +30,9 @@ async function getJson<T>(url: string): Promise<T> {
 
 export const api = {
   profile: () => getJson<Profile>('/api/v1/profile/me'),
+  completeProfile: () => fetch('/api/v1/profile/complete', { method: 'POST' }).then((response) => {
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+    return response.json() as Promise<Profile>
+  }),
   menu: () => getJson<{ dishes: Dish[]; total: number }>('/api/v1/menu'),
 }

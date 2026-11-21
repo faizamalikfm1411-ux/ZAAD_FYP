@@ -35,12 +35,16 @@ export default function App() {
     setSelectedDish(dish)
   }
 
-  function completeProfile() {
+  async function completeProfile() {
     if (!profile || !requestedDish) return
-    const completedProfile = { ...profile, profileComplete: true }
-    setProfile(completedProfile)
-    setProfileGateOpen(false)
-    setSelectedDish(requestedDishAfterProfile(completedProfile, requestedDish))
+    try {
+      const completedProfile = await api.completeProfile()
+      setProfile(completedProfile)
+      setProfileGateOpen(false)
+      setSelectedDish(requestedDishAfterProfile(completedProfile, requestedDish))
+    } catch {
+      setError(true)
+    }
   }
 
   return (
@@ -72,7 +76,7 @@ export default function App() {
             <div className="profile-gate" role="dialog" aria-labelledby="profile-gate-title">
               <h2 id="profile-gate-title">{t('profileRequired')}</h2>
               <p>{t('profileRequiredHelp', { name: isUrdu ? requestedDish.nameUr : requestedDish.name })}</p>
-              <button type="button" onClick={completeProfile}>{t('completeProfile')}</button>
+              <button type="button" onClick={() => void completeProfile()}>{t('completeProfile')}</button>
             </div>
           )}
           {selectedDish && (

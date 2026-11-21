@@ -2,7 +2,7 @@ export const mockUser = {
   id: 'user-hamna-01',
   name: 'Hamna Mushtaq',
   email: 'hamna@example.com',
-  profileComplete: true,
+  profileComplete: false,
   language: 'en',
   allergens: ['peanuts'],
   dietType: 'halal',
