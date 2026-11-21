@@ -1,8 +1,22 @@
 import { useTranslation } from 'react-i18next'
+import { useEffect, useState } from 'react'
+import { api, type Dish, type Profile } from '../lib/api'
 import LanguageSwitch from '../ui/LanguageSwitch'
 
 export default function App() {
   const { t } = useTranslation()
+  const [profile, setProfile] = useState<Profile>()
+  const [dishes, setDishes] = useState<Dish[]>([])
+  const [error, setError] = useState(false)
+
+  useEffect(() => {
+    Promise.all([api.profile(), api.menu()])
+      .then(([nextProfile, menu]) => {
+        setProfile(nextProfile)
+        setDishes(menu.dishes)
+      })
+      .catch(() => setError(true))
+  }, [])
 
   return (
     <main className="app-shell">
@@ -17,6 +31,13 @@ export default function App() {
         <div className="welcome-copy">
           <p className="welcome-title">{t('welcome')}</p>
           <p className="tagline">{t('tagline')}</p>
+          {error && <p role="alert" className="api-state error">Unable to load the mock menu.</p>}
+          {profile && <p className="api-state">Signed in as {profile.name}</p>}
+          {dishes.length > 0 && (
+            <div className="dish-list" aria-label="Mock menu">
+              {dishes.map((dish) => <article className="dish-card" key={dish.id}><strong>{dish.name}</strong><span>{dish.calories} kcal</span></article>)}
+            </div>
+          )}
         </div>
       </section>
     </main>
