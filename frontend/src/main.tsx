@@ -10,7 +10,9 @@ import App from './app/App'
 registerSW({ immediate: true })
 
 async function startApp() {
-  if (import.meta.env.DEV) {
+  // The scaffold is mock-first in both dev and preview builds. Set
+  // VITE_ENABLE_MOCKS=false when the real API is available.
+  if (import.meta.env.VITE_ENABLE_MOCKS !== 'false') {
     const { worker } = await import('./mocks/browser')
     await worker.start({ onUnhandledRequest: 'bypass' })
   }
