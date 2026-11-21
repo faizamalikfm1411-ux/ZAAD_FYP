@@ -3,5 +3,15 @@
   "tagline": "Your smart AR menu",
   "switchTo": "اردو",
   "signedInAs": "Signed in as {{name}}",
-  "calories": "{{count}} kcal"
+  "calories": "{{count}} kcal",
+  "deviceCheckTitle": "iOS installed-PWA device test",
+  "deviceCheckHelp": "Run each test from a user action. Camera and microphone permission is never requested on page load.",
+  "testCamera": "Test camera",
+  "testMicrophone": "Test microphone",
+  "notTested": "Not tested",
+  "checking": "Checking...",
+  "checkPassed": "Passed",
+  "checkFailed": "Failed or blocked",
+  "installedPath": "Supported path: installed iOS PWA",
+  "browserPath": "Supported path: browser tab"
 }

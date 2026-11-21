@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useEffect, useState } from 'react'
 import { api, type Dish, type Profile } from '../lib/api'
 import LanguageSwitch from '../ui/LanguageSwitch'
+import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -44,6 +45,7 @@ export default function App() {
               ))}
             </div>
           )}
+          <DeviceCapabilityCheck />
         </div>
       </section>
     </main>

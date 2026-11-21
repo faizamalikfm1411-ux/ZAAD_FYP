@@ -3,5 +3,15 @@
   "tagline": "آپ کا اسمارٹ اے آر مینو",
   "switchTo": "English",
   "signedInAs": "{{name}} کے طور پر سائن اِن ہیں",
-  "calories": "{{count}} کیلوریز"
+  "calories": "{{count}} کیلوریز",
+  "deviceCheckTitle": "آئی او ایس انسٹال شدہ پی ڈبلیو اے ٹیسٹ",
+  "deviceCheckHelp": "ہر ٹیسٹ صارف کے بٹن دبانے سے چلتا ہے۔ صفحہ کھلنے پر کیمرہ یا مائیکروفون کی اجازت نہیں مانگی جاتی۔",
+  "testCamera": "کیمرہ ٹیسٹ کریں",
+  "testMicrophone": "مائیکروفون ٹیسٹ کریں",
+  "notTested": "ٹیسٹ نہیں ہوا",
+  "checking": "جانچ جاری ہے...",
+  "checkPassed": "کامیاب",
+  "checkFailed": "ناکام یا مسدود",
+  "installedPath": "معاون راستہ: انسٹال شدہ آئی او ایس پی ڈبلیو اے",
+  "browserPath": "معاون راستہ: براؤزر ٹیب"
 }

@@ -41,6 +41,12 @@ h1 { margin: 0; color: #4f46e5; font-size: clamp(2rem, 10vw, 3.25rem); letter-sp
 .dish-list { display: grid; gap: .65rem; margin-top: 1.25rem; }
 .dish-card { display: flex; justify-content: space-between; gap: 1rem; padding: .85rem 1rem; border: 1px solid #e1e7f0; border-radius: .8rem; background: #f8fafc; }
 .dish-card span { color: #64748b; white-space: nowrap; }
+.device-check { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid #e1e7f0; }
+.device-check h2 { margin: 0; font-size: 1rem; }
+.device-check p { margin: .45rem 0 0; color: #64748b; font-size: .85rem; }
+.device-actions { display: grid; gap: .65rem; margin-top: .85rem; }
+.device-button { display: flex; justify-content: space-between; gap: .75rem; min-height: 2.75rem; padding: .65rem .85rem; border: 1px solid #cbd5e1; border-radius: .7rem; color: #172033; background: #f8fafc; cursor: pointer; text-align: start; }
+.device-button span { color: #64748b; font-size: .8rem; }
 .language-switch { min-height: 2.75rem; border: 0; border-radius: .75rem; padding: .65rem 1rem; color: #fff; background: #4f46e5; cursor: pointer; font-weight: 700; }
 .language-switch:hover { background: #4338ca; }
 .language-switch:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 3px; }
