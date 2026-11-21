@@ -6,6 +6,7 @@ import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
 import UrduVoiceCheck from '../ui/UrduVoiceCheck'
 import DishDetailShell from '../features/dish-ar/DishDetailShell'
 import QrMenuEntry from '../ui/QrMenuEntry'
+import OnboardingForm from '../features/onboarding/OnboardingForm'
 import { requestedDishAfterProfile } from './guards/dishGuard'
 
 export default function App() {
@@ -80,7 +81,7 @@ export default function App() {
             <div className="profile-gate" role="dialog" aria-labelledby="profile-gate-title">
               <h2 id="profile-gate-title">{t('profileRequired')}</h2>
               <p>{t('profileRequiredHelp', { name: isUrdu ? requestedDish.nameUr : requestedDish.name })}</p>
-              <button type="button" onClick={() => void completeProfile()}>{t('completeProfile')}</button>
+              <OnboardingForm onComplete={() => void completeProfile()} />
             </div>
           )}
           {selectedDish && (
