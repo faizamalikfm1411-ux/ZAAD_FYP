@@ -28,5 +28,8 @@
   "cautionWarning": "Caution: this dish contains an allergen that needs review.",
   "dangerBlocked": "This dish is blocked because {{name}} matches your allergen profile.",
   "safeAlternative": "Try this safe alternative: {{name}}.",
-  "noSafeAlternative": "No safe alternative is available."
+  "noSafeAlternative": "No safe alternative is available.",
+  "profileRequired": "Complete your profile first",
+  "profileRequiredHelp": "Your requested dish, {{name}}, will open after your profile is complete.",
+  "completeProfile": "Complete profile"
 }

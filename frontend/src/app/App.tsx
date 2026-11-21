@@ -5,6 +5,7 @@ import LanguageSwitch from '../ui/LanguageSwitch'
 import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
 import UrduVoiceCheck from '../ui/UrduVoiceCheck'
 import DishDetailShell from '../features/dish-ar/DishDetailShell'
+import { requestedDishAfterProfile } from './guards/dishGuard'
 
 export default function App() {
   const { t, i18n } = useTranslation()
@@ -12,6 +13,8 @@ export default function App() {
   const [profile, setProfile] = useState<Profile>()
   const [dishes, setDishes] = useState<Dish[]>([])
   const [selectedDish, setSelectedDish] = useState<Dish>()
+  const [requestedDish, setRequestedDish] = useState<Dish>()
+  const [profileGateOpen, setProfileGateOpen] = useState(false)
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -22,6 +25,23 @@ export default function App() {
       })
       .catch(() => setError(true))
   }, [])
+
+  function requestDish(dish: Dish) {
+    setRequestedDish(dish)
+    if (!profile?.profileComplete) {
+      setProfileGateOpen(true)
+      return
+    }
+    setSelectedDish(dish)
+  }
+
+  function completeProfile() {
+    if (!profile || !requestedDish) return
+    const completedProfile = { ...profile, profileComplete: true }
+    setProfile(completedProfile)
+    setProfileGateOpen(false)
+    setSelectedDish(requestedDishAfterProfile(completedProfile, requestedDish))
+  }
 
   return (
     <main className="app-shell">
@@ -43,9 +63,16 @@ export default function App() {
               {dishes.map((dish) => (
                 <article className="dish-card" key={dish.id}>
                   <strong>{isUrdu ? dish.nameUr : dish.name}</strong>
-                  <button type="button" onClick={() => setSelectedDish(dish)}>{t('viewDish')}</button>
+                  <button type="button" onClick={() => requestDish(dish)}>{t('viewDish')}</button>
                 </article>
               ))}
+            </div>
+          )}
+          {profileGateOpen && requestedDish && (
+            <div className="profile-gate" role="dialog" aria-labelledby="profile-gate-title">
+              <h2 id="profile-gate-title">{t('profileRequired')}</h2>
+              <p>{t('profileRequiredHelp', { name: isUrdu ? requestedDish.nameUr : requestedDish.name })}</p>
+              <button type="button" onClick={completeProfile}>{t('completeProfile')}</button>
             </div>
           )}
           {selectedDish && (
