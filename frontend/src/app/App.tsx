@@ -4,7 +4,7 @@ import { api, type Dish, type Profile } from '../lib/api'
 import LanguageSwitch from '../ui/LanguageSwitch'
 
 export default function App() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const [profile, setProfile] = useState<Profile>()
   const [dishes, setDishes] = useState<Dish[]>([])
   const [error, setError] = useState(false)
@@ -35,7 +35,12 @@ export default function App() {
           {profile && <p className="api-state">Signed in as {profile.name}</p>}
           {dishes.length > 0 && (
             <div className="dish-list" aria-label="Mock menu">
-              {dishes.map((dish) => <article className="dish-card" key={dish.id}><strong>{dish.name}</strong><span>{dish.calories} kcal</span></article>)}
+              {dishes.map((dish) => (
+                <article className="dish-card" key={dish.id}>
+                  <strong>{i18n.language === 'ur' ? dish.nameUr : dish.name}</strong>
+                  <span>{dish.calories} kcal</span>
+                </article>
+              ))}
             </div>
           )}
         </div>
