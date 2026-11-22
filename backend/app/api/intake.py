@@ -10,8 +10,8 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.health import IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed
-from backend.health.calorie import consumed_total, remaining
+from app.health import IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed
+from app.health.calorie import consumed_total, remaining
 
 from . import deps
 

@@ -45,7 +45,7 @@ def test_missing_profile_is_unavailable_not_safe(make_client):
 
 
 def test_dish_without_updated_at_is_unverified(make_client, monkeypatch):
-    from backend.api import conftest
+    from tests import conftest
     broken = dict(conftest.DISHES["d1"]); broken.pop("updatedAt")
     monkeypatch.setitem(conftest.DISHES, "d1", broken)
     j = make_client().post("/allergy/check", json={"dishId": "d1"}, headers={"x-test-user": "p2"}).json()

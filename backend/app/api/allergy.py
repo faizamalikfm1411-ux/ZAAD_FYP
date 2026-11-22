@@ -6,7 +6,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.guardian import evaluate_dish
+from app.guardian import evaluate_dish
 
 from . import deps
 
@@ -38,7 +38,13 @@ def allergy_check(body: AllergyCheckRequest,
         raise HTTPException(status_code=404, detail="dish_not_found")
     profile = profiles.get(user_id)
     engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
+    traces = list(dish.get("traces", []))
+    # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
+    # so a flag applies to every allergen the customer declared (conservative; register #37).
+    known = {a["id"] for a in rules["allergens"]}
+    for flag in dish.get("traceFlags", []):
+        traces += [{"allergenId": a, "flag": flag} for a in (engine_profile or {}).get("allergens") or [] if a in known]
     engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
-                   "traces": dish.get("traces", []), "dataStatus": deps.data_status(dish, now)}
+                   "traces": traces, "dataStatus": deps.data_status(dish, now)}
     result = evaluate_dish(engine_dish, engine_profile, rules)
     return {"dishId": body.dishId, **result, "ingredients": _ingredient_risks(dish, result["matches"])}

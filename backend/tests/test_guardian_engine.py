@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.guardian import evaluate_dish, load_default_rules
+from app.guardian import evaluate_dish, load_default_rules
 
 CASES = json.loads((Path(__file__).resolve().parents[2] / "shared/rules/test-cases/cases.json").read_text(encoding="utf-8"))
 RULES = load_default_rules()
@@ -51,7 +51,7 @@ def test_bad_profile_never_safe(bad_profile):
 
 def test_no_forbidden_imports():
     """FR-ALG-08: the engine may use the standard library only (no LLM, no network)."""
-    tree = ast.parse((Path(__file__).parent / "engine.py").read_text(encoding="utf-8"))
+    tree = ast.parse((Path(__file__).resolve().parents[1] / "app/guardian/engine.py").read_text(encoding="utf-8"))
     mods = {n.module.split(".")[0] if isinstance(n, ast.ImportFrom) else a.name.split(".")[0]
             for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in (n.names if isinstance(n, ast.Import) else [n])}
     assert mods <= {"__future__", "json", "re", "pathlib"}, mods
