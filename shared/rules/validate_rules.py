@@ -90,6 +90,21 @@ def validate_rules(data: object, schema: object) -> list[str]:
             if no_ur:
                 problems.append(f"allergen {a['id']}: no Urdu text for hidden name(s): {', '.join(no_ur)} (FR-ALG-11)")
 
+    if sorted(data["statusPrecedence"]) != sorted(data["resultStatuses"]):
+        problems.append("statusPrecedence must list every resultStatus exactly once")
+    if not set(data["riskLevels"]) <= set(data["resultStatuses"]):
+        problems.append("riskLevels must be a subset of resultStatuses")
+    conditions = [r["condition"] for r in data["riskRules"]]
+    if len(set(conditions)) != len(conditions):
+        problems.append("riskRules: each condition may appear once")
+    for r in data["riskRules"]:
+        if r["status"] == "DANGER" and not r["blocked"]:
+            problems.append("riskRules: a DANGER result must be blocked (NFR-SAFE-02)")
+        if r["status"] == "SAFE" and (r["blocked"] or r["requiresStaffConfirmation"]):
+            problems.append("riskRules: SAFE must not be blocked or need staff confirmation")
+        if r["status"] in ("CAUTION", "UNAVAILABLE") and not r["requiresStaffConfirmation"]:
+            problems.append(f"riskRules: {r['status']} must require staff confirmation (Appendix C, 2.7.2)")
+
     diet_ids = [d["id"] for d in data["dietTypes"]]
     if len(set(diet_ids)) != len(diet_ids):
         problems.append("dietTypes: duplicate id")

@@ -1,0 +1,843 @@
+{
+  "version": 1,
+  "count": 30,
+  "cases": [
+    {
+      "id": "C01",
+      "description": "no allergens declared, plain dish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice",
+            "chicken"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": []
+        }
+      },
+      "expect": {
+        "status": "SAFE",
+        "matches": [],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C02",
+      "description": "allergen declared, not in dish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice",
+            "chicken"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "SAFE",
+        "matches": [],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C03",
+      "description": "trace flag for an allergen the user does not have",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "verified",
+          "traces": [
+            {
+              "allergenId": "nuts",
+              "flag": "shared_fryer"
+            }
+          ]
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "SAFE",
+        "matches": [],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C04",
+      "description": "direct name: paneer is dairy",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "paneer tikka"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "paneer"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C05",
+      "description": "hidden name: ghee is dairy",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice",
+            "ghee"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "ghee"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C06",
+      "description": "hidden name: maida is gluten",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "maida"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "maida"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C07",
+      "description": "hidden name: mayonnaise is eggs",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "mayonnaise"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "eggs"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "eggs",
+            "mayonnaise"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C08",
+      "description": "hidden name: tahini is sesame",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "tahini sauce"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "sesame"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "sesame",
+            "tahini"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C09",
+      "description": "hidden name: almond is nuts",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "almond slivers"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "almond"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C10",
+      "description": "hidden name: soy sauce is soy",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "soy sauce"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "soy",
+            "soy sauce"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C11",
+      "description": "hidden name: anchovy is fish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "anchovy paste"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "fish"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "fish",
+            "anchovy"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C12",
+      "description": "hidden name: shrimp is shellfish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "shrimp"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "shellfish"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "shellfish",
+            "shrimp"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C13",
+      "description": "hidden name: sulphur dioxide is sulfites",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "dried apricot (sulphur dioxide)"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "sulfites"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "sulfites",
+            "sulphur dioxide"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C14",
+      "description": "hidden name: mustard oil is mustard",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "mustard oil"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "mustard"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "mustard",
+            "mustard oil"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C15",
+      "description": "case and extra spaces ignored",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "  PANEER   Tikka "
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "paneer"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C16",
+      "description": "plural form matches",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "eggs",
+            "rice"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "eggs"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "eggs",
+            "eggs"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C17",
+      "description": "whole words only: butternut is not butter",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "butternut squash"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "SAFE",
+        "matches": [],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C18",
+      "description": "multi-word term: egg wash",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "egg wash"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "eggs"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "eggs",
+            "egg wash"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C19",
+      "description": "two allergens in one dish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "wheat flour",
+            "milk"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten",
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "milk"
+          ],
+          [
+            "gluten",
+            "flour"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C20",
+      "description": "only the user's allergens are reported",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "flour",
+            "milk"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "milk"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C21",
+      "description": "may contain traces of user's allergen",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "verified",
+          "traces": [
+            {
+              "allergenId": "nuts",
+              "flag": "may_contain_traces"
+            }
+          ]
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "CAUTION",
+        "matches": [],
+        "traces": [
+          [
+            "nuts",
+            "may_contain_traces"
+          ]
+        ],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C22",
+      "description": "shared fryer",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "fries"
+          ],
+          "dataStatus": "verified",
+          "traces": [
+            {
+              "allergenId": "gluten",
+              "flag": "shared_fryer"
+            }
+          ]
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "CAUTION",
+        "matches": [],
+        "traces": [
+          [
+            "gluten",
+            "shared_fryer"
+          ]
+        ],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C23",
+      "description": "DANGER wins over a trace",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "milk"
+          ],
+          "dataStatus": "verified",
+          "traces": [
+            {
+              "allergenId": "dairy",
+              "flag": "shared_kitchen"
+            }
+          ]
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "milk"
+          ]
+        ],
+        "traces": [
+          [
+            "dairy",
+            "shared_kitchen"
+          ]
+        ],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C24",
+      "description": "missing ingredients",
+      "input": {
+        "dish": {
+          "ingredients": [],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "missing_ingredients"
+        ]
+      }
+    },
+    {
+      "id": "C25",
+      "description": "unverified data",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "draft"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "unverified_data"
+        ]
+      }
+    },
+    {
+      "id": "C26",
+      "description": "stale data",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "stale"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "stale_data"
+        ]
+      }
+    },
+    {
+      "id": "C27",
+      "description": "no profile",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": null
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "no_profile"
+        ]
+      }
+    },
+    {
+      "id": "C28",
+      "description": "unknown allergen id in profile (e.g. 'peanuts')",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "peanuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "unknown_allergen_id"
+        ]
+      }
+    },
+    {
+      "id": "C29",
+      "description": "DANGER wins over stale data",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "milk"
+          ],
+          "dataStatus": "stale"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "milk"
+          ]
+        ],
+        "traces": [],
+        "reasons": [
+          "stale_data"
+        ]
+      }
+    },
+    {
+      "id": "C30",
+      "description": "blank ingredient is invalid data",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice",
+            "  "
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "invalid_dish_data"
+        ]
+      }
+    }
+  ]
+}
