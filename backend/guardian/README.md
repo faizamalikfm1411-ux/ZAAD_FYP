@@ -8,3 +8,7 @@ Verdict precedence: DANGER > UNAVAILABLE > CAUTION > SAFE. Missing, stale, unver
 Known conservative behaviour: a name inside a compound ingredient still matches (e.g. "peanut butter" flags dairy via "butter").
 
 Run: `pip install -r shared/rules/requirements-dev.txt && pytest backend shared/rules -q`
+
+## API
+`backend/api/` holds `POST /allergy/check` and the `/intake/*` routes. They use dependencies in `backend/api/deps.py`
+(dish store, profile store, user id) that Faiza's backend overrides. Tests use fake stores: `pytest backend -q`.
