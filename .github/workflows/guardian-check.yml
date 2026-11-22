@@ -1,7 +1,7 @@
 name: guardian-check
 on:
   pull_request:
-    paths: ["backend/guardian/**", "shared/rules/**"]
+    paths: ["backend/**", "shared/rules/**"]
   push:
     branches: [main]
 jobs:
