@@ -9,7 +9,8 @@ All rules come from shared/rules/safety-rules.json; nothing is hard-coded here
 except the matching algorithm.
 
 Dish input:
-  {"ingredients": [str, ...],
+  {"ingredients": [str, ...],          # English or Urdu text
+   "allergens": [allergen_id, ...],     # optional tags declared on the dish; any match = DANGER
    "dataStatus": "verified" | "stale" | anything else (= unverified),
    "traces": [{"allergenId": str, "flag": str}, ...]   # optional}
 Profile input:
@@ -42,9 +43,14 @@ def _term_index(rules: dict) -> list[tuple[str, str, re.Pattern]]:
     out = []
     for a in rules["allergens"]:
         terms = set(a["hiddenNames"]) | set(a["directNames"]) | {a["nameEn"].lower()}
+        urdu = set(a.get("namesUr", {}).values()) | ({a["nameUr"]} if a.get("nameUr") else set())
         for t in terms:
             t = _norm(t)
             pat = re.compile(r"(?<![a-z0-9])" + re.escape(t).replace(r"\ ", r"\s+") + r"(?:" + plurals + r")?(?![a-z0-9])")
+            out.append((t, a["id"], pat))
+        for t in urdu:  # Urdu ingredient text (FR-ALG-11): whole token only, no plural rule
+            t = _norm(t)
+            pat = re.compile(r"(?<![\u0600-\u06FF])" + re.escape(t).replace(r"\ ", r"\s+") + r"(?![\u0600-\u06FF])")
             out.append((t, a["id"], pat))
     out.sort(key=lambda x: (-len(x[0]), x[0], x[1]))
     return out
@@ -86,6 +92,7 @@ def evaluate_dish(dish, profile, rules: dict) -> dict:
     # ---- dish ----
     ingredients: list[str] = []
     traces: list[dict] = []
+    declared_ids: set[str] = set()
     if not isinstance(dish, dict):
         reasons.add("invalid_dish_data")
     else:
@@ -98,6 +105,15 @@ def evaluate_dish(dish, profile, rules: dict) -> dict:
                     ingredients.append(_norm(i))
                 else:
                     reasons.add("invalid_dish_data")
+        declared = dish.get("allergens", [])
+        if not isinstance(declared, list):
+            reasons.add("invalid_dish_data")
+            declared = []
+        for d in declared:
+            if isinstance(d, str) and d in known:
+                declared_ids.add(d)
+            else:
+                reasons.add("invalid_dish_data")
         status = dish.get("dataStatus")
         if status == "stale":
             reasons.add("stale_data")
@@ -122,6 +138,8 @@ def evaluate_dish(dish, profile, rules: dict) -> dict:
             if aid in wanted and pat.search(ingredient) and (aid, term, ingredient) not in seen:
                 seen.add((aid, term, ingredient))
                 matches.append({"allergenId": aid, "term": term, "ingredient": ingredient})
+    for aid in sorted(declared_ids & wanted):  # allergen tags entered on the dish (FR-MENU-03)
+        matches.append({"allergenId": aid, "term": "declared_tag", "ingredient": ""})
     # keep only the most specific term ("soy sauce", not also "soy")
     matches = [m for m in matches
                if not any(o is not m and o["allergenId"] == m["allergenId"] and o["ingredient"] == m["ingredient"]
