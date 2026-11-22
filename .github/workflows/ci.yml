@@ -11,5 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Placeholder checks
-        run: echo "Lint and tests will be added here"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Lint (placeholder)
+        run: echo "lint will run here"
+      - name: Unit tests (placeholder)
+        run: echo "unit tests will run here"
+      - name: Validate shared rules JSON
+        run: cd backend && python -m app.rules

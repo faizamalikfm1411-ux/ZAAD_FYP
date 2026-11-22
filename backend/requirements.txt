@@ -4,3 +4,4 @@ pydantic-settings
 pymongo
 pytest
 httpx
+jsonschema
