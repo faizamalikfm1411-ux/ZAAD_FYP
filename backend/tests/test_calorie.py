@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from backend.health import (IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed)
-from backend.health.calorie import consumed_total, remaining
+from app.health import (IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed)
+from app.health.calorie import consumed_total, remaining
 
 D = lambda id="d1", cal=500, **kw: {"id": id, "calories": cal, **kw}
 
@@ -119,7 +119,7 @@ def test_no_flags_when_fine_or_maintenance():
 
 
 def test_stdlib_only():
-    tree = ast.parse((Path(__file__).parent / "calorie.py").read_text(encoding="utf-8"))
+    tree = ast.parse((Path(__file__).resolve().parents[1] / "app/health/calorie.py").read_text(encoding="utf-8"))
     mods = {(n.module if isinstance(n, ast.ImportFrom) else a.name).split(".")[0]
             for n in ast.walk(tree) if isinstance(n, (ast.Import, ast.ImportFrom)) for a in (n.names if isinstance(n, ast.Import) else [n])}
     assert mods <= {"__future__", "math", "copy"}, mods

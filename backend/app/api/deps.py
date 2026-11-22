@@ -1,9 +1,9 @@
 """Dependencies for the Guardian and intake routes (S2-KF-10, S2-KF-12).
 
-Faiza's backend supplies the real stores and auth by overriding these with
-`app.dependency_overrides[...]` or by replacing the bodies. Nothing here talks to a database.
+Wired to Faiza's stores (app.stores) and auth (app.auth). Tests override these with
+`app.dependency_overrides[...]`.
 
-Assumed record shapes (plan 6.3, GET /menu and GET/PUT /profile):
+Shapes used by the Guardian and calorie code (built from app.schemas by dish_to_engine / profile_to_engine):
   dish    = {"id", "ingredients": [str], "allergens": [id], "traces": [{"allergenId","flag"}],
              "calories", "protein", "carbs", "fat", "fiber", "sugar", "saturatedFat"?, "updatedAt": ISO-8601}
   profile = {"allergens": [id], "dailyCalorieGoal": number, "dietType": str}
@@ -15,7 +15,9 @@ from functools import lru_cache
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
-from backend.guardian import load_default_rules
+from app import stores
+from app.auth import get_current_user_id
+from app.guardian import load_default_rules
 
 # PLACEHOLDER: the plan says updatedAt "decides staleness" but gives no age limit.
 DISH_MAX_AGE_DAYS = 30
@@ -48,23 +50,59 @@ class InMemoryIntakeStore:
         self._data[(user_id, day)] = [dict(e) for e in consumed]
 
 
+def dish_to_engine(d) -> dict:
+    """Faiza's Dish model (app.schemas) -> the dict shape the Guardian and calorie code use."""
+    n = d.nutrition
+    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "ingredients": list(d.ingredients),
+            "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
+            "calories": n.calories_kcal, "protein": n.protein_g, "carbs": n.carbs_g, "fat": n.fat_g,
+            "sugar": n.sugar_g, "updatedAt": d.updated_at.isoformat()}
+
+
+def profile_to_engine(p) -> dict | None:
+    """An incomplete profile counts as no profile: the Guardian then answers UNAVAILABLE, never SAFE."""
+    if not p.profile_complete:
+        return None
+    return {"allergens": list(p.allergen_ids), "dailyCalorieGoal": p.calorie_goal, "dietType": p.diet_type}
+
+
+class StoreDishes:
+    def get(self, dish_id):
+        d = stores.get_dish(dish_id)
+        return None if d is None else dish_to_engine(d)
+
+
+class StoreProfiles:
+    def get(self, user_id):
+        p = stores.get_profile(user_id)
+        return None if p is None else profile_to_engine(p)
+
+
+class MongoIntakeStore:
+    """One document per user per day in the `intake` collection. TODO S2-FM-12: make confirm atomic."""
+
+    def consumed(self, user_id, day):
+        doc = stores.get_db().intake.find_one({"user_id": user_id, "day": day}, {"_id": 0})
+        return [dict(e) for e in (doc or {}).get("consumed", [])]
+
+    def save(self, user_id, day, consumed):
+        stores.get_db().intake.replace_one({"user_id": user_id, "day": day},
+                                           {"user_id": user_id, "day": day, "consumed": consumed}, upsert=True)
+
+
 def get_dish_store() -> DishStore:
-    raise NotImplementedError("override get_dish_store with the real dish repository")
+    return StoreDishes()
 
 
 def get_profile_store() -> ProfileStore:
-    raise NotImplementedError("override get_profile_store with the real profile repository")
+    return StoreProfiles()
 
 
-def get_user_id() -> str:
-    raise NotImplementedError("override get_user_id with the authenticated user (S2-FM-07)")
-
-
-_intake_store = InMemoryIntakeStore()
+get_user_id = get_current_user_id  # Bearer token -> user id (app.auth); tests override it
 
 
 def get_intake_store() -> IntakeStore:
-    return _intake_store
+    return MongoIntakeStore()
 
 
 def get_now() -> datetime:

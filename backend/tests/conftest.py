@@ -4,7 +4,7 @@ import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
-from backend.api import allergy_router, deps, intake_router
+from app.api import allergy_router, deps, intake_router
 
 NOW = datetime(2026, 11, 22, 12, 0, tzinfo=timezone.utc)
 FRESH, OLD = "2026-11-20T10:00:00Z", "2026-09-01T10:00:00Z"

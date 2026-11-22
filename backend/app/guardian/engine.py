@@ -25,7 +25,7 @@ import json
 import re
 from pathlib import Path
 
-DEFAULT_RULES = Path(__file__).resolve().parents[2] / "shared" / "rules" / "safety-rules.json"
+DEFAULT_RULES = Path(__file__).resolve().parents[3] / "shared" / "rules" / "safety-rules.json"
 
 
 def load_default_rules() -> dict:
