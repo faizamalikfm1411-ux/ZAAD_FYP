@@ -4,8 +4,10 @@ from pathlib import Path
 
 V = "verified"
 cases = []
-def case(id, desc, ings, allergens, status, matches=(), traces=(), reasons=(), data=V, dish_traces=(), profile=True):
+def case(id, desc, ings, allergens, status, matches=(), traces=(), reasons=(), data=V, dish_traces=(), profile=True, tags=None):
     dish = {"ingredients": ings, "dataStatus": data}
+    if tags is not None:
+        dish["allergens"] = tags
     if dish_traces:
         dish["traces"] = [{"allergenId": a, "flag": f} for a, f in dish_traces]
     cases.append({
@@ -49,6 +51,38 @@ case("C27", "no profile", ["rice"], [], "UNAVAILABLE", reasons=["no_profile"], p
 case("C28", "unknown allergen id in profile (e.g. 'peanuts')", ["rice"], ["peanuts"], "UNAVAILABLE", reasons=["unknown_allergen_id"])
 case("C29", "DANGER wins over stale data", ["milk"], ["dairy"], "DANGER", matches=[("dairy", "milk")], reasons=["stale_data"], data="stale")
 case("C30", "blank ingredient is invalid data", ["rice", "  "], ["dairy"], "UNAVAILABLE", reasons=["invalid_dish_data"])
+
+# ---- Week 4 additions (C31-C60) ----
+case("C31", "Urdu ingredient: cashew", ["چاول", "کاجو"], ["nuts"], "DANGER", matches=[("nuts", "کاجو")])
+case("C32", "Urdu ingredient: milk", ["دودھ"], ["dairy"], "DANGER", matches=[("dairy", "دودھ")])
+case("C33", "Urdu whole-token: 'تلی ہوئی مچھلی' (fried fish) is not sesame", ["تلی ہوئی مچھلی"], ["sesame"], "SAFE")
+case("C34", "Urdu ingredient: sesame (til)", ["تل"], ["sesame"], "DANGER", matches=[("sesame", "تل")])
+case("C35", "allergen tag declared on dish, benign ingredients", ["rice"], ["fish"], "DANGER", matches=[("fish", "declared_tag")], tags=["fish"])
+case("C36", "declared tag for an allergen the user does not have", ["rice"], ["dairy"], "SAFE", tags=["fish"])
+case("C37", "unknown allergen id declared on dish", ["rice"], ["dairy"], "UNAVAILABLE", reasons=["invalid_dish_data"], tags=["peanuts"])
+case("C38", "tag and ingredient both match", ["milk"], ["dairy"], "DANGER", matches=[("dairy", "milk"), ("dairy", "declared_tag")], tags=["dairy"])
+case("C39", "compound: peanut butter flags dairy via butter (conservative)", ["peanut butter"], ["dairy"], "DANGER", matches=[("dairy", "butter")])
+case("C40", "KNOWN GAP #2: peanut is not covered by nuts until supervisors decide", ["peanut"], ["nuts"], "SAFE")
+case("C41", "whole word: doughnuts is not nuts", ["doughnuts"], ["nuts"], "SAFE")
+case("C42", "whole word: eggplant is not egg", ["eggplant"], ["eggs"], "SAFE")
+case("C43", "egg-free mayonnaise is still flagged (conservative)", ["egg-free mayonnaise"], ["eggs"], "DANGER", matches=[("eggs", "egg"), ("eggs", "mayonnaise")])
+case("C44", "comma-separated single string", ["flour, butter"], ["dairy"], "DANGER", matches=[("dairy", "butter")])
+case("C45", "upper case", ["MILK"], ["dairy"], "DANGER", matches=[("dairy", "milk")])
+case("C46", "KNOWN GAP #21: soybean is not in the rules yet", ["soybean oil"], ["soy"], "SAFE")
+case("C47", "two profile allergens, only dairy present", ["ghee"], ["dairy", "gluten"], "DANGER", matches=[("dairy", "ghee")])
+case("C48", "hidden name: whey", ["whey protein"], ["dairy"], "DANGER", matches=[("dairy", "whey")])
+case("C49", "hidden name: sodium metabisulfite", ["sodium metabisulfite"], ["sulfites"], "DANGER", matches=[("sulfites", "sodium metabisulfite")])
+case("C50", "hidden name: prawn paste", ["prawn paste"], ["shellfish"], "DANGER", matches=[("shellfish", "prawn paste")])
+case("C51", "trace: shared kitchen", ["rice"], ["nuts"], "CAUTION", traces=[("nuts", "shared_kitchen")], dish_traces=[("nuts", "shared_kitchen")])
+case("C52", "two trace flags, same allergen", ["rice"], ["nuts"], "CAUTION", traces=[("nuts", "shared_fryer"), ("nuts", "shared_utensils")], dish_traces=[("nuts", "shared_utensils"), ("nuts", "shared_fryer")])
+case("C53", "unknown trace flag", ["rice"], ["nuts"], "UNAVAILABLE", reasons=["invalid_dish_data"], dish_traces=[("nuts", "contains_unicorns")])
+case("C54", "trace with unknown allergen id", ["rice"], ["nuts"], "UNAVAILABLE", reasons=["invalid_dish_data"], dish_traces=[("peanuts", "shared_fryer")])
+case("C55", "two data problems at once", [], ["dairy"], "UNAVAILABLE", reasons=["missing_ingredients", "stale_data"], data="stale")
+case("C56", "stale data beats CAUTION", ["rice"], ["nuts"], "UNAVAILABLE", traces=[("nuts", "shared_fryer")], reasons=["stale_data"], data="stale", dish_traces=[("nuts", "shared_fryer")])
+case("C57", "duplicate profile ids give one match", ["milk"], ["dairy", "dairy"], "DANGER", matches=[("dairy", "milk")])
+case("C58", "DANGER wins over an unknown profile id; reason kept", ["milk"], ["dairy", "peanuts"], "DANGER", matches=[("dairy", "milk")], reasons=["unknown_allergen_id"])
+case("C59", "non-string ingredient is invalid data", ["rice", 5], ["dairy"], "UNAVAILABLE", reasons=["invalid_dish_data"])
+case("C60", "no profile hides nothing: UNAVAILABLE, not SAFE", ["milk"], [], "UNAVAILABLE", reasons=["no_profile"], profile=False)
 
 out = Path(__file__).with_name("cases.json")
 out.write_text(json.dumps({"version": 1, "count": len(cases), "cases": cases}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
