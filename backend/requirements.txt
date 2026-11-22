@@ -4,3 +4,5 @@ pydantic-settings
 pymongo
 pytest
 httpx
+pyjwt
+mongomock
