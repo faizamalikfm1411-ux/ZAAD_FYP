@@ -1,11 +1,64 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "0.2.0",
-  "contentStatus": "v0",
+  "rulesVersion": "0.3.0",
+  "contentStatus": "v1",
   "riskLevels": [
     "SAFE",
     "CAUTION",
     "DANGER"
+  ],
+  "resultStatuses": [
+    "SAFE",
+    "CAUTION",
+    "DANGER",
+    "UNAVAILABLE"
+  ],
+  "statusPrecedence": [
+    "DANGER",
+    "UNAVAILABLE",
+    "CAUTION",
+    "SAFE"
+  ],
+  "unavailableReasons": [
+    "no_profile",
+    "missing_ingredients",
+    "unverified_data",
+    "stale_data",
+    "unknown_allergen_id",
+    "invalid_dish_data"
+  ],
+  "matching": {
+    "wholeWord": true,
+    "pluralSuffixes": [
+      "s",
+      "es"
+    ]
+  },
+  "riskRules": [
+    {
+      "condition": "confirmed_match",
+      "status": "DANGER",
+      "blocked": true,
+      "requiresStaffConfirmation": false
+    },
+    {
+      "condition": "data_missing_stale_or_unverified",
+      "status": "UNAVAILABLE",
+      "blocked": false,
+      "requiresStaffConfirmation": true
+    },
+    {
+      "condition": "trace_or_cross_contact_flag",
+      "status": "CAUTION",
+      "blocked": false,
+      "requiresStaffConfirmation": true
+    },
+    {
+      "condition": "no_match_no_trace",
+      "status": "SAFE",
+      "blocked": false,
+      "requiresStaffConfirmation": false
+    }
   ],
   "traceFlags": [
     "may_contain_traces",

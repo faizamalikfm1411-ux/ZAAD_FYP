@@ -1,0 +1,139 @@
+"""Allergy Guardian: deterministic reference engine (S2-KF-09).
+
+Authoritative implementation. The TypeScript mirror must return the same
+status, matches, traces and reasons for every case in
+shared/rules/test-cases/cases.json (NFR-ARCH-01, 02).
+
+Standard library only. No LLM, no network, no clock (FR-ALG-08).
+All rules come from shared/rules/safety-rules.json; nothing is hard-coded here
+except the matching algorithm.
+
+Dish input:
+  {"ingredients": [str, ...],
+   "dataStatus": "verified" | "stale" | anything else (= unverified),
+   "traces": [{"allergenId": str, "flag": str}, ...]   # optional}
+Profile input:
+  {"allergens": [allergen_id, ...]}      # [] = user declared no allergens
+
+Rule: missing, stale, unverified or malformed data never gives SAFE (UNAVAILABLE).
+Precedence: DANGER > UNAVAILABLE > CAUTION > SAFE.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+DEFAULT_RULES = Path(__file__).resolve().parents[2] / "shared" / "rules" / "safety-rules.json"
+
+
+def load_default_rules() -> dict:
+    with open(DEFAULT_RULES, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _norm(text: str) -> str:
+    return re.sub(r"\s+", " ", text.strip().lower())
+
+
+def _term_index(rules: dict) -> list[tuple[str, str, re.Pattern]]:
+    """(term, allergenId, pattern), longest term first so output is stable."""
+    plurals = "|".join(rules["matching"]["pluralSuffixes"])
+    out = []
+    for a in rules["allergens"]:
+        terms = set(a["hiddenNames"]) | set(a["directNames"]) | {a["nameEn"].lower()}
+        for t in terms:
+            t = _norm(t)
+            pat = re.compile(r"(?<![a-z0-9])" + re.escape(t).replace(r"\ ", r"\s+") + r"(?:" + plurals + r")?(?![a-z0-9])")
+            out.append((t, a["id"], pat))
+    out.sort(key=lambda x: (-len(x[0]), x[0], x[1]))
+    return out
+
+
+def _rule(rules: dict, condition: str) -> dict:
+    return next(r for r in rules["riskRules"] if r["condition"] == condition)
+
+
+def _result(rules: dict, status: str, condition: str, matches, traces, reasons) -> dict:
+    r = _rule(rules, condition)
+    return {
+        "status": status,
+        "blocked": r["blocked"],
+        "requiresStaffConfirmation": r["requiresStaffConfirmation"],
+        "matches": sorted(matches, key=lambda m: (m["allergenId"], m["term"], m["ingredient"])),
+        "traces": sorted(traces, key=lambda t: (t["allergenId"], t["flag"])),
+        "reasons": sorted(reasons),
+        "rulesVersion": rules["rulesVersion"],
+    }
+
+
+def evaluate_dish(dish, profile, rules: dict) -> dict:
+    known = {a["id"] for a in rules["allergens"]}
+    flags = set(rules["traceFlags"])
+    reasons: set[str] = set()
+
+    # ---- profile ----
+    profile_ids: list[str] = []
+    if not isinstance(profile, dict) or not isinstance(profile.get("allergens"), list):
+        reasons.add("no_profile")
+    else:
+        for x in profile["allergens"]:
+            if isinstance(x, str) and x in known:
+                profile_ids.append(x)
+            else:
+                reasons.add("unknown_allergen_id")
+
+    # ---- dish ----
+    ingredients: list[str] = []
+    traces: list[dict] = []
+    if not isinstance(dish, dict):
+        reasons.add("invalid_dish_data")
+    else:
+        ing = dish.get("ingredients")
+        if not isinstance(ing, list) or len(ing) == 0:
+            reasons.add("missing_ingredients")
+        else:
+            for i in ing:
+                if isinstance(i, str) and _norm(i):
+                    ingredients.append(_norm(i))
+                else:
+                    reasons.add("invalid_dish_data")
+        status = dish.get("dataStatus")
+        if status == "stale":
+            reasons.add("stale_data")
+        elif status != "verified":
+            reasons.add("unverified_data")
+        raw_traces = dish.get("traces", [])
+        if not isinstance(raw_traces, list):
+            reasons.add("invalid_dish_data")
+            raw_traces = []
+        for t in raw_traces:
+            if (isinstance(t, dict) and t.get("flag") in flags and t.get("allergenId") in known):
+                traces.append({"allergenId": t["allergenId"], "flag": t["flag"]})
+            else:
+                reasons.add("invalid_dish_data")
+
+    # ---- matching (only the user's allergens) ----
+    wanted = set(profile_ids)
+    matches: list[dict] = []
+    seen = set()
+    for ingredient in ingredients:
+        for term, aid, pat in _term_index(rules):
+            if aid in wanted and pat.search(ingredient) and (aid, term, ingredient) not in seen:
+                seen.add((aid, term, ingredient))
+                matches.append({"allergenId": aid, "term": term, "ingredient": ingredient})
+    # keep only the most specific term ("soy sauce", not also "soy")
+    matches = [m for m in matches
+               if not any(o is not m and o["allergenId"] == m["allergenId"] and o["ingredient"] == m["ingredient"]
+                          and m["term"] != o["term"] and m["term"] in o["term"] for o in matches)]
+    relevant_traces = [{"allergenId": a_id, "flag": fl}
+                       for a_id, fl in sorted({(t["allergenId"], t["flag"]) for t in traces if t["allergenId"] in wanted})]
+
+    # ---- verdict ----
+    if matches:
+        return _result(rules, "DANGER", "confirmed_match", matches, relevant_traces, reasons)
+    if reasons:
+        return _result(rules, "UNAVAILABLE", "data_missing_stale_or_unverified", [], relevant_traces, reasons)
+    if relevant_traces:
+        return _result(rules, "CAUTION", "trace_or_cross_contact_flag", [], relevant_traces, reasons)
+    return _result(rules, "SAFE", "no_match_no_trace", [], [], reasons)
