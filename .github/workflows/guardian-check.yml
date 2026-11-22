@@ -1,0 +1,17 @@
+name: guardian-check
+on:
+  pull_request:
+    paths: ["backend/guardian/**", "shared/rules/**"]
+  push:
+    branches: [main]
+jobs:
+  guardian:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r shared/rules/requirements-dev.txt
+      - run: python shared/rules/validate_rules.py
+      - run: pytest backend shared/rules -q

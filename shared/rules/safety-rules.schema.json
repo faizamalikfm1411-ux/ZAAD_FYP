@@ -12,7 +12,12 @@
     "riskLevels",
     "traceFlags",
     "allergens",
-    "dietTypes"
+    "dietTypes",
+    "resultStatuses",
+    "statusPrecedence",
+    "unavailableReasons",
+    "matching",
+    "riskRules"
   ],
   "properties": {
     "schemaVersion": {
@@ -63,6 +68,103 @@
       "maxItems": 5,
       "items": {
         "$ref": "#/$defs/dietType"
+      }
+    },
+    "resultStatuses": {
+      "description": "Every status the Guardian can return. UNAVAILABLE is the data-unavailable advisory: never SAFE when data is missing, stale or unverified (SRS Appendix C, 2.7.2).",
+      "const": [
+        "SAFE",
+        "CAUTION",
+        "DANGER",
+        "UNAVAILABLE"
+      ]
+    },
+    "statusPrecedence": {
+      "description": "When several conditions apply, the first status in this list wins. DANGER is never downgraded by stale or missing data.",
+      "type": "array",
+      "uniqueItems": true,
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "enum": [
+          "SAFE",
+          "CAUTION",
+          "DANGER",
+          "UNAVAILABLE"
+        ]
+      }
+    },
+    "unavailableReasons": {
+      "description": "Allowed reasons for an UNAVAILABLE result (FR-ALG-10 and Appendix C).",
+      "const": [
+        "no_profile",
+        "missing_ingredients",
+        "unverified_data",
+        "stale_data",
+        "unknown_allergen_id",
+        "invalid_dish_data"
+      ]
+    },
+    "matching": {
+      "description": "How ingredient text is matched against names. Both engines (Python and TypeScript) must follow this exactly.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wholeWord",
+        "pluralSuffixes"
+      ],
+      "properties": {
+        "wholeWord": {
+          "const": true
+        },
+        "pluralSuffixes": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]+$"
+          }
+        }
+      }
+    },
+    "riskRules": {
+      "description": "Appendix C Table C.2 in data form. One entry per condition, in a fixed order.",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "condition",
+          "status",
+          "blocked",
+          "requiresStaffConfirmation"
+        ],
+        "properties": {
+          "condition": {
+            "enum": [
+              "confirmed_match",
+              "data_missing_stale_or_unverified",
+              "trace_or_cross_contact_flag",
+              "no_match_no_trace"
+            ]
+          },
+          "status": {
+            "enum": [
+              "SAFE",
+              "CAUTION",
+              "DANGER",
+              "UNAVAILABLE"
+            ]
+          },
+          "blocked": {
+            "type": "boolean"
+          },
+          "requiresStaffConfirmation": {
+            "type": "boolean"
+          }
+        }
       }
     }
   },
