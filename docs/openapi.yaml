@@ -1,0 +1,724 @@
+openapi: 3.0.3
+info:
+  title: ZAAD API
+  version: 0.2.0-draft
+  description: |
+    Draft contract (S1-FM-03). All traffic is REST over HTTPS. Every endpoint
+    except register and login needs "Authorization: Bearer <token>".
+    Routes marked x-contract-status "implemented" are described exactly as built
+    on branch feat/s2-kf-10-12-api-and-gate. Everything else is a proposal.
+    Example values are illustrative. Changing this contract after the freeze
+    needs all four owners to agree.
+servers:
+  - url: http://127.0.0.1:8000
+    description: Local development
+security:
+  - bearerAuth: []
+tags:
+  - name: Auth
+  - name: Profile
+  - name: Menu
+  - name: Safety
+  - name: Calories
+  - name: Memory
+  - name: ARIA
+  - name: Fallback
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account
+      x-contract-status: proposed
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuthRequest'}
+            example: {email: sara@example.com, password: correct-horse-battery}
+      responses:
+        '201':
+          description: Account created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthResponse'}
+              example: {token: eyJhbGciOiJIUzI1NiJ9.example, profileComplete: false}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Sign in
+      x-contract-status: proposed
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AuthRequest'}
+            example: {email: sara@example.com, password: correct-horse-battery}
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthResponse'}
+              example: {token: eyJhbGciOiJIUzI1NiJ9.example, profileComplete: true}
+        '401': {$ref: '#/components/responses/InvalidCredentials'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /profile:
+    get:
+      tags: [Profile]
+      summary: Get the signed-in user's profile
+      x-contract-status: proposed
+      responses:
+        '200':
+          description: The profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+              example: {allergenIds: [milk, peanut], calorieGoal: 2000, dietType: maintenance, language: en, profileComplete: true, updatedAt: '2026-11-24T10:00:00Z'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+    put:
+      tags: [Profile]
+      summary: Create or replace the profile
+      description: Returns field-level errors. No default calorie goal is ever applied.
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Profile'}
+            example: {allergenIds: [milk, peanut], calorieGoal: 2000, dietType: maintenance, language: en}
+      responses:
+        '200':
+          description: Saved profile
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Profile'}
+              example: {allergenIds: [milk, peanut], calorieGoal: 2000, dietType: maintenance, language: en, profileComplete: true, updatedAt: '2026-11-24T10:05:00Z'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /menu:
+    get:
+      tags: [Menu]
+      summary: Live menu manifest
+      description: Dishes with English and Urdu text. updatedAt decides staleness.
+      x-contract-status: proposed
+      responses:
+        '200':
+          description: The manifest
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Menu'}
+              example:
+                updatedAt: '2026-11-24T09:00:00Z'
+                dishes:
+                  - {id: biryani-01, name: {en: Chicken Biryani, ur: (Urdu name)}, description: {en: Spiced rice with chicken, ur: (Urdu text)}, ingredients: [rice, chicken, yogurt], allergenIds: [milk], traceFlags: [], nutrition: {caloriesKcal: 520, proteinG: 28, carbsG: 62, fatG: 17, sugarG: 3}, category: Pakistani Food, thumbnailUrl: 'https://example.com/biryani-01.jpg', posterUrl: 'https://example.com/biryani-01-poster.jpg', glbUrl: 'https://example.com/biryani-01.glb', updatedAt: '2026-11-24T09:00:00Z'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /dishes/{id}:
+    get:
+      tags: [Menu]
+      summary: One dish
+      x-contract-status: proposed
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: string}, example: biryani-01}
+      responses:
+        '200':
+          description: The dish
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Dish'}
+              example: {id: biryani-01, name: {en: Chicken Biryani, ur: (Urdu name)}, description: {en: Spiced rice with chicken, ur: (Urdu text)}, ingredients: [rice, chicken, yogurt], allergenIds: [milk], traceFlags: [], nutrition: {caloriesKcal: 520, proteinG: 28, carbsG: 62, fatG: 17, sugarG: 3}, category: Pakistani Food, thumbnailUrl: 'https://example.com/biryani-01.jpg', posterUrl: 'https://example.com/biryani-01-poster.jpg', glbUrl: 'https://example.com/biryani-01.glb', updatedAt: '2026-11-24T09:00:00Z'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /rules:
+    get:
+      tags: [Safety]
+      summary: The shared safety rules file
+      description: Served as it is from shared/rules.json (snake_case, same file the backend uses).
+      x-contract-status: proposed
+      responses:
+        '200':
+          description: The rules
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Rules'}
+              example:
+                schema_version: 0.1.0
+                allergens:
+                  - {id: milk, name: {en: Milk, ur: (Urdu name)}, hidden_names: [casein, whey, ghee]}
+                diet_rules: []
+        '401': {$ref: '#/components/responses/Unauthorized'}
+  /allergy/check:
+    post:
+      tags: [Safety]
+      summary: Authoritative allergen check (rules only, never an LLM)
+      description: |
+        IMPLEMENTED (backend/api/allergy.py), described as built. Uses the
+        signed-in user's stored profile and the deterministic Allergy Guardian.
+        The browser also checks locally and the results must match.
+        Authentication is currently a placeholder dependency (TBD). 401 and
+        request-validation error shapes are not confirmed in the inspected code (TBD).
+      x-contract-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DishRef'}
+            example: {dishId: biryani-01}
+      responses:
+        '200':
+          description: The result
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AllergyCheckResponse'}
+              example:
+                dishId: biryani-01
+                status: DANGER
+                blocked: true
+                requiresStaffConfirmation: false
+                matches:
+                  - {allergenId: milk, term: yogurt, ingredient: yogurt}
+                traces: []
+                reasons: ["Matched milk through yogurt"]
+                rulesVersion: 0.1.0
+                ingredients:
+                  - {ingredient: yogurt, risk: DANGER, allergenIds: [milk]}
+                  - {ingredient: rice, risk: SAFE, allergenIds: []}
+        '401': {$ref: '#/components/responses/UnauthorizedDetail'}
+        '404': {$ref: '#/components/responses/DishNotFoundDetail'}
+  /intake/evaluate:
+    post:
+      tags: [Calories]
+      summary: Check a dish against today's calorie budget (read only, never changes intake)
+      description: |
+        IMPLEMENTED, described as built. If the dish has no calorie information the
+        status is UNAVAILABLE, reason is missing_nutrition, remainingAfter is null and
+        flags is empty. Error responses for this route are not established in the
+        inspected code (TBD), apart from the 401 shown here, which is also TBD.
+      x-contract-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/DishRef'}
+            example: {dishId: biryani-01}
+      responses:
+        '200':
+          description: Budget evaluation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IntakeEvaluateResponse'}
+              example: {dishId: biryani-01, status: FITS, reason: null, remaining: 1480, remainingAfter: 960, flags: [], consumedTotal: 520}
+        '401': {$ref: '#/components/responses/UnauthorizedDetail'}
+        '409': {$ref: '#/components/responses/ProfileIncompleteDetail'}
+  /intake/confirm:
+    post:
+      tags: [Calories]
+      summary: '"I ate this" - the only call that changes intake'
+      description: |
+        IMPLEMENTED, described as built. The idempotency key is in the JSON body, not
+        in a header (the original draft proposed an Idempotency-Key header; see the
+        open questions). A repeat with the same key returns applied false and intake
+        is unchanged.
+      x-contract-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IntakeConfirmRequest'}
+            example: {dishId: biryani-01, idempotencyKey: confirm-001}
+      responses:
+        '200':
+          description: Intake summary after the confirmation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IntakeConfirmResponse'}
+              example:
+                applied: true
+                dailyGoal: 2000
+                dietType: weight_loss
+                consumedTotal: 520
+                remaining: 1480
+                entries:
+                  - {confirmationId: confirm-001, dishId: biryani-01, calories: 520}
+        '401': {$ref: '#/components/responses/UnauthorizedDetail'}
+        '404': {$ref: '#/components/responses/DishNotFoundDetail'}
+        '409': {$ref: '#/components/responses/ProfileIncompleteDetail'}
+        '422': {$ref: '#/components/responses/IntakeInvalidDetail'}
+  /intake/today:
+    get:
+      tags: [Calories]
+      summary: Intake so far today and the remaining budget
+      description: IMPLEMENTED, described as built. Same summary fields as confirm, without applied.
+      x-contract-status: implemented
+      responses:
+        '200':
+          description: Today's summary
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IntakeSummary'}
+              example:
+                dailyGoal: 2000
+                dietType: weight_loss
+                consumedTotal: 520
+                remaining: 1480
+                entries:
+                  - {confirmationId: confirm-001, dishId: biryani-01, calories: 520}
+        '401': {$ref: '#/components/responses/UnauthorizedDetail'}
+        '409': {$ref: '#/components/responses/ProfileIncompleteDetail'}
+  /intake/undo:
+    post:
+      tags: [Calories]
+      summary: Undo a confirmation (ADDITIONAL route, not in the 15 planned operations)
+      description: |
+        Exists in the implementation but is not in merged plan 6.3. Included here only
+        so the freeze session can decide whether it joins the contract. A repeated or
+        unknown idempotencyKey returns applied false and intake is unchanged. Error
+        responses are not established in the inspected code (TBD).
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/IntakeUndoRequest'}
+            example: {idempotencyKey: confirm-001}
+      responses:
+        '200':
+          description: Intake summary after the undo
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/IntakeUndoResponse'}
+              example: {applied: true, dailyGoal: 2000, dietType: weight_loss, consumedTotal: 0, remaining: 2000, entries: []}
+        '401': {$ref: '#/components/responses/UnauthorizedDetail'}
+  /events:
+    post:
+      tags: [Memory]
+      summary: Record viewed, selected, rejected or consumed (feeds taste memory)
+      x-contract-status: proposed
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKeyOptional'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Event'}
+            example: {type: viewed, dishId: biryani-01, occurredAt: '2026-11-24T12:20:00Z'}
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Stored'}
+              example: {stored: true}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /aria/message:
+    post:
+      tags: [ARIA]
+      summary: Send text or a voice transcript to ARIA
+      description: Must answer in under 3 seconds or the client cancels the call and shows the rule-based fallback.
+      x-contract-status: proposed
+      x-response-time-limit-ms: 3000
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AriaRequest'}
+            example: {message: Show me something light, inputMode: text, language: en}
+      responses:
+        '200':
+          description: ARIA reply, with optional dish cards
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AriaResponse'}
+              example:
+                reply: How about the grilled chicken salad?
+                dishCards:
+                  - {dishId: salad-01, reason: Light and within your budget}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+        '504': {$ref: '#/components/responses/Timeout'}
+  /recommendations:
+    get:
+      tags: [Memory]
+      summary: Proactive picks with reasons in the user's language
+      description: DANGER dishes are already excluded; the frontend re-checks.
+      x-contract-status: proposed
+      parameters:
+        - {name: hunger, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 5}, example: 3}
+      responses:
+        '200':
+          description: Ranked picks
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecommendationsResponse'}
+              example:
+                language: en
+                recommendations:
+                  - {dishId: salad-01, rank: 1, reason: Light and within your budget}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+  /logs/fallback:
+    post:
+      tags: [Fallback]
+      summary: Silent fallback log (fire and forget, FR-FBK-09)
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FallbackLog'}
+            example: {reason: timeout, endpoint: /aria/message, occurredAt: '2026-11-24T12:40:00Z'}
+      responses:
+        '204':
+          description: Logged, no body
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationError'}
+components:
+  securitySchemes:
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}
+  parameters:
+    IdempotencyKeyOptional:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: Proposed for /events only (open question). A new random value per event.
+      schema: {type: string, minLength: 8, maxLength: 100}
+      example: 3f1c9a52-7d0e-4e6f-9a55-1b2c3d4e5f60
+  responses:
+    Unauthorized:
+      description: Missing, invalid or expired token (draft error shape)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: unauthorized, message: Not authenticated, fieldErrors: []}
+    InvalidCredentials:
+      description: Wrong email or password
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: invalid_credentials, message: Invalid email or password, fieldErrors: []}
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: not_found, message: Dish not found, fieldErrors: []}
+    Conflict:
+      description: Already exists
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: email_taken, message: An account with this email already exists, fieldErrors: []}
+    ValidationError:
+      description: Field-level validation errors
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example:
+            code: validation_error
+            message: Some fields are invalid
+            fieldErrors:
+              - {field: calorieGoal, code: invalid_number, message: Calorie goal must be a whole number greater than 0}
+    Timeout:
+      description: The model did not answer in time. The client shows the fallback result.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Error'}
+          example: {code: timeout, message: ARIA did not answer in 3 seconds, fieldErrors: []}
+    UnauthorizedDetail:
+      description: Authentication failed. Exact behaviour is TBD because the inspected routes use a placeholder dependency.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/DetailError'}
+          example: {detail: Not authenticated}
+    DishNotFoundDetail:
+      description: Unknown dish (as implemented)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/DetailError'}
+          example: {detail: dish_not_found}
+    ProfileIncompleteDetail:
+      description: Daily calorie goal or required profile information is missing or invalid (as implemented)
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/DetailError'}
+          example: {detail: profile_incomplete}
+    IntakeInvalidDetail:
+      description: Confirmation input or dish nutrition is invalid (as implemented). The message text comes from the IntakeError and is TBD.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/DetailError'}
+          example: {detail: '<IntakeError message>'}
+  schemas:
+    Error:
+      type: object
+      required: [code, message, fieldErrors]
+      properties:
+        code: {type: string}
+        message: {type: string}
+        fieldErrors:
+          type: array
+          items: {$ref: '#/components/schemas/FieldError'}
+    FieldError:
+      type: object
+      required: [field, code, message]
+      properties:
+        field: {type: string}
+        code: {type: string}
+        message: {type: string}
+    DetailError:
+      type: object
+      required: [detail]
+      properties:
+        detail: {type: string}
+    AuthRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email: {type: string, format: email}
+        password: {type: string, minLength: 8}
+    AuthResponse:
+      type: object
+      required: [token, profileComplete]
+      properties:
+        token: {type: string}
+        profileComplete: {type: boolean}
+    Profile:
+      type: object
+      required: [allergenIds, calorieGoal, dietType, language]
+      properties:
+        allergenIds:
+          type: array
+          items: {type: string}
+        calorieGoal: {type: integer, minimum: 1}
+        dietType:
+          type: string
+          description: Values accepted by the calorie engine. The full list still has to be checked against the SRS.
+          enum: [weight_loss, muscle_gain, maintenance, diabetic_friendly, heart_healthy]
+        language: {type: string, enum: [en, ur]}
+        profileComplete: {type: boolean, readOnly: true}
+        updatedAt: {type: string, format: date-time, readOnly: true}
+    LocalizedText:
+      type: object
+      required: [en, ur]
+      properties:
+        en: {type: string}
+        ur: {type: string}
+    Nutrition:
+      type: object
+      required: [caloriesKcal]
+      properties:
+        caloriesKcal: {type: number}
+        proteinG: {type: number}
+        carbsG: {type: number}
+        fatG: {type: number}
+        sugarG: {type: number}
+    Dish:
+      type: object
+      required: [id, name, description, ingredients, allergenIds, traceFlags, nutrition, category, thumbnailUrl, posterUrl, glbUrl, updatedAt]
+      properties:
+        id: {type: string}
+        name: {$ref: '#/components/schemas/LocalizedText'}
+        description: {$ref: '#/components/schemas/LocalizedText'}
+        ingredients:
+          type: array
+          items: {type: string}
+        allergenIds:
+          type: array
+          items: {type: string}
+        traceFlags:
+          type: array
+          items: {type: string}
+        nutrition: {$ref: '#/components/schemas/Nutrition'}
+        category: {type: string, enum: [Pakistani Food, Fast Food, Desserts]}
+        thumbnailUrl: {type: string}
+        posterUrl: {type: string}
+        glbUrl: {type: string}
+        updatedAt: {type: string, format: date-time}
+    Menu:
+      type: object
+      required: [updatedAt, dishes]
+      properties:
+        updatedAt: {type: string, format: date-time}
+        dishes:
+          type: array
+          items: {$ref: '#/components/schemas/Dish'}
+    Rules:
+      type: object
+      required: [schema_version, allergens, diet_rules]
+      properties:
+        schema_version: {type: string}
+        allergens:
+          type: array
+          items: {type: object}
+        diet_rules:
+          type: array
+          items: {type: object}
+    DishRef:
+      type: object
+      required: [dishId]
+      properties:
+        dishId: {type: string, minLength: 1}
+    AllergyCheckResponse:
+      type: object
+      required: [dishId, status, blocked, requiresStaffConfirmation, matches, traces, reasons, rulesVersion, ingredients]
+      properties:
+        dishId: {type: string}
+        status: {type: string, enum: [DANGER, UNAVAILABLE, CAUTION, SAFE]}
+        blocked: {type: boolean}
+        requiresStaffConfirmation: {type: boolean}
+        matches:
+          type: array
+          items:
+            type: object
+            required: [allergenId, term, ingredient]
+            properties:
+              allergenId: {type: string}
+              term: {type: string}
+              ingredient: {type: string}
+        traces:
+          type: array
+          items:
+            type: object
+            required: [allergenId, flag]
+            properties:
+              allergenId: {type: string}
+              flag: {type: string}
+        reasons:
+          type: array
+          items: {type: string}
+        rulesVersion: {type: string}
+        ingredients:
+          type: array
+          items:
+            type: object
+            required: [ingredient, risk, allergenIds]
+            properties:
+              ingredient: {type: string}
+              risk: {type: string, enum: [DANGER, SAFE]}
+              allergenIds:
+                type: array
+                items: {type: string}
+    IntakeEvaluateResponse:
+      type: object
+      required: [dishId, status, reason, remaining, remainingAfter, flags, consumedTotal]
+      properties:
+        dishId: {type: string}
+        status: {type: string, enum: [FITS, OVER_BUDGET, UNAVAILABLE]}
+        reason: {type: string, nullable: true}
+        remaining: {type: number}
+        remainingAfter: {type: number, nullable: true}
+        flags:
+          type: array
+          items: {type: string}
+        consumedTotal: {type: number}
+    IntakeConfirmRequest:
+      type: object
+      required: [dishId, idempotencyKey]
+      properties:
+        dishId: {type: string, minLength: 1}
+        idempotencyKey: {type: string, minLength: 1}
+    IntakeUndoRequest:
+      type: object
+      required: [idempotencyKey]
+      properties:
+        idempotencyKey: {type: string, minLength: 1}
+    IntakeEntry:
+      type: object
+      required: [confirmationId, dishId, calories]
+      properties:
+        confirmationId: {type: string}
+        dishId: {type: string}
+        calories: {type: number}
+    IntakeSummary:
+      type: object
+      required: [dailyGoal, dietType, consumedTotal, remaining, entries]
+      properties:
+        dailyGoal: {type: number}
+        dietType: {type: string}
+        consumedTotal: {type: number}
+        remaining: {type: number}
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/IntakeEntry'}
+    IntakeConfirmResponse:
+      type: object
+      required: [applied, dailyGoal, dietType, consumedTotal, remaining, entries]
+      properties:
+        applied: {type: boolean}
+        dailyGoal: {type: number}
+        dietType: {type: string}
+        consumedTotal: {type: number}
+        remaining: {type: number}
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/IntakeEntry'}
+    IntakeUndoResponse:
+      type: object
+      required: [applied, dailyGoal, dietType, consumedTotal, remaining, entries]
+      properties:
+        applied: {type: boolean}
+        dailyGoal: {type: number}
+        dietType: {type: string}
+        consumedTotal: {type: number}
+        remaining: {type: number}
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/IntakeEntry'}
+    Event:
+      type: object
+      required: [type, dishId, occurredAt]
+      properties:
+        type: {type: string, enum: [viewed, selected, rejected, consumed]}
+        dishId: {type: string}
+        occurredAt: {type: string, format: date-time}
+    Stored:
+      type: object
+      required: [stored]
+      properties:
+        stored: {type: boolean}
+    AriaRequest:
+      type: object
+      required: [message, inputMode, language]
+      properties:
+        message: {type: string, minLength: 1, maxLength: 1000}
+        inputMode: {type: string, enum: [text, voice]}
+        language: {type: string, enum: [en, ur]}
+    AriaResponse:
+      type: object
+      required: [reply]
+      properties:
+        reply: {type: string}
+        dishCards:
+          type: array
+          items:
+            type: object
+            required: [dishId, reason]
+            properties:
+              dishId: {type: string}
+              reason: {type: string}
+    RecommendationsResponse:
+      type: object
+      required: [language, recommendations]
+      properties:
+        language: {type: string, enum: [en, ur]}
+        recommendations:
+          type: array
+          items:
+            type: object
+            required: [dishId, rank, reason]
+            properties:
+              dishId: {type: string}
+              rank: {type: integer}
+              reason: {type: string}
+    FallbackLog:
+      type: object
+      required: [reason, endpoint, occurredAt]
+      properties:
+        reason: {type: string, enum: [timeout, error, offline]}
+        endpoint: {type: string}
+        occurredAt: {type: string, format: date-time}
