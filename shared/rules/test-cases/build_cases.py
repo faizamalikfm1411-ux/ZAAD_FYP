@@ -62,7 +62,7 @@ case("C36", "declared tag for an allergen the user does not have", ["rice"], ["d
 case("C37", "unknown allergen id declared on dish", ["rice"], ["dairy"], "UNAVAILABLE", reasons=["invalid_dish_data"], tags=["peanuts"])
 case("C38", "tag and ingredient both match", ["milk"], ["dairy"], "DANGER", matches=[("dairy", "milk"), ("dairy", "declared_tag")], tags=["dairy"])
 case("C39", "compound: peanut butter flags dairy via butter (conservative)", ["peanut butter"], ["dairy"], "DANGER", matches=[("dairy", "butter")])
-case("C40", "KNOWN GAP #2: peanut is not covered by nuts until supervisors decide", ["peanut"], ["nuts"], "SAFE")
+case("C40", "peanut is covered by the nuts category (decision 23 Nov 2026)", ["peanut"], ["nuts"], "DANGER", matches=[("nuts", "peanut")])
 case("C41", "whole word: doughnuts is not nuts", ["doughnuts"], ["nuts"], "SAFE")
 case("C42", "whole word: eggplant is not egg", ["eggplant"], ["eggs"], "SAFE")
 case("C43", "egg-free mayonnaise is still flagged (conservative)", ["egg-free mayonnaise"], ["eggs"], "DANGER", matches=[("eggs", "egg"), ("eggs", "mayonnaise")])
@@ -83,6 +83,16 @@ case("C57", "duplicate profile ids give one match", ["milk"], ["dairy", "dairy"]
 case("C58", "DANGER wins over an unknown profile id; reason kept", ["milk"], ["dairy", "peanuts"], "DANGER", matches=[("dairy", "milk")], reasons=["unknown_allergen_id"])
 case("C59", "non-string ingredient is invalid data", ["rice", 5], ["dairy"], "UNAVAILABLE", reasons=["invalid_dish_data"])
 case("C60", "no profile hides nothing: UNAVAILABLE, not SAFE", ["milk"], [], "UNAVAILABLE", reasons=["no_profile"], profile=False)
+
+# ---- Peanut decision (23 Nov 2026): C61-C68 ----
+case("C61", "peanut oil", ["peanut oil"], ["nuts"], "DANGER", matches=[("nuts", "peanut")])
+case("C62", "Urdu: peanut oil (longest term wins)", ["مونگ پھلی کا تیل"], ["nuts"], "DANGER", matches=[("nuts", "مونگ پھلی کا تیل")])
+case("C63", "plural: groundnuts", ["groundnuts"], ["nuts"], "DANGER", matches=[("nuts", "groundnut")])
+case("C64", "generic: nut topping", ["nut topping"], ["nuts"], "DANGER", matches=[("nuts", "nut")])
+case("C65", "tree nut named in open question 1: hazelnut", ["hazelnut spread"], ["nuts"], "DANGER", matches=[("nuts", "hazelnut")])
+case("C66", "peanut butter hits nuts and dairy", ["peanut butter"], ["nuts", "dairy"], "DANGER", matches=[("dairy", "butter"), ("nuts", "peanut")])
+case("C67", "coconut milk is not treated as nuts or dairy-nut (coconut not covered, documented)", ["coconut milk"], ["nuts"], "SAFE")
+case("C68", "whole word: nutmeg is not a nut", ["nutmeg"], ["nuts"], "SAFE")
 
 out = Path(__file__).with_name("cases.json")
 out.write_text(json.dumps({"version": 1, "count": len(cases), "cases": cases}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
