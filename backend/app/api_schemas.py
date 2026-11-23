@@ -45,3 +45,37 @@ class ProfileOut(BaseModel):
     language: str
     profileComplete: bool
     updatedAt: datetime
+
+class LocalizedTextOut(BaseModel):
+    en: str
+    ur: str
+
+
+class NutritionOut(BaseModel):
+    caloriesKcal: float
+    proteinG: float
+    carbsG: float
+    fatG: float
+    fiberG: float
+    sugarG: float
+
+
+class DishOut(BaseModel):
+    id: str
+    name: LocalizedTextOut
+    description: LocalizedTextOut
+    ingredients: list[str]
+    ingredientsUr: list[str]
+    allergenIds: list[str]
+    traceFlags: list[str]
+    nutrition: NutritionOut
+    category: Literal["Pakistani Food", "Fast Food", "Desserts"]
+    thumbnailUrl: str
+    posterUrl: str
+    glbUrl: str
+    updatedAt: datetime
+
+
+class MenuOut(BaseModel):
+    updatedAt: datetime
+    dishes: list[DishOut]

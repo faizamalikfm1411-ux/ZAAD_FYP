@@ -33,6 +33,15 @@ def check(body: Body, user_id: str = Depends(get_current_user_id)):
 - `stores.ensure_indexes()` is called during application startup.
 - Unique indexes on `users.email`, `profiles.user_id`, and `dishes.id` verified in MongoDB Atlas.
 
+## Done in S2-FM-09
+- `GET /menu` - returns live dishes sorted by ID.
+- `GET /dishes/{dish_id}` - returns a live dish or `404 dish_not_found`.
+- `updatedAt` API alias - menu and dish responses include the latest dish update timestamp.
+- Idempotent seed script at `backend/scripts/seed_dishes.py`, with dry-run validation.
+- Three test dishes successfully seeded and verified in the MongoDB Atlas `zaad.dishes` collection.
+- Menu and dish routes, response schemas, and seed script covered by automated tests.
+
 ## Not done yet
-- `GET /menu`, `GET /dishes/{id}`, and the seed script.
-- `updatedAt` API alias (planned for S2-FM-09).
+- Real, verified restaurant dish data, including accurate bilingual ingredients and allergen/nutrition information.
+- Production storage URLs for dish thumbnails, posters, and GLB models.
+- Allergen ID vocabulary validation in the seed script.
