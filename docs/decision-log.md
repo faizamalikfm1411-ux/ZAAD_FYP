@@ -19,8 +19,9 @@
 | 7 | ChromaDB, filtered by customer ID | Khansa Farooq | Final | 2 Nov 2026 | Retrieval and isolation tests pending (Week 12) |
 | 8 | Gemini free tier, Flash-Lite class, behind the abstraction layer | Khansa Farooq | Provisional | 2 Nov 2026 | PENDING S1-KF-02 (4 Nov) |
 | 9 | One model URL per dish; AWS S3 or static files on the web host | Faiza Malik | Provisional | 2 Nov 2026 | PENDING S1-SA-03 (6 Nov), S2-FM-08 (18 Nov) |
-| 10 | No cache, no Redis | Khansa Farooq | Final | 2 Nov 2026 | Confirmed in S2-KF-11 (26 Nov) |
+| 10 | No cache, no Redis | Khansa Farooq | Final | 2 Nov 2026 | Recorded in `docs/decision-cache.md` (S2-KF-11, 22 Nov 2026); revisit only if measured |
 | 11 | Sign-in required for every feature; login returns a token | Faiza Malik | Final | 2 Nov 2026 | Implemented in S2-FM-07 (17 Nov) |
+| 12 | Peanut and common tree nuts are covered by one allergen, `nuts`, labelled "Nuts and peanuts" | Khansa Farooq | Final | 23 Nov 2026 | Rules v0.4.0; test cases C40 and C61 to C68 (68/68 on both engines) |
 
 ## 1. Frontend platform
 - **Decision:** React + TypeScript + Vite + Tailwind CSS (logical properties `ms-`, `me-`, `ps-`, `pe-`), installable PWA with `vite-plugin-pwa`.
@@ -113,7 +114,7 @@
 - **Owner / date / status:** Khansa Farooq, 2 Nov 2026, Final.
 - **Alternatives:** Redis; in-process FastAPI cache.
 - **Criteria:** Measured latency benefit, invalidation complexity, risk of stale allergen or profile data, deployment effort.
-- **Test evidence:** No measurement yet. The decision is recorded formally in S2-KF-11 (26 Nov); the SRS Appendix B target is 30 Nov.
+- **Test evidence:** No measurement yet, and none is claimed. The decision and its reasons are recorded in `docs/decision-cache.md` (S2-KF-11, 22 Nov 2026), ahead of the SRS Appendix B target of 30 Nov. Revisit trigger: `/menu` or `/allergy/check` p95 above 500 ms on staging at 20 concurrent users, or free-tier database limits reached. The 500 ms threshold is the team lead's proposal; the supervisors have not confirmed it.
 - **Reason:** The SRS says to profile performance before adding a cache. A stale allergen or profile value is a safety risk.
 - **Cost to reverse:** Low to medium.
 
@@ -125,6 +126,16 @@
 - **Test evidence:** Implementation and 12+ tests in S2-FM-07 (due 17 Nov). Token type and expiry are recorded there.
 - **Note:** NFR-SEC-03 and NFR-SEC-04 are not complete until access control is implemented and tested with authorised and unauthorised sessions.
 - **Cost to reverse:** High once the frontend guard and API depend on it.
+
+## 12. Peanut and nut coverage
+- **Decision:** SRS Appendix C lists tree nuts only under "Nuts". Peanut (a legume, and a common severe allergen) is covered by the same allergen id, `nuts`. The label shown to customers is "Nuts and peanuts" (Urdu: گری دار میوے اور مونگ پھلی). Rules v0.4.0 adds the hidden names peanut, groundnut, monkey nut, arachis oil, hazelnut and pecan, plus the generic word "nut" (so "nut topping" is caught).
+- **Owner / date / status:** Khansa Farooq, 23 Nov 2026, Final. Decided by the team lead without a supervisor review; the supervisors can reverse it.
+- **Alternatives:** Add `peanuts` as an 11th allergen id (changes the 10-allergen list in Appendix C and the SRS); leave peanut uncovered (rejected: a peanut-allergic customer could be shown SAFE).
+- **Criteria:** Never show SAFE for a common severe allergen; keep the 10 Appendix C ids unchanged (FR-ALG-11); no SRS change needed.
+- **Test evidence:** Cases C40 and C61 to C68 (peanut oil, Urdu peanut oil, groundnuts, nut topping, hazelnut, peanut butter, plus nutmeg and coconut milk as non-matches). 68/68 pass in Python, and the TypeScript mirror gives identical answers on 68 cases plus 4,000 random inputs.
+- **Reason:** One id keeps the shared rules, the database and the UI simple. The customer-facing label makes clear that peanuts are included.
+- **Known limits:** Coconut is not covered (current US labelling guidance no longer treats it as a tree nut; a coconut-allergic customer is not protected). Compound ingredients are over-flagged on purpose (for example "nut-free" or "peanut butter"). The Urdu names are drafts and need a native-speaker check. SRS Appendix C should be updated to match at the next SRS version.
+- **Cost to reverse:** Low (rules file and test cases only).
 
 ## Pending evidence
 
