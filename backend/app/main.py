@@ -1,8 +1,30 @@
+import logging
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 
+from app import stores
 from app.db import ping_db
+from app.errors import register_error_handlers
+from app.routes_auth import router as auth_router
+from app.routes_profile import router as profile_router
 
-app = FastAPI(title="ZAAD API")
+log = logging.getLogger("zaad")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    try:
+        stores.ensure_indexes()
+    except Exception as exc:  # keep /health working even if Mongo is down
+        log.warning("Could not create indexes at startup: %s", exc)
+    yield
+
+
+app = FastAPI(title="ZAAD API", lifespan=lifespan)
+register_error_handlers(app)
+app.include_router(auth_router)
+app.include_router(profile_router)
 
 
 @app.get("/health")
