@@ -19,7 +19,7 @@
 | 7 | ChromaDB, filtered by customer ID | Khansa Farooq | Final | 2 Nov 2026 | Retrieval and isolation tests pending (Week 12) |
 | 8 | Gemini free tier, Flash-Lite class, behind the abstraction layer | Khansa Farooq | Provisional | 2 Nov 2026 | PENDING S1-KF-02 (4 Nov) |
 | 9 | One model URL per dish; AWS S3 or static files on the web host | Faiza Malik | Provisional | 2 Nov 2026 | PENDING S1-SA-03 (6 Nov), S2-FM-08 (18 Nov) |
-| 10 | No cache, no Redis | Khansa Farooq | Final | 2 Nov 2026 | Confirmed in S2-KF-11 (26 Nov) |
+| 10 | No cache, no Redis | Khansa Farooq | Final | 2 Nov 2026 | Recorded in `docs/decision-cache.md` (S2-KF-11, 22 Nov 2026); revisit only if measured |
 | 11 | Sign-in required for every feature; login returns a token | Faiza Malik | Final | 2 Nov 2026 | Implemented in S2-FM-07 (17 Nov) |
 
 ## 1. Frontend platform
@@ -113,7 +113,7 @@
 - **Owner / date / status:** Khansa Farooq, 2 Nov 2026, Final.
 - **Alternatives:** Redis; in-process FastAPI cache.
 - **Criteria:** Measured latency benefit, invalidation complexity, risk of stale allergen or profile data, deployment effort.
-- **Test evidence:** No measurement yet. The decision is recorded formally in S2-KF-11 (26 Nov); the SRS Appendix B target is 30 Nov.
+- **Test evidence:** No measurement yet, and none is claimed. The decision and its reasons are recorded in `docs/decision-cache.md` (S2-KF-11, 22 Nov 2026), ahead of the SRS Appendix B target of 30 Nov. Revisit trigger: `/menu` or `/allergy/check` p95 above 500 ms on staging at 20 concurrent users, or free-tier database limits reached. The 500 ms threshold is the team lead's proposal; the supervisors have not confirmed it.
 - **Reason:** The SRS says to profile performance before adding a cache. A stale allergen or profile value is a safety risk.
 - **Cost to reverse:** Low to medium.
 
