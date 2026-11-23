@@ -1,0 +1,53 @@
+[
+  {
+    "_note": "TEST DATA. Not verified allergen or nutrition data. No Urdu text, so it does not meet FR-MENU-20. Replace with real dishes before any demo.",
+    "id": "test-chicken-biryani",
+    "name": {"en": "Chicken Biryani (test)", "ur": ""},
+    "description": {"en": "Spiced rice with chicken. Test dish.", "ur": ""},
+    "ingredients": ["rice", "chicken", "yogurt", "spices"],
+    "ingredients_ur": [],
+    "allergen_ids": ["dairy"],
+    "trace_flags": [],
+    "nutrition": {"calories_kcal": 520, "protein_g": 28, "carbs_g": 62, "fat_g": 17, "fiber_g": 2, "sugar_g": 3},
+    "category": "Pakistani Food",
+    "thumbnail_url": "https://example.com/test-chicken-biryani-thumb.jpg",
+    "poster_url": "https://example.com/test-chicken-biryani-poster.jpg",
+    "glb_url": "https://example.com/test-chicken-biryani.glb",
+    "lifecycle_state": "live",
+    "updated_at": "2026-11-24T09:00:00Z"
+  },
+  {
+    "_note": "TEST DATA. Not verified allergen or nutrition data. No Urdu text, so it does not meet FR-MENU-20. Replace with real dishes before any demo.",
+    "id": "test-chicken-burger",
+    "name": {"en": "Chicken Burger (test)", "ur": ""},
+    "description": {"en": "Fried chicken burger. Test dish.", "ur": ""},
+    "ingredients": ["bun", "chicken patty", "mayonnaise", "lettuce"],
+    "ingredients_ur": [],
+    "allergen_ids": ["gluten", "eggs"],
+    "trace_flags": [],
+    "nutrition": {"calories_kcal": 610, "protein_g": 30, "carbs_g": 48, "fat_g": 31, "fiber_g": 2.5, "sugar_g": 6},
+    "category": "Fast Food",
+    "thumbnail_url": "https://example.com/test-chicken-burger-thumb.jpg",
+    "poster_url": "https://example.com/test-chicken-burger-poster.jpg",
+    "glb_url": "https://example.com/test-chicken-burger.glb",
+    "lifecycle_state": "live",
+    "updated_at": "2026-11-24T09:00:00Z"
+  },
+  {
+    "_note": "TEST DATA. Not verified allergen or nutrition data. No Urdu text, so it does not meet FR-MENU-20. Replace with real dishes before any demo.",
+    "id": "test-gulab-jamun",
+    "name": {"en": "Gulab Jamun (test)", "ur": ""},
+    "description": {"en": "Fried milk dumplings in syrup. Test dish.", "ur": ""},
+    "ingredients": ["milk powder", "flour", "sugar syrup"],
+    "ingredients_ur": [],
+    "allergen_ids": ["dairy", "gluten"],
+    "trace_flags": [],
+    "nutrition": {"calories_kcal": 320, "protein_g": 5, "carbs_g": 52, "fat_g": 11, "fiber_g": 1, "sugar_g": 40},
+    "category": "Desserts",
+    "thumbnail_url": "https://example.com/test-gulab-jamun-thumb.jpg",
+    "poster_url": "https://example.com/test-gulab-jamun-poster.jpg",
+    "glb_url": "https://example.com/test-gulab-jamun.glb",
+    "lifecycle_state": "live",
+    "updated_at": "2026-11-24T09:00:00Z"
+  }
+]

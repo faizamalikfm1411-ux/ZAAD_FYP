@@ -1,5 +1,6 @@
 import logging
 from contextlib import asynccontextmanager
+from app.routes_menu import router as menu_router
 
 from fastapi import FastAPI
 
@@ -25,6 +26,7 @@ app = FastAPI(title="ZAAD API", lifespan=lifespan)
 register_error_handlers(app)
 app.include_router(auth_router)
 app.include_router(profile_router)
+app.include_router(menu_router)
 
 
 @app.get("/health")
