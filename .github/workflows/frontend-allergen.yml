@@ -1,0 +1,24 @@
+name: frontend-allergen
+# Dual runner (S2-FM-10): the TypeScript Guardian must give the same result as the Python Guardian
+# on every shared case. No paths filter, so this check reports on every pull request.
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  allergen-set-ts:
+    # Add "frontend-allergen / allergen-set-ts" as a required check in branch protection.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npx tsc -b
+        working-directory: frontend
+      - run: npx vitest run
+        working-directory: frontend
