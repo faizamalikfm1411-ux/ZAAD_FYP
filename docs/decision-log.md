@@ -17,7 +17,7 @@
 | 5 | Python FastAPI (Node/Express dropped) | Faiza Malik | Final | 2 Nov 2026 | Skeleton S1-FM-02 |
 | 6 | MongoDB | Faiza Malik | Final | 2 Nov 2026 | Connection and schema in S1-FM-02 |
 | 7 | ChromaDB, filtered by customer ID | Khansa Farooq | Final | 2 Nov 2026 | Retrieval and isolation tests pending (Week 12) |
-| 8 | Gemini free tier, Flash-Lite class, behind the abstraction layer | Khansa Farooq | Provisional | 2 Nov 2026 | PENDING S1-KF-02 (4 Nov) |
+| 8 | Gemini free tier, Flash-Lite class, behind the abstraction layer | Khansa Farooq | Final with conditions | 2 Nov 2026 | S1-KF-02 run 2: median 0.573 s, p95 0.842 s, 0 of 30 calls over 3 s; conditions in docs/evidence/S1-KF-02/summary.md |
 | 9 | One model URL per dish; AWS S3 or static files on the web host | Faiza Malik | Provisional | 2 Nov 2026 | PENDING S1-SA-03 (6 Nov), S2-FM-08 (18 Nov) |
 | 10 | No cache, no Redis | Khansa Farooq | Final | 2 Nov 2026 | Recorded in `docs/decision-cache.md` (S2-KF-11, 22 Nov 2026); revisit only if measured |
 | 11 | Sign-in required for every feature; login returns a token | Faiza Malik | Final | 2 Nov 2026 | Implemented in S2-FM-07 (17 Nov) |
@@ -94,7 +94,7 @@
 - **Owner / date / status:** Khansa Farooq, 2 Nov 2026, Provisional.
 - **Alternatives:** Another hosted provider (SRS Table 2.2); a local open-weight model.
 - **Criteria:** Latency against the 3 s budget, free-tier quota and rate limits, English and Urdu quality, availability, cost.
-- **Test evidence:** PENDING: LLM latency test, S1-KF-02, due 4 Nov (20+ calls, median and p95 against 3 s).
+- **Test evidence:** S1-KF-02 run 2, 30 calls (20 English, 10 Urdu): median 0.573 s, p95 0.842 s, slowest 2.346 s, none over 3 s. Conditions: repeat with a larger Urdu sample, measure from a phone, test free-tier limits with 5 users. Raw data: docs/evidence/S1-KF-02/results_run_2.csv.
 - **Reason:** A Flash-Lite class model is the low-latency, low-cost candidate for ARIA. The abstraction keeps a provider change to one config value.
 - **Constraints:** Model names and free-tier limits change, so re-check them in Week 1. API keys never go in the PWA or the repository. The 3 s timeout is enforced regardless of provider. The Allergy Guardian never calls the LLM.
 - **Cost to reverse:** Low to medium if the abstraction is kept; high if provider-specific logic leaks into business code.
