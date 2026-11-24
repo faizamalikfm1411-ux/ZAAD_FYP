@@ -1,47 +1,47 @@
+// Dual runner (S2-FM-10): the same shared cases the Python Guardian passes must pass here too.
+// Python side: shared/rules/test_rules.py and backend/tests/test_guardian_engine.py.
 import { describe, expect, it } from 'vitest'
-import { evaluateAllergens } from './index'
+import cases from '../../../../shared/rules/test-cases/cases.json'
+import sharedRules from '../../../../shared/rules/safety-rules.json'
+import localRules from '../../data/rules.json'
+import { evaluateDish } from './index'
 
-const safeCases = Array.from({ length: 10 }, (_, index) => ({
-  name: `safe case ${index + 1}`,
-  input: { ingredients: ['rice', 'chicken', `herb-${index}`], profileAllergens: ['peanuts'] },
-  expected: 'SAFE',
-}))
+type Case = {
+  id: string
+  description: string
+  input: { dish: unknown; profile: unknown }
+  expect: { status: string; matches: [string, string][]; traces: [string, string][]; reasons: string[] }
+}
 
-const cautionCases = Array.from({ length: 5 }, (_, index) => ({
-  name: `caution case ${index + 1}`,
-  input: { ingredients: ['rice', `may contain traces ${index}`], profileAllergens: ['peanuts'] },
-  expected: 'CAUTION',
-}))
+const pairs = (items: [string, string][]) => items.map(([a, b]) => `${a}|${b}`).sort()
 
-const dangerCases = [
-  ['direct allergen', ['rice', 'peanuts'], ['peanuts']],
-  ['hidden groundnut', ['rice', 'groundnut'], ['peanuts']],
-  ['Urdu peanut', ['چاول', 'مونگ پھلی'], ['peanuts']],
-  ['hidden almond', ['rice', 'almond'], ['nuts']],
-  ['Urdu cashew', ['چاول', 'کاجو'], ['nuts']],
-  ['milk', ['rice', 'milk'], ['dairy']],
-  ['wheat', ['wheat flour'], ['gluten']],
-  ['sesame', ['tahini'], ['sesame']],
-  ['explicit fish', ['rice'], ['fish'], ['fish']],
-  ['ingredient match', ['mustard seed'], ['mustard']],
-].map(([name, ingredients, profileAllergens, allergens]) => ({
-  name: String(name),
-  input: { ingredients: ingredients as string[], profileAllergens: profileAllergens as string[], allergens: allergens as string[] },
-  expected: 'DANGER',
-}))
+describe('frontend rules copy', () => {
+  it('is identical to shared/rules/safety-rules.json (one rule set, NFR-ARCH-02)', () => {
+    expect(localRules).toEqual(sharedRules)
+  })
+})
 
-const missingCases = [
-  { name: 'missing ingredients', input: { profileAllergens: ['peanuts'] } },
-  { name: 'missing profile', input: { ingredients: ['rice'] } },
-  { name: 'empty ingredients', input: { ingredients: [], profileAllergens: ['peanuts'] } },
-  { name: 'empty profile', input: { ingredients: ['rice'], profileAllergens: [] } },
-  { name: 'missing both', input: {} },
-].map((item) => ({ ...item, expected: 'DATA_UNAVAILABLE' }))
-
-describe('TypeScript safety mirror', () => {
-  for (const testCase of [...safeCases, ...cautionCases, ...dangerCases, ...missingCases]) {
-    it(testCase.name, () => {
-      expect(evaluateAllergens(testCase.input)).toBe(testCase.expected)
+describe('TypeScript Guardian matches the shared cases', () => {
+  const file = cases as unknown as { count: number; cases: Case[] }
+  const list = file.cases
+  it('has at least 60 cases with unique ids', () => {
+    expect(list.length).toBe(file.count)
+    expect(list.length).toBeGreaterThanOrEqual(60)
+    expect(new Set(list.map((c) => c.id)).size).toBe(list.length)
+  })
+  for (const c of list) {
+    it(`${c.id}: ${c.description}`, () => {
+      const r = evaluateDish(c.input.dish, c.input.profile)
+      expect(r.status).toBe(c.expect.status)
+      expect(pairs(r.matches.map((m) => [m.allergenId, m.term]))).toEqual(pairs(c.expect.matches))
+      expect(pairs(r.traces.map((t) => [t.allergenId, t.flag]))).toEqual(pairs(c.expect.traces))
+      expect(r.reasons).toEqual(c.expect.reasons)
     })
   }
+})
+
+describe('never SAFE on bad data', () => {
+  it('missing dish and profile', () => {
+    expect(evaluateDish(undefined, undefined).status).toBe('UNAVAILABLE')
+  })
 })

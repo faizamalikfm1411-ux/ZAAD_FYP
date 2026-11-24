@@ -1,11 +1,315 @@
 {
-  "allergens": ["gluten", "nuts", "dairy", "eggs", "shellfish", "soy", "sesame", "fish", "sulfites", "mustard", "peanuts"],
-  "hiddenNames": {
-    "peanuts": ["groundnut", "moongphali", "مونگ پھلی"],
-    "nuts": ["almond", "badam", "کاجو", "بادام"],
-    "dairy": ["milk", "butter", "ghee", "دودھ", "مکھن"],
-    "gluten": ["wheat", "flour", "آٹا", "گندم"],
-    "sesame": ["tahini", "til", "تل"]
+  "schemaVersion": 1,
+  "rulesVersion": "0.4.0",
+  "contentStatus": "v1",
+  "riskLevels": [
+    "SAFE",
+    "CAUTION",
+    "DANGER"
+  ],
+  "resultStatuses": [
+    "SAFE",
+    "CAUTION",
+    "DANGER",
+    "UNAVAILABLE"
+  ],
+  "statusPrecedence": [
+    "DANGER",
+    "UNAVAILABLE",
+    "CAUTION",
+    "SAFE"
+  ],
+  "unavailableReasons": [
+    "no_profile",
+    "missing_ingredients",
+    "unverified_data",
+    "stale_data",
+    "unknown_allergen_id",
+    "invalid_dish_data"
+  ],
+  "matching": {
+    "wholeWord": true,
+    "pluralSuffixes": [
+      "s",
+      "es"
+    ]
   },
-  "traceWords": ["may contain", "traces", "shared equipment", "ممکنہ آمیزش", "آثار"]
+  "riskRules": [
+    {
+      "condition": "confirmed_match",
+      "status": "DANGER",
+      "blocked": true,
+      "requiresStaffConfirmation": false
+    },
+    {
+      "condition": "data_missing_stale_or_unverified",
+      "status": "UNAVAILABLE",
+      "blocked": false,
+      "requiresStaffConfirmation": true
+    },
+    {
+      "condition": "trace_or_cross_contact_flag",
+      "status": "CAUTION",
+      "blocked": false,
+      "requiresStaffConfirmation": true
+    },
+    {
+      "condition": "no_match_no_trace",
+      "status": "SAFE",
+      "blocked": false,
+      "requiresStaffConfirmation": false
+    }
+  ],
+  "traceFlags": [
+    "may_contain_traces",
+    "shared_fryer",
+    "shared_utensils",
+    "shared_kitchen"
+  ],
+  "allergens": [
+    {
+      "id": "gluten",
+      "nameEn": "Gluten",
+      "nameUr": "گلوٹین",
+      "namesUr": {
+        "semolina": "سوجی",
+        "maida": "میدہ",
+        "durum": "ڈیورم گندم",
+        "atta": "آٹا",
+        "seitan": "سیٹن",
+        "malt": "مالٹ",
+        "flour": "آٹا",
+        "bread": "ڈبل روٹی"
+      },
+      "hiddenNames": [
+        "semolina",
+        "maida",
+        "durum",
+        "atta",
+        "seitan",
+        "malt"
+      ],
+      "directNames": [
+        "flour",
+        "bread"
+      ]
+    },
+    {
+      "id": "nuts",
+      "nameEn": "Nuts and peanuts",
+      "nameUr": "گری دار میوے اور مونگ پھلی",
+      "namesUr": {
+        "almond": "بادام",
+        "cashew": "کاجو",
+        "pistachio": "پستہ",
+        "walnut": "اخروٹ",
+        "praline": "پرالین",
+        "marzipan": "مارزیپن",
+        "peanut": "مونگ پھلی",
+        "groundnut": "مونگ پھلی",
+        "monkey nut": "مونگ پھلی",
+        "arachis oil": "مونگ پھلی کا تیل",
+        "hazelnut": "ہیزل نٹ",
+        "pecan": "پیکن"
+      },
+      "hiddenNames": [
+        "almond",
+        "cashew",
+        "pistachio",
+        "walnut",
+        "praline",
+        "marzipan",
+        "peanut",
+        "groundnut",
+        "monkey nut",
+        "arachis oil",
+        "hazelnut",
+        "pecan"
+      ],
+      "directNames": [
+        "nut"
+      ]
+    },
+    {
+      "id": "dairy",
+      "nameEn": "Dairy",
+      "nameUr": "دودھ سے بنی اشیاء",
+      "namesUr": {
+        "casein": "کیسین",
+        "caseinate": "کیسینیٹ",
+        "whey": "وے",
+        "lactose": "لیکٹوز",
+        "ghee": "گھی",
+        "butterfat": "مکھن کی چکنائی",
+        "milk": "دودھ",
+        "butter": "مکھن",
+        "cream": "کریم",
+        "yogurt": "دہی",
+        "paneer": "پنیر"
+      },
+      "hiddenNames": [
+        "casein",
+        "caseinate",
+        "whey",
+        "lactose",
+        "ghee",
+        "butterfat"
+      ],
+      "directNames": [
+        "milk",
+        "butter",
+        "cream",
+        "yogurt",
+        "paneer"
+      ]
+    },
+    {
+      "id": "eggs",
+      "nameEn": "Eggs",
+      "nameUr": "انڈے",
+      "namesUr": {
+        "albumin": "البومن",
+        "ovalbumin": "اووالبومن",
+        "lysozyme": "لائسوزائم",
+        "mayonnaise": "مایونیز",
+        "egg": "انڈا",
+        "egg wash": "انڈے کا محلول",
+        "meringue": "میرنگ"
+      },
+      "hiddenNames": [
+        "albumin",
+        "ovalbumin",
+        "lysozyme",
+        "mayonnaise"
+      ],
+      "directNames": [
+        "egg",
+        "egg wash",
+        "meringue"
+      ]
+    },
+    {
+      "id": "shellfish",
+      "nameEn": "Shellfish",
+      "nameUr": "شیل فش (جھینگا، کیکڑا)",
+      "namesUr": {
+        "prawn paste": "جھینگے کا پیسٹ",
+        "shrimp": "جھینگا",
+        "crab extract": "کیکڑے کا عرق"
+      },
+      "hiddenNames": [
+        "prawn paste",
+        "shrimp",
+        "crab extract"
+      ],
+      "directNames": []
+    },
+    {
+      "id": "soy",
+      "nameEn": "Soy",
+      "nameUr": "سویا",
+      "namesUr": {
+        "soy lecithin": "سویا لیسیتھن",
+        "edamame": "ایڈامامے",
+        "tofu": "ٹوفو",
+        "soy sauce": "سویا ساس"
+      },
+      "hiddenNames": [
+        "soy lecithin",
+        "edamame",
+        "tofu",
+        "soy sauce"
+      ],
+      "directNames": []
+    },
+    {
+      "id": "sesame",
+      "nameEn": "Sesame",
+      "nameUr": "تل",
+      "namesUr": {
+        "tahini": "تحینی",
+        "gingelly oil": "تل کا تیل",
+        "til": "تل"
+      },
+      "hiddenNames": [
+        "tahini",
+        "gingelly oil",
+        "til"
+      ],
+      "directNames": []
+    },
+    {
+      "id": "fish",
+      "nameEn": "Fish",
+      "nameUr": "مچھلی",
+      "namesUr": {
+        "fish sauce": "فش ساس",
+        "anchovy": "اینکووی",
+        "surimi": "سوریمی"
+      },
+      "hiddenNames": [
+        "fish sauce",
+        "anchovy",
+        "surimi"
+      ],
+      "directNames": []
+    },
+    {
+      "id": "sulfites",
+      "nameEn": "Sulfites",
+      "nameUr": "سلفائٹس",
+      "namesUr": {
+        "sulphur dioxide": "سلفر ڈائی آکسائیڈ",
+        "sodium metabisulfite": "سوڈیم میٹابائی سلفائٹ"
+      },
+      "hiddenNames": [
+        "sulphur dioxide",
+        "sodium metabisulfite"
+      ],
+      "directNames": []
+    },
+    {
+      "id": "mustard",
+      "nameEn": "Mustard",
+      "nameUr": "سرسوں",
+      "namesUr": {
+        "mustard seed": "سرسوں کے بیج",
+        "mustard oil": "سرسوں کا تیل",
+        "mustard paste": "سرسوں کا پیسٹ"
+      },
+      "hiddenNames": [
+        "mustard seed",
+        "mustard oil",
+        "mustard paste"
+      ],
+      "directNames": []
+    }
+  ],
+  "dietTypes": [
+    {
+      "id": "weight_loss",
+      "nameEn": "Weight Loss",
+      "targetGoal": "Caloric deficit"
+    },
+    {
+      "id": "muscle_gain",
+      "nameEn": "Muscle Gain",
+      "targetGoal": "Hypertrophy / High protein"
+    },
+    {
+      "id": "maintenance",
+      "nameEn": "Maintenance",
+      "targetGoal": "Balanced intake"
+    },
+    {
+      "id": "diabetic_friendly",
+      "nameEn": "Diabetic-Friendly",
+      "targetGoal": "Glycemic control"
+    },
+    {
+      "id": "heart_healthy",
+      "nameEn": "Heart-Healthy",
+      "targetGoal": "Cardiovascular health"
+    }
+  ]
 }
