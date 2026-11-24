@@ -12,6 +12,7 @@ def ensure_indexes() -> None:
     db.users.create_index("email", unique=True)
     db.profiles.create_index("user_id", unique=True)
     db.dishes.create_index("id", unique=True)
+    db.intake.create_index([("user_id", 1), ("day", 1)], unique=True)
 
 
 # ---- dishes ----

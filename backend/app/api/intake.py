@@ -74,7 +74,8 @@ def intake_confirm(body: ConfirmRequest, user_id: str = Depends(deps.get_user_id
     except IntakeError as e:
         raise HTTPException(status_code=422, detail=str(e))
     if applied:
-        store.save(user_id, day, new["consumed"])
+        applied = store.add(user_id, day, new["consumed"][-1])  # atomic; False if a concurrent request won
+        new, _ = _session(user_id, profiles, store, now)
     return {"applied": applied, **_summary(new)}
 
 
@@ -85,7 +86,8 @@ def intake_undo(body: UndoRequest, user_id: str = Depends(deps.get_user_id),
     session, day = _session(user_id, profiles, store, now)
     new, applied = undo_consumed(session, body.idempotencyKey)
     if applied:
-        store.save(user_id, day, new["consumed"])
+        applied = store.remove(user_id, day, body.idempotencyKey)
+        new, _ = _session(user_id, profiles, store, now)
     return {"applied": applied, **_summary(new)}
 
 

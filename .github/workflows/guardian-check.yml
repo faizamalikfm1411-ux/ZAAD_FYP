@@ -1,11 +1,13 @@
 name: guardian-check
+# No paths filter: a required status check must report on every pull request, or merges stall.
 on:
   pull_request:
-    paths: ["backend/**", "shared/rules/**"]
   push:
     branches: [main]
 jobs:
-  guardian:
+  allergen-set:
+    # Branch protection should require this check by name: guardian-check / allergen-set (S2-FM-12).
+    # Runs the shared allergen cases against the Python Guardian. Any mismatch fails the build.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,6 +17,17 @@ jobs:
       - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - run: python shared/rules/validate_rules.py
       - run: pytest shared/rules -q
+      - run: cd backend && pytest tests/test_guardian_engine.py -q
+        env:
+          JWT_SECRET: ci-test-secret-at-least-32-characters-long
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - run: cd backend && pytest -q
         env:
           JWT_SECRET: ci-test-secret-at-least-32-characters-long

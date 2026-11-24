@@ -15,6 +15,8 @@ from functools import lru_cache
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+from pymongo.errors import DuplicateKeyError
+
 from app import stores
 from app.auth import get_current_user_id
 from app.guardian import load_default_rules
@@ -35,6 +37,8 @@ class ProfileStore(Protocol):
 class IntakeStore(Protocol):
     def consumed(self, user_id: str, day: str) -> list[dict]: ...
     def save(self, user_id: str, day: str, consumed: list[dict]) -> None: ...
+    def add(self, user_id: str, day: str, entry: dict) -> bool: ...
+    def remove(self, user_id: str, day: str, confirmation_id: str) -> bool: ...
 
 
 class InMemoryIntakeStore:
@@ -48,6 +52,20 @@ class InMemoryIntakeStore:
 
     def save(self, user_id, day, consumed):
         self._data[(user_id, day)] = [dict(e) for e in consumed]
+
+    def add(self, user_id, day, entry):
+        """True if the entry was added, False if its confirmationId is already stored."""
+        rows = self._data.setdefault((user_id, day), [])
+        if any(e["confirmationId"] == entry["confirmationId"] for e in rows):
+            return False
+        rows.append(dict(entry))
+        return True
+
+    def remove(self, user_id, day, confirmation_id):
+        rows = self._data.get((user_id, day), [])
+        kept = [e for e in rows if e["confirmationId"] != confirmation_id]
+        self._data[(user_id, day)] = kept
+        return len(kept) != len(rows)
 
 
 def dish_to_engine(d) -> dict:
@@ -79,15 +97,37 @@ class StoreProfiles:
 
 
 class MongoIntakeStore:
-    """One document per user per day in the `intake` collection. TODO S2-FM-12: make confirm atomic."""
+    """One document per user per day in the `intake` collection (unique index on user_id + day, see
+    stores.ensure_indexes). add and remove are single atomic MongoDB operations, so two requests with the same
+    confirmationId can never both count (S2-FM-12, FR-HLT-06)."""
+
+    def _coll(self):
+        return stores.get_db().intake
 
     def consumed(self, user_id, day):
-        doc = stores.get_db().intake.find_one({"user_id": user_id, "day": day}, {"_id": 0})
+        doc = self._coll().find_one({"user_id": user_id, "day": day}, {"_id": 0})
         return [dict(e) for e in (doc or {}).get("consumed", [])]
 
     def save(self, user_id, day, consumed):
-        stores.get_db().intake.replace_one({"user_id": user_id, "day": day},
-                                           {"user_id": user_id, "day": day, "consumed": consumed}, upsert=True)
+        self._coll().replace_one({"user_id": user_id, "day": day},
+                                 {"user_id": user_id, "day": day, "consumed": consumed}, upsert=True)
+
+    def add(self, user_id, day, entry):
+        coll = self._coll()
+        not_yet = {"user_id": user_id, "day": day, "consumed.confirmationId": {"$ne": entry["confirmationId"]}}
+        push = {"$push": {"consumed": dict(entry)}}
+        if coll.update_one(not_yet, push).modified_count == 1:
+            return True
+        try:  # no document for this user and day yet, or the key is already there
+            coll.insert_one({"user_id": user_id, "day": day, "consumed": [dict(entry)]})
+            return True
+        except DuplicateKeyError:  # the document exists: either the key is already stored, or we lost a race
+            return coll.update_one(not_yet, push).modified_count == 1
+
+    def remove(self, user_id, day, confirmation_id):
+        r = self._coll().update_one({"user_id": user_id, "day": day, "consumed.confirmationId": confirmation_id},
+                                    {"$pull": {"consumed": {"confirmationId": confirmation_id}}})
+        return r.modified_count == 1
 
 
 def get_dish_store() -> DishStore:
