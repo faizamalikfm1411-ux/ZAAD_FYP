@@ -1,0 +1,37 @@
+id,language,prompt,latency_s,ttft_s,status,error,tokens_out,reply
+1,en,Suggest a low calorie dish.,0.659,,ok,,42,"Hello! I would be happy to help. For a lower calorie option, I recommend the Grilled Chicken Salad at 310 kcal, made wit"
+2,en,"I'm allergic to peanuts, what do you recommend?",0.571,,ok,,70,"Hello! I'm ARIA, your restaurant assistant. 
+
+We have delicious options like Chicken Karahi, Beef Biryani, Grilled Chick"
+3,en,What's in the chicken karahi?,0.508,,ok,,19,"Hello! The Chicken Karahi contains chicken, tomato, ginger, green chilli, and ghee."
+4,en,"I'm very hungry, suggest something filling.",0.505,,ok,,42,"Hello! If you are very hungry and want something filling, I recommend the Chicken Zinger Burger at 710 kcal or the Beef "
+5,en,Which dish has the fewest calories?,0.64,,ok,,37,"Hello! The dish with the fewest calories on our menu is the Grilled Chicken Salad at 310 kcal, made with chicken, lettuc"
+6,en,Is there anything without dairy?,0.63,,ok,,75,"Hello! I'm ARIA. From our menu, the Chicken Karahi (chicken, tomato, ginger, green chilli, ghee) and Grilled Chicken Sal"
+7,en,What do you recommend for dinner tonight?,0.609,,ok,,75,"Hello! For dinner, I recommend our hearty Beef Biryani (640 kcal) or the flavorful Chicken Karahi (520 kcal). If you pre"
+8,en,I want something spicy.,0.577,,ok,,60,"Hello! If you are looking for something spicy, I recommend our Chicken Karahi, made with chicken, tomato, ginger, green "
+9,en,Which dish is best after a workout?,0.86,,ok,,65,"Hello! I'm ARIA. After a workout, the Grilled Chicken Salad (310 kcal) with chicken, lettuce, cucumber, olive oil, and l"
+10,en,Does the biryani contain milk?,0.488,,ok,,33,"Hello! Yes, the Beef Biryani contains yogurt, which is a dairy product. Let me know if you would like to know the ingred"
+11,en,What dessert do you have?,0.452,,ok,,40,"Hello! I'm ARIA, your restaurant assistant. For dessert, we have Gulab Jamun, made with milk solids, flour, sugar syrup,"
+12,en,"I'm on a 1500 calorie diet, what should I eat?",0.56,,ok,,68,"Hello! I'm ARIA. To fit your 1500 calorie goal, you could try the Grilled Chicken Salad (310 kcal) and the Chicken Karah"
+13,en,Can you suggest a light lunch?,0.494,,ok,,42,"Hello! For a light lunch, I recommend the Grilled Chicken Salad with 310 kcal, made with chicken, lettuce, cucumber, oli"
+14,en,Which dishes contain sesame?,0.584,,ok,,46,"Hello! I am ARIA, your restaurant assistant. 
+
+Based on our menu, the Chicken Zinger Burger contains sesame in its bun. "
+15,en,What is the heaviest dish on the menu?,0.577,,ok,,39,"Hello! The heaviest dish on our menu is the Chicken Zinger Burger, coming in at 710 kcal. It features fried chicken, a b"
+16,en,"I don't eat beef, what can I order?",0.585,,ok,,50,"Hello! Since you don't eat beef, you can choose from these delicious options: Chicken Karahi, Grilled Chicken Salad, Chi"
+17,en,Tell me about the grilled chicken salad.,0.467,,ok,,38,"Hello! The Grilled Chicken Salad has 310 kcal and features delicious chicken, fresh lettuce, cucumber, olive oil, and le"
+18,en,Something sweet but not too heavy?,0.461,,ok,,34,"Hello! For a lighter sweet option, I recommend our Gulab Jamun (380 kcal), made with milk solids, flour, sugar syrup, an"
+19,en,What would you pair with the karahi?,0.48,,ok,,49,"Hello! I'm ARIA. To pair with the Chicken Karahi, I recommend the Grilled Chicken Salad for a lighter touch, or the swee"
+20,en,I need a high protein meal.,0.538,,ok,,62,"Hello! For a high-protein meal, I recommend the Chicken Zinger Burger at 710 kcal, made with fried chicken, bun with ses"
+21,ur,مجھے کم کیلوریز والی کوئی ڈش بتائیں,0.638,,ok,,68,"سلام! کم کیلوریز کے لیے ""Grilled Chicken Salad"" (310 kcal) ایک بہترین انتخاب ہے۔ اس میں چکن، سلاد پتہ، کھیرا، زیتون کا ت"
+22,ur,مجھے مونگ پھلی سے الرجی ہے، آپ کیا تجویز کریں گے؟,0.73,,ok,,88,"ہیلو! میں ARIA ہوں۔ ہمارے پاس چکن کڑاہی، بیف بریانی، گرلڈ چکن سلاد، گلاب جامن اور چکن زنگر برگر موجود ہیں۔ 
+
+الرجی کے حو"
+23,ur,چکن کڑاہی میں کیا کیا ہے؟,0.566,,ok,,38,چکن کڑاہی میں چکن، ٹماٹر، ادرک، ہری مرچ اور گھی شامل ہیں۔ کیا میں آپ کی مزید کوئی مدد کر سکتی ہوں؟
+24,ur,مجھے بہت بھوک لگی ہے، کوئی پیٹ بھرنے والی چیز بتائیں,0.543,,ok,,69,ہیلو! آپ کو بہت بھوک لگی ہے تو ہمارے پاس Beef Biryani (640 kcal)، Chicken Zinger Burger (710 kcal) اور Chicken Karahi (5
+25,ur,کیا بریانی میں دودھ ہوتا ہے؟,0.819,,ok,,86,ہمارے پاس بیف بریانی (Beef Biryani) موجود ہے، جس کی اجزاء یہ ہیں: بیف، باسمتی چاول، دہی، مصالحے اور تلی ہوئی پیاز۔ دہی د
+26,ur,سب سے ہلکی ڈش کون سی ہے؟,0.678,,ok,,51,سب سے ہلکی ڈش گرلڈ چکن سلاد (Grilled Chicken Salad) ہے، جس میں 310 کیلوریز ہیں۔ اس میں چکن، لیٹس، کھیرا، زیتون کا تیل او
+27,ur,کوئی میٹھی چیز بتائیں,0.563,,ok,,52,ہیلو! آپ کے لیے ہمارے پاس گلاب جامن (Gulab Jamun) موجود ہے، جس میں دودھ کے اجزاء، آٹا، چینی کا شیرہ اور الائچی شامل ہیں۔
+28,ur,پروٹین سے بھرپور کھانا بتائیں,0.575,,ok,,82,ہیلو! پروٹین سے بھرپور کھانوں میں چکن کڑاہی (520 کیلوریز)، بیف بریانی (640 کیلوریز)، گرلڈ چکن سلاد (310 کیلوریز)، اور چک
+29,ur,کیا کوئی ایسی ڈش ہے جس میں گائے کا گوشت نہ ہو؟,2.346,,ok,,63,جی ہاں! ہمارے پاس بغیر گائے کے گوشت کے یہ مزیدار ڈشز موجود ہیں: چکن کڑاہی، گرلڈ چکن سلاد، گلاب جامن، اور چکن زنگر برگر۔ 
+30,ur,اس برگر میں کتنی کیلوریز ہیں؟,0.536,,ok,,33,چکن زنگر برگر میں 710 کیلوریز ہیں۔ کیا آپ کو اس کے علاوہ کسی اور ڈش کے بارے میں جاننا ہے؟

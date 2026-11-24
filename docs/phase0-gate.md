@@ -12,7 +12,7 @@
 |---|---|---|---|---|---|---|
 | 1 | MindAR marker on 2 to 3 phones | S1-SA-02 | Sara Amin | PENDING | | Mode 1 is the guaranteed path (SRS 4.3, UC-03 A1); extra tuning in W16 |
 | 2 | Urdu voice (ur-PK) | S1-HM-07, scored by S1-KF-06 | Hamna Mushtaq, Khansa Farooq | PENDING (scoring sheet and script ready on `docs/s2-registers-and-urdu-voice`) | | Urdu text and touch plus English voice, one-time notice (FR-VCE-08) |
-| 3 | LLM latency, 20+ calls, median and p95 vs 3 s | S1-KF-02 | Khansa Farooq | PENDING | | Rule-based fallback stays required; consider another provider behind the abstraction layer |
+| 3 | LLM latency, 30 calls (20 en, 10 ur), median and p95 vs 3 s | S1-KF-02 | Khansa Farooq | PASS with conditions: median 0.573 s, p95 0.842 s, slowest 2.346 s, 0 of 30 over 3 s | `docs/evidence/S1-KF-02/summary.md` | Rule-based fallback stays required; repeat with a bigger Urdu sample and measure from a phone |
 | 4 | Model pipeline on 2 dishes, load time and size | S1-SA-03 | Sara Amin | PENDING | | Size budget 2 to 3 MB, poster image, preload top recommendation |
 
 Verdict values: PASS, PARTIAL, FAIL. Add the device, browser, build and date for each.
