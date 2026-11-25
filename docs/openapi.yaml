@@ -77,7 +77,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Profile'}
-              example: {allergenIds: [milk, peanut], calorieGoal: 2000, dietType: maintenance, language: en, profileComplete: true, updatedAt: '2026-11-24T10:00:00Z'}
+              example: {allergenIds: [dairy, nuts], calorieGoal: 2000, dietType: maintenance, language: en, profileComplete: true, updatedAt: '2026-11-24T10:00:00Z'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
     put:
@@ -90,14 +90,14 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/Profile'}
-            example: {allergenIds: [milk, peanut], calorieGoal: 2000, dietType: maintenance, language: en}
+            example: {allergenIds: [dairy, nuts], calorieGoal: 2000, dietType: maintenance, language: en}
       responses:
         '200':
           description: Saved profile
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Profile'}
-              example: {allergenIds: [milk, peanut], calorieGoal: 2000, dietType: maintenance, language: en, profileComplete: true, updatedAt: '2026-11-24T10:05:00Z'}
+              example: {allergenIds: [dairy, nuts], calorieGoal: 2000, dietType: maintenance, language: en, profileComplete: true, updatedAt: '2026-11-24T10:05:00Z'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /menu:
@@ -115,7 +115,7 @@ paths:
               example:
                 updatedAt: '2026-11-24T09:00:00Z'
                 dishes:
-                  - {id: biryani-01, name: {en: Chicken Biryani, ur: (Urdu name)}, description: {en: Spiced rice with chicken, ur: (Urdu text)}, ingredients: [rice, chicken, yogurt], allergenIds: [milk], traceFlags: [], nutrition: {caloriesKcal: 520, proteinG: 28, carbsG: 62, fatG: 17, sugarG: 3}, category: Pakistani Food, thumbnailUrl: 'https://example.com/biryani-01.jpg', posterUrl: 'https://example.com/biryani-01-poster.jpg', glbUrl: 'https://example.com/biryani-01.glb', updatedAt: '2026-11-24T09:00:00Z'}
+                  - {id: biryani-01, name: {en: Chicken Biryani, ur: (Urdu name)}, description: {en: Spiced rice with chicken, ur: (Urdu text)}, ingredients: [rice, chicken, yogurt], allergenIds: [dairy], traceFlags: [], nutrition: {caloriesKcal: 520, proteinG: 28, carbsG: 62, fatG: 17, sugarG: 3}, category: Pakistani Food, thumbnailUrl: 'https://example.com/biryani-01.jpg', posterUrl: 'https://example.com/biryani-01-poster.jpg', glbUrl: 'https://example.com/biryani-01.glb', updatedAt: '2026-11-24T09:00:00Z'}
         '401': {$ref: '#/components/responses/Unauthorized'}
   /dishes/{id}:
     get:
@@ -130,14 +130,14 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Dish'}
-              example: {id: biryani-01, name: {en: Chicken Biryani, ur: (Urdu name)}, description: {en: Spiced rice with chicken, ur: (Urdu text)}, ingredients: [rice, chicken, yogurt], allergenIds: [milk], traceFlags: [], nutrition: {caloriesKcal: 520, proteinG: 28, carbsG: 62, fatG: 17, sugarG: 3}, category: Pakistani Food, thumbnailUrl: 'https://example.com/biryani-01.jpg', posterUrl: 'https://example.com/biryani-01-poster.jpg', glbUrl: 'https://example.com/biryani-01.glb', updatedAt: '2026-11-24T09:00:00Z'}
+              example: {id: biryani-01, name: {en: Chicken Biryani, ur: (Urdu name)}, description: {en: Spiced rice with chicken, ur: (Urdu text)}, ingredients: [rice, chicken, yogurt], allergenIds: [dairy], traceFlags: [], nutrition: {caloriesKcal: 520, proteinG: 28, carbsG: 62, fatG: 17, sugarG: 3}, category: Pakistani Food, thumbnailUrl: 'https://example.com/biryani-01.jpg', posterUrl: 'https://example.com/biryani-01-poster.jpg', glbUrl: 'https://example.com/biryani-01.glb', updatedAt: '2026-11-24T09:00:00Z'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '404': {$ref: '#/components/responses/NotFound'}
   /rules:
     get:
       tags: [Safety]
       summary: The shared safety rules file
-      description: Served as it is from shared/rules.json (snake_case, same file the backend uses).
+      description: Served as it is from shared/rules/safety-rules.json (camelCase, the same file the backend and the browser use).
       x-contract-status: proposed
       responses:
         '200':
@@ -146,10 +146,11 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Rules'}
               example:
-                schema_version: 0.1.0
+                schemaVersion: 1
+                rulesVersion: 0.5.0
                 allergens:
-                  - {id: milk, name: {en: Milk, ur: (Urdu name)}, hidden_names: [casein, whey, ghee]}
-                diet_rules: []
+                  - {id: dairy, nameEn: Dairy, nameUr: (Urdu name), hiddenNames: [casein, whey, ghee], directNames: [milk, butter, cream, yogurt]}
+                dietTypes: []
         '401': {$ref: '#/components/responses/Unauthorized'}
   /allergy/check:
     post:
@@ -180,12 +181,12 @@ paths:
                 blocked: true
                 requiresStaffConfirmation: false
                 matches:
-                  - {allergenId: milk, term: yogurt, ingredient: yogurt}
+                  - {allergenId: dairy, term: yogurt, ingredient: yogurt}
                 traces: []
-                reasons: ["Matched milk through yogurt"]
-                rulesVersion: 0.1.0
+                reasons: []
+                rulesVersion: 0.5.0
                 ingredients:
-                  - {ingredient: yogurt, risk: DANGER, allergenIds: [milk]}
+                  - {ingredient: yogurt, risk: DANGER, allergenIds: [dairy]}
                   - {ingredient: rice, risk: SAFE, allergenIds: []}
         '401': {$ref: '#/components/responses/UnauthorizedDetail'}
         '404': {$ref: '#/components/responses/DishNotFoundDetail'}
@@ -549,13 +550,16 @@ components:
           items: {$ref: '#/components/schemas/Dish'}
     Rules:
       type: object
-      required: [schema_version, allergens, diet_rules]
+      required: [schemaVersion, rulesVersion, allergens, dietTypes]
+      description: The file shared/rules/safety-rules.json as it is. Other keys (matching, riskRules, traceFlags, statusPrecedence and so on) are part of the file and are passed through unchanged.
+      additionalProperties: true
       properties:
-        schema_version: {type: string}
+        schemaVersion: {type: integer}
+        rulesVersion: {type: string}
         allergens:
           type: array
           items: {type: object}
-        diet_rules:
+        dietTypes:
           type: array
           items: {type: object}
     DishRef:
