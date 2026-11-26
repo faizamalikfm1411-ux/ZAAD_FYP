@@ -1,0 +1,36 @@
+"""Prewritten ARIA wording in both languages (FR-FBK-10). The Urdu is a draft: a native speaker must check it."""
+
+REPLY = {
+    "en": {
+        "with_dishes": "Here are some dishes that match your profile in the available data.",
+        "no_dishes": "I could not find a dish to suggest right now. Please ask restaurant staff.",
+    },
+    "ur": {
+        "with_dishes": "دستیاب ڈیٹا کے مطابق یہ ڈشز آپ کے پروفائل سے ملتی ہیں۔",
+        "no_dishes": "ابھی میں کوئی ڈش تجویز نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے پوچھ لیں۔",
+    },
+}
+
+# Dish card reasons. Never says "safe": the banner and the Guardian give the verdict, not ARIA (FR-ALG-09).
+REASON = {
+    "en": {
+        "fits": "{kcal} kcal, fits your remaining budget.",
+        "ok": "{kcal} kcal. No match for your allergens in the available data.",
+    },
+    "ur": {
+        "fits": "{kcal} کیلوریز، آپ کی باقی ماندہ خوراک میں فٹ ہے۔",
+        "ok": "{kcal} کیلوریز۔ دستیاب ڈیٹا میں آپ کی الرجی سے کوئی مطابقت نہیں ملی۔",
+    },
+}
+
+SYSTEM_PROMPT = (
+    "You are ARIA, a restaurant assistant. Reply in {language}. Keep the reply under 60 words. "
+    "Only mention dishes from the list the user message gives you. Never say that a dish is safe or free of "
+    "allergens, and do not discuss allergens: allergy checks are done separately by the app. If asked about a dish "
+    "that is not on the list, say you cannot recommend it and suggest asking restaurant staff."
+)
+LANGUAGE_NAME = {"en": "English", "ur": "Urdu"}
+
+# A reply containing any of these is dropped for the fallback: ARIA must not make safety claims.
+SAFETY_CLAIMS = ("safe", "allergen-free", "allergen free", "allergy-free", "allergy free", "hypoallergenic",
+                 "no allergens", "محفوظ", "الرجی سے پاک")
