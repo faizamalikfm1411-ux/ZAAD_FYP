@@ -1,0 +1,171 @@
+{
+  "A_brand": {
+    "keypoints": 3004,
+    "grid_coverage_pct": 54,
+    "views_passed": "8/8",
+    "rows": [
+      {
+        "view": "near (card \u2248 85% of frame width)",
+        "inliers": 903,
+        "corner_err_pct": 0.14,
+        "pass": true
+      },
+      {
+        "view": "mid  (\u2248 50%)",
+        "inliers": 313,
+        "corner_err_pct": 0.79,
+        "pass": true
+      },
+      {
+        "view": "far  (\u2248 30%)",
+        "inliers": 307,
+        "corner_err_pct": 0.99,
+        "pass": true
+      },
+      {
+        "view": "mid + 20% tilt",
+        "inliers": 93,
+        "corner_err_pct": 1.02,
+        "pass": true
+      },
+      {
+        "view": "mid + 30\u00b0 rotation",
+        "inliers": 307,
+        "corner_err_pct": 0.45,
+        "pass": true
+      },
+      {
+        "view": "mid + blur",
+        "inliers": 354,
+        "corner_err_pct": 0.28,
+        "pass": true
+      },
+      {
+        "view": "mid + low light (45%)",
+        "inliers": 308,
+        "corner_err_pct": 0.6,
+        "pass": true
+      },
+      {
+        "view": "far + tilt + blur",
+        "inliers": 303,
+        "corner_err_pct": 1.51,
+        "pass": true
+      }
+    ],
+    "mean_corner_err_pct": 0.72
+  },
+  "B_framed": {
+    "keypoints": 3001,
+    "grid_coverage_pct": 69,
+    "views_passed": "8/8",
+    "rows": [
+      {
+        "view": "near (card \u2248 85% of frame width)",
+        "inliers": 724,
+        "corner_err_pct": 0.13,
+        "pass": true
+      },
+      {
+        "view": "mid  (\u2248 50%)",
+        "inliers": 352,
+        "corner_err_pct": 0.22,
+        "pass": true
+      },
+      {
+        "view": "far  (\u2248 30%)",
+        "inliers": 356,
+        "corner_err_pct": 0.42,
+        "pass": true
+      },
+      {
+        "view": "mid + 20% tilt",
+        "inliers": 88,
+        "corner_err_pct": 0.29,
+        "pass": true
+      },
+      {
+        "view": "mid + 30\u00b0 rotation",
+        "inliers": 279,
+        "corner_err_pct": 0.35,
+        "pass": true
+      },
+      {
+        "view": "mid + blur",
+        "inliers": 301,
+        "corner_err_pct": 0.21,
+        "pass": true
+      },
+      {
+        "view": "mid + low light (45%)",
+        "inliers": 345,
+        "corner_err_pct": 0.23,
+        "pass": true
+      },
+      {
+        "view": "far + tilt + blur",
+        "inliers": 328,
+        "corner_err_pct": 1.24,
+        "pass": true
+      }
+    ],
+    "mean_corner_err_pct": 0.39
+  },
+  "baseline_plain": {
+    "keypoints": 2185,
+    "grid_coverage_pct": 33,
+    "views_passed": "8/8",
+    "rows": [
+      {
+        "view": "near (card \u2248 85% of frame width)",
+        "inliers": 318,
+        "corner_err_pct": 0.09,
+        "pass": true
+      },
+      {
+        "view": "mid  (\u2248 50%)",
+        "inliers": 200,
+        "corner_err_pct": 0.29,
+        "pass": true
+      },
+      {
+        "view": "far  (\u2248 30%)",
+        "inliers": 298,
+        "corner_err_pct": 0.3,
+        "pass": true
+      },
+      {
+        "view": "mid + 20% tilt",
+        "inliers": 347,
+        "corner_err_pct": 0.26,
+        "pass": true
+      },
+      {
+        "view": "mid + 30\u00b0 rotation",
+        "inliers": 231,
+        "corner_err_pct": 0.27,
+        "pass": true
+      },
+      {
+        "view": "mid + blur",
+        "inliers": 199,
+        "corner_err_pct": 0.37,
+        "pass": true
+      },
+      {
+        "view": "mid + low light (45%)",
+        "inliers": 200,
+        "corner_err_pct": 0.3,
+        "pass": true
+      },
+      {
+        "view": "far + tilt + blur",
+        "inliers": 319,
+        "corner_err_pct": 0.63,
+        "pass": true
+      }
+    ],
+    "mean_corner_err_pct": 0.31
+  },
+  "recommendation": "B_framed"
+}

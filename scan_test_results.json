@@ -1,0 +1,334 @@
+{
+  "url": "https://zaad.app/m?t=01",
+  "summary": {
+    "A_brand": "12/12",
+    "B_framed": "12/12",
+    "baseline_plain": "12/12"
+  },
+  "rows": [
+    {
+      "card": "A_brand",
+      "condition": "clean \u00b7 near (card fills frame)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 77.7,
+      "wechat_ms": 12.7,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "clean \u00b7 mid distance",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.6,
+      "wechat_ms": 11.7,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "clean \u00b7 far (card ~25% of frame)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.0,
+      "wechat_ms": 11.0,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "rotated 15\u00b0",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 60.4,
+      "wechat_ms": 12.4,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "rotated 90\u00b0",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 56.1,
+      "wechat_ms": 11.8,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "tilted 20% perspective",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.1,
+      "wechat_ms": 11.5,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "motion/defocus blur",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.7,
+      "wechat_ms": 11.0,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "low light (35% brightness)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 54.0,
+      "wechat_ms": 12.5,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "glare / overexposed",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.8,
+      "wechat_ms": 10.9,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "sensor noise",
+      "opencv": false,
+      "wechat": true,
+      "opencv_ms": 402.2,
+      "wechat_ms": 66.5,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "heavy JPEG compression",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 57.0,
+      "wechat_ms": 12.2,
+      "pass": true
+    },
+    {
+      "card": "A_brand",
+      "condition": "combined: far + tilt + blur + low light",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.1,
+      "wechat_ms": 11.8,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "clean \u00b7 near (card fills frame)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 65.5,
+      "wechat_ms": 12.2,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "clean \u00b7 mid distance",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 57.7,
+      "wechat_ms": 12.0,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "clean \u00b7 far (card ~25% of frame)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.6,
+      "wechat_ms": 12.4,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "rotated 15\u00b0",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.0,
+      "wechat_ms": 12.5,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "rotated 90\u00b0",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.4,
+      "wechat_ms": 12.5,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "tilted 20% perspective",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 56.6,
+      "wechat_ms": 14.2,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "motion/defocus blur",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.4,
+      "wechat_ms": 11.4,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "low light (35% brightness)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.1,
+      "wechat_ms": 11.2,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "glare / overexposed",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.0,
+      "wechat_ms": 13.6,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "sensor noise",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 361.9,
+      "wechat_ms": 71.4,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "heavy JPEG compression",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 54.1,
+      "wechat_ms": 11.2,
+      "pass": true
+    },
+    {
+      "card": "B_framed",
+      "condition": "combined: far + tilt + blur + low light",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 54.9,
+      "wechat_ms": 11.2,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "clean \u00b7 near (card fills frame)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 68.9,
+      "wechat_ms": 11.6,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "clean \u00b7 mid distance",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 60.1,
+      "wechat_ms": 12.2,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "clean \u00b7 far (card ~25% of frame)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 53.3,
+      "wechat_ms": 11.4,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "rotated 15\u00b0",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 57.3,
+      "wechat_ms": 11.5,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "rotated 90\u00b0",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.9,
+      "wechat_ms": 12.6,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "tilted 20% perspective",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 55.6,
+      "wechat_ms": 9.7,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "motion/defocus blur",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 61.8,
+      "wechat_ms": 11.5,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "low light (35% brightness)",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.7,
+      "wechat_ms": 10.3,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "glare / overexposed",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 58.3,
+      "wechat_ms": 11.4,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "sensor noise",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 350.7,
+      "wechat_ms": 64.9,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "heavy JPEG compression",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 57.3,
+      "wechat_ms": 12.6,
+      "pass": true
+    },
+    {
+      "card": "baseline_plain",
+      "condition": "combined: far + tilt + blur + low light",
+      "opencv": true,
+      "wechat": true,
+      "opencv_ms": 54.7,
+      "wechat_ms": 11.4,
+      "pass": true
+    }
+  ]
+}

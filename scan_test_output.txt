@@ -1,0 +1,41 @@
+Expected URL: https://zaad.app/m?t=01
+
+card             condition                                    OpenCV   WeChat      ms(cv/wc)  result
+A_brand          clean · near (card fills frame)                   ✓        ✓   77.7/12.7     PASS
+A_brand          clean · mid distance                              ✓        ✓   55.6/11.7     PASS
+A_brand          clean · far (card ~25% of frame)                  ✓        ✓   58.0/11.0     PASS
+A_brand          rotated 15°                                       ✓        ✓   60.4/12.4     PASS
+A_brand          rotated 90°                                       ✓        ✓   56.1/11.8     PASS
+A_brand          tilted 20% perspective                            ✓        ✓   55.1/11.5     PASS
+A_brand          motion/defocus blur                               ✓        ✓   55.7/11.0     PASS
+A_brand          low light (35% brightness)                        ✓        ✓   54.0/12.5     PASS
+A_brand          glare / overexposed                               ✓        ✓   55.8/10.9     PASS
+A_brand          sensor noise                                      ✗        ✓  402.2/66.5     PASS
+A_brand          heavy JPEG compression                            ✓        ✓   57.0/12.2     PASS
+A_brand          combined: far + tilt + blur + low light           ✓        ✓   55.1/11.8     PASS
+B_framed         clean · near (card fills frame)                   ✓        ✓   65.5/12.2     PASS
+B_framed         clean · mid distance                              ✓        ✓   57.7/12.0     PASS
+B_framed         clean · far (card ~25% of frame)                  ✓        ✓   55.6/12.4     PASS
+B_framed         rotated 15°                                       ✓        ✓   58.0/12.5     PASS
+B_framed         rotated 90°                                       ✓        ✓   58.4/12.5     PASS
+B_framed         tilted 20% perspective                            ✓        ✓   56.6/14.2     PASS
+B_framed         motion/defocus blur                               ✓        ✓   58.4/11.4     PASS
+B_framed         low light (35% brightness)                        ✓        ✓   58.1/11.2     PASS
+B_framed         glare / overexposed                               ✓        ✓   58.0/13.6     PASS
+B_framed         sensor noise                                      ✓        ✓  361.9/71.4     PASS
+B_framed         heavy JPEG compression                            ✓        ✓   54.1/11.2     PASS
+B_framed         combined: far + tilt + blur + low light           ✓        ✓   54.9/11.2     PASS
+baseline_plain   clean · near (card fills frame)                   ✓        ✓   68.9/11.6     PASS
+baseline_plain   clean · mid distance                              ✓        ✓   60.1/12.2     PASS
+baseline_plain   clean · far (card ~25% of frame)                  ✓        ✓   53.3/11.4     PASS
+baseline_plain   rotated 15°                                       ✓        ✓   57.3/11.5     PASS
+baseline_plain   rotated 90°                                       ✓        ✓   58.9/12.6     PASS
+baseline_plain   tilted 20% perspective                            ✓        ✓   55.6/9.7      PASS
+baseline_plain   motion/defocus blur                               ✓        ✓   61.8/11.5     PASS
+baseline_plain   low light (35% brightness)                        ✓        ✓   58.7/10.3     PASS
+baseline_plain   glare / overexposed                               ✓        ✓   58.3/11.4     PASS
+baseline_plain   sensor noise                                      ✓        ✓  350.7/64.9     PASS
+baseline_plain   heavy JPEG compression                            ✓        ✓   57.3/12.6     PASS
+baseline_plain   combined: far + tilt + blur + low light           ✓        ✓   54.7/11.4     PASS
+
+Summary: {'A_brand': '12/12', 'B_framed': '12/12', 'baseline_plain': '12/12'}
