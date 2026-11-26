@@ -1,0 +1,461 @@
+{
+  "task": "Task S1-HM-04 \u00b7 Safety colour test",
+  "criteria": {
+    "label_text": ">= 4.5:1",
+    "message_text": ">= 4.5:1",
+    "icon": ">= 3:1 (WCAG 1.4.11)",
+    "non_colour_cues": "unique icon + unique word per state",
+    "separation_flag": "CIEDE2000 < 10 \u2192 relies on icon + text"
+  },
+  "modes": {
+    "Light": {
+      "contrast": [
+        {
+          "vision": "Normal vision",
+          "state": "SAFE",
+          "label": 5.89,
+          "message": 12.96,
+          "icon": 5.89,
+          "pass": true
+        },
+        {
+          "vision": "Normal vision",
+          "state": "CAUTION",
+          "label": 5.91,
+          "message": 13.35,
+          "icon": 5.91,
+          "pass": true
+        },
+        {
+          "vision": "Normal vision",
+          "state": "DANGER",
+          "label": 6.33,
+          "message": 12.74,
+          "icon": 6.33,
+          "pass": true
+        },
+        {
+          "vision": "Protanopia",
+          "state": "SAFE",
+          "label": 5.6,
+          "message": 13.1,
+          "icon": 5.6,
+          "pass": true
+        },
+        {
+          "vision": "Protanopia",
+          "state": "CAUTION",
+          "label": 6.62,
+          "message": 13.13,
+          "icon": 6.62,
+          "pass": true
+        },
+        {
+          "vision": "Protanopia",
+          "state": "DANGER",
+          "label": 8.42,
+          "message": 12.55,
+          "icon": 8.42,
+          "pass": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "state": "SAFE",
+          "label": 6.13,
+          "message": 12.86,
+          "icon": 6.13,
+          "pass": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "state": "CAUTION",
+          "label": 5.5,
+          "message": 13.45,
+          "icon": 5.5,
+          "pass": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "state": "DANGER",
+          "label": 5.44,
+          "message": 12.86,
+          "icon": 5.44,
+          "pass": true
+        },
+        {
+          "vision": "Tritanopia",
+          "state": "SAFE",
+          "label": 5.89,
+          "message": 12.96,
+          "icon": 5.89,
+          "pass": true
+        },
+        {
+          "vision": "Tritanopia",
+          "state": "CAUTION",
+          "label": 5.88,
+          "message": 13.13,
+          "icon": 5.88,
+          "pass": true
+        },
+        {
+          "vision": "Tritanopia",
+          "state": "DANGER",
+          "label": 5.85,
+          "message": 12.71,
+          "icon": 5.85,
+          "pass": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "state": "SAFE",
+          "label": 5.88,
+          "message": 13.0,
+          "icon": 5.88,
+          "pass": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "state": "CAUTION",
+          "label": 5.95,
+          "message": 13.34,
+          "icon": 5.95,
+          "pass": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "state": "DANGER",
+          "label": 6.34,
+          "message": 12.77,
+          "icon": 6.34,
+          "pass": true
+        }
+      ],
+      "separation": [
+        {
+          "vision": "Normal vision",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 37.9,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Normal vision",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 60.5,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Normal vision",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 22.8,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Protanopia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 5.6,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Protanopia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 10.8,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Protanopia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 10.0,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Deuteranopia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 10.2,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 7.6,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Deuteranopia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 2.6,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Tritanopia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 48.5,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Tritanopia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 56.7,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Tritanopia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 10.4,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 0.4,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Achromatopsia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 2.1,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Achromatopsia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 2.5,
+          "colour_alone_distinct": false
+        }
+      ],
+      "pass": true
+    },
+    "Dark": {
+      "contrast": [
+        {
+          "vision": "Normal vision",
+          "state": "SAFE",
+          "label": 6.85,
+          "message": 13.94,
+          "icon": 6.85,
+          "pass": true
+        },
+        {
+          "vision": "Normal vision",
+          "state": "CAUTION",
+          "label": 9.12,
+          "message": 13.94,
+          "icon": 9.12,
+          "pass": true
+        },
+        {
+          "vision": "Normal vision",
+          "state": "DANGER",
+          "label": 5.61,
+          "message": 13.94,
+          "icon": 5.61,
+          "pass": true
+        },
+        {
+          "vision": "Protanopia",
+          "state": "SAFE",
+          "label": 7.24,
+          "message": 13.94,
+          "icon": 7.24,
+          "pass": true
+        },
+        {
+          "vision": "Protanopia",
+          "state": "CAUTION",
+          "label": 8.32,
+          "message": 13.94,
+          "icon": 8.32,
+          "pass": true
+        },
+        {
+          "vision": "Protanopia",
+          "state": "DANGER",
+          "label": 4.72,
+          "message": 13.94,
+          "icon": 4.72,
+          "pass": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "state": "SAFE",
+          "label": 6.54,
+          "message": 13.94,
+          "icon": 6.54,
+          "pass": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "state": "CAUTION",
+          "label": 9.64,
+          "message": 13.94,
+          "icon": 9.64,
+          "pass": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "state": "DANGER",
+          "label": 6.23,
+          "message": 13.94,
+          "icon": 6.23,
+          "pass": true
+        },
+        {
+          "vision": "Tritanopia",
+          "state": "SAFE",
+          "label": 6.8,
+          "message": 13.94,
+          "icon": 6.8,
+          "pass": true
+        },
+        {
+          "vision": "Tritanopia",
+          "state": "CAUTION",
+          "label": 8.47,
+          "message": 13.94,
+          "icon": 8.47,
+          "pass": true
+        },
+        {
+          "vision": "Tritanopia",
+          "state": "DANGER",
+          "label": 5.49,
+          "message": 13.94,
+          "icon": 5.49,
+          "pass": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "state": "SAFE",
+          "label": 6.86,
+          "message": 13.94,
+          "icon": 6.86,
+          "pass": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "state": "CAUTION",
+          "label": 9.15,
+          "message": 13.94,
+          "icon": 9.15,
+          "pass": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "state": "DANGER",
+          "label": 5.63,
+          "message": 13.94,
+          "icon": 5.63,
+          "pass": true
+        }
+      ],
+      "separation": [
+        {
+          "vision": "Normal vision",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 35.6,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Normal vision",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 58.6,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Normal vision",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 32.6,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Protanopia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 9.7,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Protanopia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 13.9,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Protanopia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 22.2,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 16.5,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Deuteranopia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 3.1,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Deuteranopia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 15.3,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Tritanopia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 47.0,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Tritanopia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 59.2,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Tritanopia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 14.6,
+          "colour_alone_distinct": true
+        },
+        {
+          "vision": "Achromatopsia",
+          "pair": "SAFE\u2013CAUTION",
+          "deltaE2000": 7.0,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Achromatopsia",
+          "pair": "SAFE\u2013DANGER",
+          "deltaE2000": 4.9,
+          "colour_alone_distinct": false
+        },
+        {
+          "vision": "Achromatopsia",
+          "pair": "CAUTION\u2013DANGER",
+          "deltaE2000": 11.9,
+          "colour_alone_distinct": true
+        }
+      ],
+      "pass": true
+    }
+  },
+  "non_colour_cues": {
+    "SAFE": {
+      "icon": "shield",
+      "word": "SAFE"
+    },
+    "CAUTION": {
+      "icon": "triangle",
+      "word": "CAUTION"
+    },
+    "DANGER": {
+      "icon": "octagon",
+      "word": "DANGER"
+    }
+  },
+  "verdict": "PASS"
+}
