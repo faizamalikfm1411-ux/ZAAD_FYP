@@ -104,12 +104,54 @@ Stores restaurant menu information and AR-related asset references.
 
 ### Network Access
 
-- Two specific IP addresses are currently allowed for development.
-- No unrestricted `0.0.0.0/0` access rule is configured.
-- Any additional deployment access must be reviewed and restricted appropriately.
-- Network access configuration must be reviewed during deployment under S1-FM-04.
+**Development access:**
+- Specific development IP addresses are allowlisted in MongoDB Atlas. These entries were retained during deployment.
+- A third development allowlist entry (`202.47.63.23/32`) was added on 22 November 2026 after the development IP changed and `/health/db` failed.
 
-A third allowlist entry (`202.47.63.23/32`) was needed on 22 Nov 2026 because the development IP changed and `/health/db` failed until it was added. Dynamic IPs make a specific allowlist fragile for development and for the deployed API.
+**Render deployment access:**
+- Hosting provider: Render Free Web Service.
+- Service: `zaad-api`.
+- Render region: Singapore (Southeast Asia).
+- Atlas cluster region: Mumbai (`ap-south-1`).
+- On 26 November 2026, the following Render outbound IP ranges were confirmed in the service's Render dashboard and added to MongoDB Atlas Network Access as two separate entries:
+  - `74.220.52.0/24`
+  - `74.220.60.0/24`
+- Khansa provided written approval for these two entries and instructed the team to retain existing entries and not add unrestricted `0.0.0.0/0` access.
+- Both Render ranges were confirmed Active in Atlas Network Access.
+- The deployed backend's `/health/db` endpoint returned `{"db":"ok"}`, confirming database connectivity.
+- Cold-start measurement on 27 November 2026: after allowing the Free service to remain idle for at least 15 minutes, the first `/health` request returned `status: ok` in 28.14 seconds. An immediate second request returned `status: ok` in 0.20 seconds.
+
+**Remaining risks and security considerations:**
+- Render's outbound IP ranges are shared with other Render services in the Singapore region; they restrict network access but do not uniquely isolate ZAAD.
+- Render's outbound IP ranges may change and must be rechecked before the final demonstration.
+- The Atlas allowlist should be tightened before the demonstration if the deployment arrangement changes.
+- The application's database credentials must remain in Render environment variables (`MONGODB_URI`) and must never be committed to the repository or shared in chat.
+- The database user's permissions should be reviewed to confirm that the application uses a dedicated account with only the required read/write access to the `zaad` database and a strong, randomly generated password.
+
+### Render Free-tier Operational Notes
+
+**Official documentation reviewed:** 27 November 2026
+**Documentation:** https://render.com/docs/free
+
+The following limitations apply to the ZAAD Free Web Service:
+
+- **Idle spin-down:** Render spins down a Free web service after 15 minutes without inbound traffic.
+- **Cold start:** The service takes approximately one minute to start again when it receives a request after spinning down.
+- **Measured cold start:** ZAAD's first `/health` request after at least 15 minutes of inactivity took 28.14 seconds. An immediate second request took 0.20 seconds. Both returned `status: ok`.
+- **Ephemeral filesystem:** Local filesystem changes are lost when the service restarts, redeploys, or spins down. Persistent disks are not available on the Free plan.
+- **Monthly instance hours:** Each workspace receives 750 Free instance hours per calendar month. Spun-down services do not consume these hours.
+- **Unexpected restarts:** Render may restart a Free web service at any time.
+- **HTTPS:** Managed TLS certificates are supported for Render web services.
+
+**Outbound networking:**
+- Render assigns outbound IP ranges according to the service's region.
+- The ranges are visible in the service dashboard under Connect → Outbound.
+- Default outbound IP ranges are shared by services in the same region.
+- These ranges must be checked again if Render changes its outbound routing or the service configuration.
+
+**Operational consideration:** The Free plan is suitable for development and demonstration, but cold starts, ephemeral storage, and possible service restarts must be considered. ZAAD must not rely on local filesystem storage for persistent application data.
+
+**Outbound IP documentation:** https://render.com/docs/outbound-ip-addresses
 
 ### Storage and Sample Data
 
@@ -144,7 +186,7 @@ The following Atlas decisions are proposed by Faiza and pending Khansa's review 
 
 | Decision | Proposal | Status |
 |---|---|---|
-| IP access | Keep specific development IPs; avoid unrestricted access unless deployment requires it. | Pending Khansa |
+| IP access | Retain specific development IPs and the two approved Render outbound ranges; avoid unrestricted access. | Render ranges approved by Khansa on 26 November 2026; broader policy pending decision log |
 | Sample data | Remove unused sample datasets only after inspection. | Completed for `sample_mflix`; no `sample_*` databases currently present |
 | Backups | M0 backups are Off; restore testing is assigned to S4-FM-21 (Faiza). | Pending decision log |
 
