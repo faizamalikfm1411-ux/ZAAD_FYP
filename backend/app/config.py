@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     llm_provider: str = "none"  # none | gemini
     llm_model: str = ""
     gemini_api_key: str = ""
+    # Taste memory (FR-MEM-05): where ChromaDB keeps its files. Empty means ./chroma_data.
+    chroma_path: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 
