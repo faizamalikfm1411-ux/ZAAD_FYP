@@ -1,9 +1,10 @@
 import hashlib
 import hmac
-import os
 import time
 
 import jwt
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHashError, VerificationError
 from fastapi import Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -11,31 +12,51 @@ from app.config import settings
 
 ALGORITHM = "HS256"
 TOKEN_TTL_SECONDS = 60 * 60 * 24
-_ITERATIONS = 200_000
+_LEGACY_PBKDF2_ITERATIONS = 200_000
+_PASSWORD_HASHER = PasswordHasher(time_cost=2, memory_cost=19_456, parallelism=1)
 
 bearer = HTTPBearer(auto_error=False)
 
 
 def hash_password(password: str) -> str:
-    salt = os.urandom(16)
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, _ITERATIONS)
-    return f"{salt.hex()}${digest.hex()}"
+    """Create a self-describing Argon2id password hash."""
+    return _PASSWORD_HASHER.hash(password)
 
 
 def verify_password(password: str, stored: str) -> bool:
+    """Verify current Argon2id hashes and legacy PBKDF2 hashes."""
+    if stored.startswith("$argon2"):
+        try:
+            return _PASSWORD_HASHER.verify(stored, password)
+        except (InvalidHashError, VerificationError, TypeError, ValueError):
+            return False
+
+    # Backward compatibility for hashes created before the Argon2id upgrade.
     try:
         salt_hex, digest_hex = stored.split("$")
+        salt = bytes.fromhex(salt_hex)
+        expected_digest = bytes.fromhex(digest_hex)
+        if len(salt) != 16 or len(expected_digest) != 32:
+            return False
         digest = hashlib.pbkdf2_hmac(
-            "sha256", password.encode(), bytes.fromhex(salt_hex), _ITERATIONS
+            "sha256", password.encode("utf-8"), salt, _LEGACY_PBKDF2_ITERATIONS
         )
-    except ValueError:
+    except (AttributeError, TypeError, ValueError):
         return False
-    return hmac.compare_digest(digest.hex(), digest_hex)
+    return hmac.compare_digest(digest, expected_digest)
+
+
+def validate_jwt_secret() -> None:
+    """Fail closed unless the HS256 signing secret has at least 256 bits."""
+    secret = settings.jwt_secret
+    if not secret:
+        raise RuntimeError("JWT_SECRET is not set")
+    if len(secret.encode("utf-8")) < 32:
+        raise RuntimeError("JWT_SECRET must be at least 32 bytes for HS256")
 
 
 def _secret() -> str:
-    if not settings.jwt_secret:
-        raise RuntimeError("JWT_SECRET is not set")
+    validate_jwt_secret()
     return settings.jwt_secret
 
 
