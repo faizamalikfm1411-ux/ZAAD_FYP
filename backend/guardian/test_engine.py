@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from backend.guardian import evaluate_dish, load_default_rules
+from guardian import evaluate_dish, load_default_rules
 
 CASES = json.loads((Path(__file__).resolve().parents[2] / "shared/rules/test-cases/cases.json").read_text(encoding="utf-8"))
 RULES = load_default_rules()

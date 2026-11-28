@@ -56,7 +56,7 @@ def test_unknown_dish_404_and_bad_body_422(make_client):
 
 
 def test_dish_without_calories_cannot_be_confirmed(make_client, monkeypatch):
-    from backend.api import conftest
+    from . import conftest
     monkeypatch.setitem(conftest.DISHES, "d9", {"id": "d9", "ingredients": ["x"], "updatedAt": "2026-11-20T00:00:00Z"})
     c = make_client()
     assert c.post("/intake/confirm", json={"dishId": "d9", "idempotencyKey": "k"}, headers=H1).status_code == 422

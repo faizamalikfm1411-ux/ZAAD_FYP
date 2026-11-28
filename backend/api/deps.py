@@ -15,7 +15,7 @@ from functools import lru_cache
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
-from backend.guardian import load_default_rules
+from guardian import load_default_rules
 
 # PLACEHOLDER: the plan says updatedAt "decides staleness" but gives no age limit.
 DISH_MAX_AGE_DAYS = 30

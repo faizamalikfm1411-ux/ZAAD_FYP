@@ -6,7 +6,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from backend.guardian import evaluate_dish
+from guardian import evaluate_dish
 
 from . import deps
 

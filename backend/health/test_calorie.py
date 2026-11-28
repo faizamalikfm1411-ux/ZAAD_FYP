@@ -3,8 +3,8 @@ from pathlib import Path
 
 import pytest
 
-from backend.health import (IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed)
-from backend.health.calorie import consumed_total, remaining
+from health import (IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed)
+from health.calorie import consumed_total, remaining
 
 D = lambda id="d1", cal=500, **kw: {"id": id, "calories": cal, **kw}
 
