@@ -94,7 +94,7 @@ Stores restaurant menu information and AR-related asset references.
 - Unique index on `id` (`id_1`), created by `stores.ensure_indexes()` and verified in Atlas on 23 November 2026.
 
 ## 5. MongoDB Atlas M0 Notes
-F
+
 **Tier:** Free M0  
 **Backups:** Off
 
