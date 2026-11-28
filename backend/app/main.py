@@ -3,6 +3,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth import validate_jwt_secret
 from app.config import settings
 from app.db import ping_db
 from app.stores import ensure_indexes
@@ -10,6 +11,7 @@ from app.stores import ensure_indexes
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    validate_jwt_secret()
     ensure_indexes()
     yield
 
