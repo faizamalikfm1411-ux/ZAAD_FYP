@@ -10,6 +10,9 @@ class Settings(BaseSettings):
     llm_provider: str = "none"  # none | gemini
     llm_model: str = ""
     gemini_api_key: str = ""
+    # Taste memory (FR-MEM-05): mongo (default) or chroma. CHROMA_PATH is used only when MEMORY_STORE=chroma.
+    memory_store: str = "mongo"
+    chroma_path: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 
