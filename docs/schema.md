@@ -15,6 +15,12 @@ ZAAD uses MongoDB Atlas as its database. The initial schema draft defines three 
 
 These collections are based on the current backend Pydantic models in `backend/app/schemas.py`. All three collections (`users`, `profiles`, and `dishes`) have been created in MongoDB Atlas. The `users` and `profiles` collections contain test documents created during S2-FM-07 live API verification. The `dishes` collection contains three test dish documents seeded and verified during S2-FM-09. These are made-up test records, not verified restaurant data.
 
+The following additional collections are planned but are not yet confirmed as implemented in Atlas:
+
+- `intake`
+- `taste_fingerprints`
+- `events`
+
 ## 2. Collection: users
 
 Stores user account information.
@@ -69,6 +75,7 @@ Stores restaurant menu information and AR-related asset references.
 | nutrition.fiber_g | float | Dietary fiber in grams |
 | nutrition.sugar_g | float | Sugar in grams |
 | category | string | Dish category |
+| spice_level | integer (optional) | Dish spice level, from 0 (mild) to 3 (very spicy) |
 | thumbnail_url | string | Thumbnail image URL |
 | poster_url | string | Poster image URL |
 | glb_url | string | 3D model asset URL |
@@ -87,46 +94,27 @@ Stores restaurant menu information and AR-related asset references.
 - Unique index on `id` (`id_1`), created by `stores.ensure_indexes()` and verified in Atlas on 23 November 2026.
 
 ## 5. MongoDB Atlas M0 Notes
-
-**Cluster:** `zaad-cluster`  
-**Provider:** AWS  
-**Region:** Mumbai (`ap-south-1`)  
+F
 **Tier:** Free M0  
-**MongoDB version:** 8.0.37  
-**Backups:** Off  
-**Database user:** `zaad_admin`
+**Backups:** Off
 
-**Database permissions:** Verified on 18 November 2026. The `zaad_admin` user has the `readWrite` privilege on the `zaad` database, covering all collections (`*`). No built-in role is selected; the permission is assigned through Specific Privileges.
+**Database permissions:** Verified on 18 November 2026. A dedicated application user has the `readWrite` privilege on the `zaad` database, covering all collections. The database username is not documented in this public repository.
 
 **Database state:** The `zaad` database and its `users`, `profiles`, and `dishes` collections were present in Atlas during verification on 23 November 2026. The `users` and `profiles` collections contain test records created during S2-FM-07 live API verification. The three application-level unique indexes (`users.email`, `profiles.user_id`, and `dishes.id`) were verified as Ready in Atlas. Three test dish documents were seeded into the `dishes` collection and verified in Atlas during S2-FM-09. The documents use made-up test values and are not approved restaurant data.
 
-**Sample databases:** No `sample_*` databases are currently present in the cluster as of 18 November 2026. The `sample_mflix` database was reported removed. The current inspection confirms that no sample databases are present, but does not establish whether all sample databases were previously loaded or removed.
+**Sample databases:** No `sample_*` databases were present during the inspection on 18 November 2026. The `sample_mflix` database was reported removed. The inspection confirms that no sample databases were present at that time, but does not establish whether all sample databases were previously loaded or removed.
 
 ### Network Access
 
-**Development access:**
-- Specific development IP addresses are allowlisted in MongoDB Atlas. These entries were retained during deployment.
-- A third development allowlist entry (`202.47.63.23/32`) was added on 22 November 2026 after the development IP changed and `/health/db` failed.
+- Development IPs are allowlisted in MongoDB Atlas.
 
-**Render deployment access:**
-- Hosting provider: Render Free Web Service.
-- Service: `zaad-api`.
-- Render region: Singapore (Southeast Asia).
-- Atlas cluster region: Mumbai (`ap-south-1`).
-- On 26 November 2026, the following Render outbound IP ranges were confirmed in the service's Render dashboard and added to MongoDB Atlas Network Access as two separate entries:
-  - `74.220.52.0/24`
-  - `74.220.60.0/24`
-- Khansa provided written approval for these two entries and instructed the team to retain existing entries and not add unrestricted `0.0.0.0/0` access.
-- Both Render ranges were confirmed Active in Atlas Network Access.
-- The deployed backend's `/health/db` endpoint returned `{"db":"ok"}`, confirming database connectivity.
-- Cold-start measurement on 27 November 2026: after allowing the Free service to remain idle for at least 15 minutes, the first `/health` request returned `status: ok` in 28.14 seconds. An immediate second request returned `status: ok` in 0.20 seconds.
+### Remaining Risks and Security Considerations
 
-**Remaining risks and security considerations:**
-- Render's outbound IP ranges are shared with other Render services in the Singapore region; they restrict network access but do not uniquely isolate ZAAD.
+- Render's outbound IP ranges are shared with other Render services in the same region. They restrict network access but do not uniquely isolate ZAAD.
 - Render's outbound IP ranges may change and must be rechecked before the final demonstration.
-- The Atlas allowlist should be tightened before the demonstration if the deployment arrangement changes.
-- The application's database credentials must remain in Render environment variables (`MONGODB_URI`) and must never be committed to the repository or shared in chat.
-- The database user's permissions should be reviewed to confirm that the application uses a dedicated account with only the required read/write access to the `zaad` database and a strong, randomly generated password.
+- The Atlas network allowlist should be reviewed before the demonstration if the deployment arrangement changes.
+- Database credentials must remain in Render environment variables (`MONGODB_URI`) and must never be committed to the repository or shared in chat.
+- The application must use a dedicated database account with only the required read/write access to the `zaad` database and a strong, randomly generated password.
 
 ### Render Free-tier Operational Notes
 
@@ -143,12 +131,6 @@ The following limitations apply to the ZAAD Free Web Service:
 - **Unexpected restarts:** Render may restart a Free web service at any time.
 - **HTTPS:** Managed TLS certificates are supported for Render web services.
 
-**Outbound networking:**
-- Render assigns outbound IP ranges according to the service's region.
-- The ranges are visible in the service dashboard under Connect → Outbound.
-- Default outbound IP ranges are shared by services in the same region.
-- These ranges must be checked again if Render changes its outbound routing or the service configuration.
-
 **Operational consideration:** The Free plan is suitable for development and demonstration, but cold starts, ephemeral storage, and possible service restarts must be considered. ZAAD must not rely on local filesystem storage for persistent application data.
 
 **Outbound IP documentation:** https://render.com/docs/outbound-ip-addresses
@@ -159,7 +141,7 @@ The following limitations apply to the ZAAD Free Web Service:
 - The `sample_mflix` sample database was reported removed after confirming it was not being used by the ZAAD team.
 - Current logical size after S2-FM-07 test writes: not recorded in this update.
 - The `zaad` database contains the three application collections; `users` and `profiles` contain test records.
-- No `sample_*` databases are present as of 18 November 2026.
+- No `sample_*` databases were present during the inspection on 18 November 2026.
 
 ### Backup and Restore
 
