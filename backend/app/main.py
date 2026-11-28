@@ -1,10 +1,20 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.db import ping_db
+from app.stores import ensure_indexes
 
-app = FastAPI(title="ZAAD API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    ensure_indexes()
+    yield
+
+
+app = FastAPI(title="ZAAD API", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
