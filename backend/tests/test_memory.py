@@ -2,10 +2,10 @@
 import json
 import uuid
 
-import chromadb
+import mongomock
 import pytest
 
-from app.memory import (ChromaFingerprintStore, EventError, InMemoryFingerprintStore, derive_fingerprint, empty_fingerprint,
+from app.memory import (EventError, MongoFingerprintStore, InMemoryFingerprintStore, derive_fingerprint, empty_fingerprint,
                         get_fingerprint, record_event, to_vector)
 from app.memory.fingerprint import CATEGORIES, VECTOR_DIM
 from app.memory.service import InMemoryEventLog
@@ -105,41 +105,43 @@ def test_bad_events_are_rejected_and_change_nothing(bad):
     assert log.all("u1") == [] and store.get("u1") is None
 
 
-# ---- ChromaDB store ----
+# ---- MongoDB store (default) ----
 @pytest.fixture
-def chroma():
-    return ChromaFingerprintStore(chromadb.EphemeralClient(), collection=f"t_{uuid.uuid4().hex[:8]}")
+def mongo():
+    return MongoFingerprintStore(mongomock.MongoClient().db)
 
 
-def test_chroma_roundtrip_keyed_by_customer(chroma):
+def test_mongo_roundtrip_keyed_by_customer(mongo):
     fp = derive_fingerprint([ev("consumed", "bir")], get_dish)
-    assert chroma.get("u1") is None
-    chroma.put("u1", fp)
-    assert chroma.get("u1") == json.loads(json.dumps(fp))
-    assert chroma.get("u2") is None
+    assert mongo.get("u1") is None
+    mongo.put("u1", fp)
+    assert mongo.get("u1") == json.loads(json.dumps(fp))
+    assert mongo.get("u2") is None
 
 
-def test_chroma_put_replaces_not_duplicates(chroma):
-    chroma.put("u1", derive_fingerprint([ev("consumed", "bir")], get_dish))
-    chroma.put("u1", derive_fingerprint([ev("consumed", "gul")], get_dish))
-    assert chroma.get("u1")["topCuisine"] == "Desserts"
-    assert chroma._c.count() == 1
+def test_mongo_put_replaces_not_duplicates(mongo):
+    mongo.put("u1", derive_fingerprint([ev("consumed", "bir")], get_dish))
+    mongo.put("u1", derive_fingerprint([ev("consumed", "gul")], get_dish))
+    assert mongo.get("u1")["topCuisine"] == "Desserts"
+    assert mongo._c.count_documents({}) == 1
 
 
-def test_chroma_accepts_an_all_zero_vector(chroma):
-    chroma.put("u1", empty_fingerprint())
-    assert chroma.get("u1") == empty_fingerprint()
+def test_mongo_unique_index_and_delete(mongo):
+    assert any(v.get("unique") for v in mongo._c.index_information().values())
+    mongo.put("u1", empty_fingerprint())
+    mongo.delete("u1")
+    assert mongo.get("u1") is None
 
 
-def test_chroma_delete(chroma):
-    chroma.put("u1", empty_fingerprint())
-    chroma.delete("u1")
-    assert chroma.get("u1") is None
+def test_mongo_works_with_the_event_service(mongo):
+    record_event("u1", ev("consumed", "bir"), InMemoryEventLog(), mongo, get_dish)
+    assert get_fingerprint("u1", mongo)["topCuisine"] == "Pakistani Food"
 
 
-def test_fingerprint_survives_a_new_session(tmp_path):
-    path = str(tmp_path / "chroma")
-    a = ChromaFingerprintStore.persistent(path)
-    record_event("u1", ev("consumed", "bir"), InMemoryEventLog(), a, get_dish)
-    b = ChromaFingerprintStore.persistent(path)  # a fresh store object, as after a restart (FR-MEM-05)
-    assert get_fingerprint("u1", b)["topCuisine"] == "Pakistani Food"
+def test_default_store_follows_memory_store_setting(monkeypatch):
+    from app.config import settings
+    from app.memory import store as store_mod
+    monkeypatch.setattr(settings, "memory_store", "nope")
+    with pytest.raises(ValueError):
+        store_mod.default_store()
+

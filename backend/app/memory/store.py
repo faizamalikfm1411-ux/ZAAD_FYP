@@ -7,6 +7,8 @@ from __future__ import annotations
 import json
 from typing import Any, Protocol
 
+from pymongo.errors import DuplicateKeyError
+
 from .fingerprint import VECTOR_DIM, to_vector
 
 COLLECTION = "taste_fingerprints"
@@ -31,6 +33,34 @@ class InMemoryFingerprintStore:
 
     def delete(self, user_id):
         self._d.pop(user_id, None)
+
+
+class MongoFingerprintStore:
+    """One document per customer in the `taste_fingerprints` collection, in the same MongoDB as the rest of the data.
+    Survives restarts on hosts with an ephemeral disk (Render free). No vector search: the fingerprint is small and is
+    read by customer id (FR-MEM-05, FR-MEM-06)."""
+
+    def __init__(self, db, collection: str = "taste_fingerprints"):
+        self._c = db[collection]
+        self._c.create_index("user_id", unique=True)
+
+    def get(self, user_id):
+        doc = self._c.find_one({"user_id": user_id}, {"_id": 0})
+        return None if doc is None else doc["fingerprint"]
+
+    def put(self, user_id, fingerprint):
+        doc = {"user_id": user_id, "fingerprint": json.loads(json.dumps(fingerprint)),
+               "version": int(fingerprint.get("version", 1))}
+        for attempt in (1, 2):
+            try:  # two writers for a new customer can race on the unique index: the second try updates
+                self._c.replace_one({"user_id": user_id}, doc, upsert=True)
+                return
+            except DuplicateKeyError:
+                if attempt == 2:
+                    raise
+
+    def delete(self, user_id):
+        self._c.delete_one({"user_id": user_id})
 
 
 class ChromaFingerprintStore:
@@ -59,7 +89,14 @@ class ChromaFingerprintStore:
         self._c.delete(ids=[user_id])
 
 
-def default_store() -> "ChromaFingerprintStore":
-    """The deployed store: ChromaDB on disk at CHROMA_PATH (default ./chroma_data)."""
+def default_store() -> FingerprintStore:
+    """MEMORY_STORE=mongo (default, same database as the rest) or chroma (ChromaDB files at CHROMA_PATH, needs a
+    persistent disk and `pip install -r requirements-chroma.txt`)."""
     from app.config import settings
-    return ChromaFingerprintStore.persistent(settings.chroma_path or "./chroma_data")
+    kind = settings.memory_store.strip().lower()
+    if kind == "mongo":
+        from app.db import get_db
+        return MongoFingerprintStore(get_db())
+    if kind == "chroma":
+        return ChromaFingerprintStore.persistent(settings.chroma_path or "./chroma_data")
+    raise ValueError(f"unknown MEMORY_STORE: {kind}")
