@@ -23,7 +23,7 @@ client = TestClient(app)
 
 @pytest.fixture(autouse=True)
 def secret(monkeypatch):
-    monkeypatch.setattr(settings, "jwt_secret", "test-secret")
+    monkeypatch.setattr(settings, "jwt_secret", "test-secret-for-zaad-auth-tests-32-bytes")
 
 
 def test_password_hash_verifies():

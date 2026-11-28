@@ -3,7 +3,7 @@
 **Task:** S1-FM-02  
 **Status:** Draft - Pending Review  
 **Prepared by:** Faiza  
-**Last updated:** 2026-11-22
+**Last updated:** 2026-11-23
 
 ## 1. Overview
 
@@ -13,9 +13,7 @@ ZAAD uses MongoDB Atlas as its database. The initial schema draft defines three 
 - `profiles`
 - `dishes`
 
-These collections are based on the current backend Pydantic models in `backend/app/schemas.py`. They are proposed application collections and have not yet been created in MongoDB Atlas. MongoDB will create the database and collections when the application performs its first write.
-
-Field definitions remain subject to review and approval.
+These collections are based on the current backend Pydantic models in `backend/app/schemas.py`. All three collections (`users`, `profiles`, and `dishes`) have now been created in MongoDB Atlas. The `users` and `profiles` collections contain test documents created during S2-FM-07 live API verification. No dish documents have yet been verified.
 
 ## 2. Collection: users
 
@@ -28,8 +26,8 @@ Stores user account information.
 | password_hash | string | Hashed user password |
 | created_at | datetime | Account creation timestamp |
 
-**Planned indexes:**
-- Unique index on `email` (to be created in S2-FM-07).
+**Indexes:**
+- Unique index on `email` (`email_1`), created by `stores.ensure_indexes()` and verified in Atlas on 23 November 2026.
 
 ## 3. Collection: profiles
 
@@ -45,8 +43,8 @@ Stores user preferences and dietary information.
 | profile_complete | boolean | Indicates whether profile setup is complete |
 | updated_at | datetime | Last profile update timestamp |
 
-**Planned indexes:**
-- Unique index on `user_id` (to be created in S2-FM-07).
+**Indexes:**
+- Unique index on `user_id` (`user_id_1`), created by `stores.ensure_indexes()` and verified in Atlas on 23 November 2026.
 
 ## 4. Collection: dishes
 
@@ -76,6 +74,9 @@ Stores restaurant menu information and AR-related asset references.
 
 **Note:** The Python model and database use `updated_at`. The API contract specifies `updatedAt`. The serialization alias is planned for S2-FM-09 and has not yet been implemented or verified in the API layer.
 
+**Indexes:**
+- Unique index on `id` (`id_1`), created by `stores.ensure_indexes()` and verified in Atlas on 23 November 2026.
+
 ## 5. MongoDB Atlas M0 Notes
 
 **Cluster:** `zaad-cluster`  
@@ -88,7 +89,7 @@ Stores restaurant menu information and AR-related asset references.
 
 **Database permissions:** Verified on 18 November 2026. The `zaad_admin` user has the `readWrite` privilege on the `zaad` database, covering all collections (`*`). No built-in role is selected; the permission is assigned through Specific Privileges.
 
-**Database state:** The Atlas cluster currently contains no databases, collections, or documents. The `zaad` database has not yet been created. This is expected at the schema-draft stage; database initialization and first writes are planned for later implementation tasks.
+**Database state:** The `zaad` database and its `users`, `profiles`, and `dishes` collections were present in Atlas during verification on 23 November 2026. The `users` and `profiles` collections contain test records created during S2-FM-07 live API verification. The three application-level unique indexes (`users.email`, `profiles.user_id`, and `dishes.id`) were verified as Ready in Atlas. No dish documents have yet been verified.
 
 **Sample databases:** No `sample_*` databases are currently present in the cluster as of 18 November 2026. The `sample_mflix` database was reported removed. The current inspection confirms that no sample databases are present, but does not establish whether all sample databases were previously loaded or removed.
 
@@ -105,8 +106,8 @@ A third allowlist entry (`202.47.63.23/32`) was needed on 22 Nov 2026 because th
 
 - Initial observed storage usage at setup: 143.17 MB (historical).
 - The `sample_mflix` sample database was reported removed after confirming it was not being used by the ZAAD team.
-- Current logical size: 0.0 B, verified on 18 November 2026.
-- The cluster currently contains no databases, collections, or documents.
+- Current logical size after S2-FM-07 test writes: not recorded in this update.
+- The `zaad` database contains the three application collections; `users` and `profiles` contain test records.
 - No `sample_*` databases are present as of 18 November 2026.
 
 ### Backup and Restore

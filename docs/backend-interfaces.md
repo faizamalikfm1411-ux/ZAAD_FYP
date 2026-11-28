@@ -24,9 +24,15 @@ def check(body: Body, user_id: str = Depends(get_current_user_id)):
 - Tests can skip login: `app.dependency_overrides[get_current_user_id] = lambda: "u1"`
 - Tests can use a fake database: `monkeypatch.setattr(stores, "get_db", lambda: mongomock_db)`
 
+## Done in S2-FM-07
+- `POST /auth/register` - user registration with hashed passwords.
+- `POST /auth/login` - user login with JWT authentication.
+- `GET /profile` - retrieve the authenticated user's profile.
+- `PUT /profile` - create or update the authenticated user's profile.
+- Field-level validation errors using the shared API error response format.
+- `stores.ensure_indexes()` is called during application startup.
+- Unique indexes on `users.email`, `profiles.user_id`, and `dishes.id` verified in MongoDB Atlas.
+
 ## Not done yet
-- `POST /auth/register`, `POST /auth/login`, `GET/PUT /profile`
-- `GET /menu`, `GET /dishes/{id}`, the seed script
-- `updatedAt` API alias (planned for S2-FM-09)
-- Indexes are defined in `stores.ensure_indexes()` but not yet called at startup.
-e
+- `GET /menu`, `GET /dishes/{id}`, and the seed script.
+- `updatedAt` API alias (planned for S2-FM-09).
