@@ -1,6 +1,10 @@
+import logging
+
 from pymongo import MongoClient
 
 from app.config import settings
+
+log = logging.getLogger("zaad")
 
 _client = None
 
@@ -16,5 +20,6 @@ def ping_db() -> bool:
     try:
         get_db().command("ping")
         return True
-    except Exception:
+    except Exception as exc:
+        log.warning("MongoDB ping failed: %s", exc)
         return False
