@@ -32,7 +32,7 @@ class AuthResponse(BaseModel):
 
 
 class ProfileIn(BaseModel):
-    allergenIds: list[AllergenId]
+    allergenIds: Annotated[list[AllergenId], Field(max_length=10)]
     calorieGoal: CalorieGoal
     dietType: DietType
     language: Language

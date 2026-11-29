@@ -132,3 +132,17 @@ def test_each_user_only_sees_their_own_profile(api):
     api.put("/profile", json=GOOD_PROFILE, headers=first)
     assert api.get("/profile", headers=first).status_code == 200
     assert api.get("/profile", headers=second).status_code == 404
+
+def test_unknown_allergen_id_is_rejected_with_invalid_choice(api, headers):
+    bad = {**GOOD_PROFILE, "allergenIds": ["dairy", "halal"]}
+    r = api.put("/profile", json=bad, headers=headers)
+    assert r.status_code == 422
+    assert field_codes(r) == {"allergenIds.1": "invalid_choice"}
+    assert api.get("/profile", headers=headers).status_code == 404
+
+
+def test_more_than_ten_allergen_ids_is_rejected(api, headers):
+    bad = {**GOOD_PROFILE, "allergenIds": ["dairy"] * 11}
+    r = api.put("/profile", json=bad, headers=headers)
+    assert r.status_code == 422
+    assert field_codes(r) == {"allergenIds": "too_long"}
