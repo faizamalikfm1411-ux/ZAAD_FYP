@@ -16,6 +16,11 @@ from typing import Protocol
 from zoneinfo import ZoneInfo
 
 from guardian import load_default_rules
+from fastapi import Depends, HTTPException
+from pydantic import ValidationError
+
+from app import stores
+from app.auth import get_current_user_id
 
 # PLACEHOLDER: the plan says updatedAt "decides staleness" but gives no age limit.
 DISH_MAX_AGE_DAYS = 30
@@ -48,17 +53,50 @@ class InMemoryIntakeStore:
         self._data[(user_id, day)] = [dict(e) for e in consumed]
 
 
+class _StoreDishAdapter:
+    def get(self, dish_id: str) -> dict | None:
+        try:
+            dish = stores.get_dish(dish_id)
+        except ValidationError:
+            # An unreadable record must never look SAFE.
+            return {"id": dish_id, "ingredients": [], "allergens": [], "traces": [],
+                    "updatedAt": None, "malformed": True}
+        if dish is None:
+            return None
+        return {
+            "id": dish.id,
+            "ingredients": list(dish.ingredients),
+            "allergens": list(dish.allergen_ids),
+            "traces": [],
+            "legacyTraceFlags": list(dish.trace_flags),
+            "lifecycleState": dish.lifecycle_state,
+            "updatedAt": dish.updated_at.isoformat(),
+        }
+
+
+class _StoreProfileAdapter:
+    def get(self, user_id: str) -> dict | None:
+        try:
+            profile = stores.get_profile(user_id)
+        except ValidationError:
+            return None
+        if profile is None or not profile.profile_complete:
+            return None  # the engine then answers UNAVAILABLE, never SAFE
+        return {"allergens": list(profile.allergen_ids),
+                "dailyCalorieGoal": profile.calorie_goal,
+                "dietType": profile.diet_type}
+
+
 def get_dish_store() -> DishStore:
-    raise NotImplementedError("override get_dish_store with the real dish repository")
+    return _StoreDishAdapter()
 
 
 def get_profile_store() -> ProfileStore:
-    raise NotImplementedError("override get_profile_store with the real profile repository")
+    return _StoreProfileAdapter()
 
 
-def get_user_id() -> str:
-    raise NotImplementedError("override get_user_id with the authenticated user (S2-FM-07)")
-
+def get_user_id(user_id: str = Depends(get_current_user_id)) -> str:
+    return user_id
 
 _intake_store = InMemoryIntakeStore()
 
@@ -70,14 +108,25 @@ def get_intake_store() -> IntakeStore:
 def get_now() -> datetime:
     return datetime.now(timezone.utc)
 
-
 @lru_cache(maxsize=1)
-def get_rules() -> dict:
+def _load_rules() -> dict:
     return load_default_rules()
+
+
+def get_rules() -> dict:
+    try:
+        return _load_rules()
+    except (OSError, ValueError) as exc:
+        # No rules means no verdict. Never fall back to an empty rule set.
+        raise HTTPException(status_code=503, detail="rules_unavailable") from exc
 
 
 def data_status(dish: dict, now: datetime) -> str:
     """'verified' | 'stale' | 'unverified'. Missing or unparseable updatedAt is never verified."""
+    if dish.get("malformed") or dish.get("legacyTraceFlags"):
+        return "unverified"
+    if dish.get("lifecycleState", "live") != "live":
+        return "unverified"
     raw = dish.get("updatedAt")
     try:
         ts = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
