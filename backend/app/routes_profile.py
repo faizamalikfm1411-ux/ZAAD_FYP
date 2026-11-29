@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from app.rule_ids import allergen_ids
 
 from fastapi import APIRouter, Depends
 
@@ -41,6 +42,24 @@ def read_profile(user_id: str = Depends(get_current_user_id)):
 
 @router.put("/profile", response_model=ProfileOut)
 def save_profile(body: ProfileIn, user_id: str = Depends(get_current_user_id)):
+    try:
+        known = allergen_ids()
+    except (OSError, ValueError, KeyError):
+        raise ApiError(503, "rules_unavailable", "Safety rules are unavailable")
+
+    unknown = [
+        {
+            "field": f"allergenIds.{i}",
+            "code": "invalid_choice",
+            "message": f"Unknown allergen id: {value}",
+        }
+        for i, value in enumerate(body.allergenIds)
+        if value not in known
+    ]
+
+    if unknown:
+        raise ApiError(422, "validation_error", "Some fields are invalid", unknown)
+
     profile = Profile(
         user_id=user_id,
         allergen_ids=list(dict.fromkeys(body.allergenIds)),

@@ -5,7 +5,7 @@ from app import stores
 EMAIL = "sara@example.com"
 PASSWORD = "correct-horse-battery"
 GOOD_PROFILE = {
-    "allergenIds": ["milk", "peanut"],
+    "allergenIds": ["dairy", "nuts"],
     "calorieGoal": 2000,
     "dietType": "maintenance",
     "language": "en",

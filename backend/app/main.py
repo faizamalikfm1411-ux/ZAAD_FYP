@@ -9,6 +9,7 @@ from app.db import ping_db
 from app.errors import register_error_handlers
 from app.routes_auth import router as auth_router
 from app.routes_profile import router as profile_router
+from api import allergy_router
 
 log = logging.getLogger("zaad")
 
@@ -27,6 +28,7 @@ register_error_handlers(app)
 app.include_router(auth_router)
 app.include_router(profile_router)
 app.include_router(menu_router)
+app.include_router(allergy_router)
 
 
 @app.get("/health")

@@ -26,7 +26,7 @@ def dish_dict(dish_id="seed-1", category="Pakistani Food"):
         "thumbnail_url": "https://example.com/t.jpg",
         "poster_url": "https://example.com/p.jpg",
         "glb_url": "https://example.com/m.glb",
-        "lifecycle_state": "live",
+        "lifecycle_state": "draft",
         "updated_at": "2026-11-24T09:00:00Z",
     }
 
@@ -99,3 +99,36 @@ def test_duplicate_ids_in_the_file_are_rejected(db, tmp_path):
     with pytest.raises(SeedError, match="duplicate id"):
         seed(write(tmp_path, [dish_dict("a"), dish_dict("a")]))
     assert stores.list_dishes() == []
+
+def test_unknown_allergen_id_is_rejected(db, tmp_path):
+    bad = dish_dict("a")
+    bad["allergen_ids"] = ["halal"]
+    with pytest.raises(SeedError, match="unknown allergen id"):
+        seed(write(tmp_path, [bad]))
+    assert stores.list_dishes() == []
+
+
+def test_allergen_hidden_in_ingredients_must_be_declared(db, tmp_path):
+    bad = dish_dict("a")
+    bad["ingredients"] = ["whey"]
+    bad["allergen_ids"] = []
+    with pytest.raises(SeedError, match="does not declare"):
+        seed(write(tmp_path, [bad]))
+    assert stores.list_dishes() == []
+
+
+def test_live_dish_without_urdu_is_rejected(db, tmp_path):
+    bad = dish_dict("a")
+    bad["lifecycle_state"] = "live"
+    with pytest.raises(SeedError, match="Urdu"):
+        seed(write(tmp_path, [bad]))
+    assert stores.list_dishes() == []
+
+
+def test_live_dish_with_full_urdu_is_accepted(db, tmp_path):
+    ok = dish_dict("a")
+    ok["lifecycle_state"] = "live"
+    ok["name"]["ur"] = "x"
+    ok["description"]["ur"] = "x"
+    ok["ingredients_ur"] = ["x"]
+    assert seed(write(tmp_path, [ok])) == ["a"]
