@@ -13,7 +13,7 @@
     "thumbnail_url": "https://example.com/test-chicken-biryani-thumb.jpg",
     "poster_url": "https://example.com/test-chicken-biryani-poster.jpg",
     "glb_url": "https://example.com/test-chicken-biryani.glb",
-    "lifecycle_state": "live",
+    "lifecycle_state": "draft",
     "updated_at": "2026-11-24T09:00:00Z"
   },
   {
@@ -30,7 +30,7 @@
     "thumbnail_url": "https://example.com/test-chicken-burger-thumb.jpg",
     "poster_url": "https://example.com/test-chicken-burger-poster.jpg",
     "glb_url": "https://example.com/test-chicken-burger.glb",
-    "lifecycle_state": "live",
+    "lifecycle_state": "draft",
     "updated_at": "2026-11-24T09:00:00Z"
   },
   {
@@ -47,7 +47,7 @@
     "thumbnail_url": "https://example.com/test-gulab-jamun-thumb.jpg",
     "poster_url": "https://example.com/test-gulab-jamun-poster.jpg",
     "glb_url": "https://example.com/test-gulab-jamun.glb",
-    "lifecycle_state": "live",
+    "lifecycle_state": "draft",
     "updated_at": "2026-11-24T09:00:00Z"
   }
 ]
