@@ -1,7 +1,7 @@
 import pytest
 
 GOOD_PROFILE = {
-    "allergenIds": ["milk", "peanut"],
+    "allergenIds": ["dairy", "nuts"],
     "calorieGoal": 2000,
     "dietType": "maintenance",
     "language": "en",
@@ -42,7 +42,7 @@ def test_put_then_get_roundtrip(api, headers):
     r = api.put("/profile", json=GOOD_PROFILE, headers=headers)
     assert r.status_code == 200
     saved = r.json()
-    assert saved["allergenIds"] == ["milk", "peanut"]
+    assert saved["allergenIds"] == ["dairy", "nuts"]
     assert saved["calorieGoal"] == 2000
     assert saved["dietType"] == "maintenance"
     assert saved["language"] == "en"
@@ -90,7 +90,7 @@ def test_bad_diet_type_and_language_are_field_errors(api, headers):
 
 
 def test_bad_allergen_id_is_a_field_error(api, headers):
-    bad = {**GOOD_PROFILE, "allergenIds": ["milk", "Peanut"]}
+    bad = {**GOOD_PROFILE, "allergenIds": ["dairy", "Nuts"]}
     r = api.put("/profile", json=bad, headers=headers)
     assert r.status_code == 422
     assert field_codes(r) == {"allergenIds.1": "invalid_format"}
@@ -99,10 +99,10 @@ def test_bad_allergen_id_is_a_field_error(api, headers):
 def test_duplicate_allergen_ids_are_removed(api, headers):
     r = api.put(
         "/profile",
-        json={**GOOD_PROFILE, "allergenIds": ["milk", "milk", "peanut"]},
+        json={**GOOD_PROFILE, "allergenIds": ["dairy", "dairy", "nuts"]},
         headers=headers,
     )
-    assert r.json()["allergenIds"] == ["milk", "peanut"]
+    assert r.json()["allergenIds"] == ["dairy", "nuts"]
 
 
 def test_empty_allergen_list_is_allowed(api, headers):
