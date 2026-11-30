@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 
 import mongomock
 import pytest
+import logging
 
 from app import stores
 from app.schemas import Dish, LocalizedText, Nutrition, Profile, User
@@ -81,3 +82,11 @@ def test_duplicate_email_rejected():
     other = User(id="u2", email="a@B.com", password_hash="y", created_at=NOW)
     with pytest.raises(stores.DuplicateEmailError):
         stores.create_user(other)
+
+def test_list_dishes_skips_and_logs_a_broken_record(fake_db, caplog):
+    stores.upsert_dish(make_dish("good"))
+    fake_db.dishes.insert_one({"id": "broken"})  # missing every required field
+    with caplog.at_level(logging.WARNING, logger="zaad"):
+        result = stores.list_dishes()
+    assert [d.id for d in result] == ["good"]
+    assert "broken" in caplog.text
