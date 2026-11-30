@@ -9,6 +9,7 @@ Rules that hold here:
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 from datetime import datetime
 
@@ -16,7 +17,9 @@ from app import llm
 from app.api.allergy import guardian_result
 from app.health import IntakeError, evaluate_dish_budget, new_session
 
+from . import agent as agent_mod
 from . import templates as T
+from .tools import dish_cards
 
 log = logging.getLogger("zaad.aria.fallback")
 
@@ -78,10 +81,27 @@ def _acceptable(text: str, hidden_names: set[str]) -> bool:
 
 async def answer(message: str, language: str, prepared: dict, provider) -> dict:
     cards = prepared["cards"]
+    tool_ctx = prepared.get("tool_ctx")
     reason = None
     reply = None
     if provider is None:
         reason = "unavailable"
+    elif tool_ctx is not None and hasattr(provider, "chat"):
+        try:  # the whole loop shares one time budget, so the fallback still arrives before the client cancels
+            reply = await asyncio.wait_for(agent_mod.run_agent(message, tool_ctx, provider), timeout=ARIA_BUDGET_S)
+        except asyncio.TimeoutError:
+            reason = "timeout"
+        except agent_mod.AgentFailure as e:
+            reason = f"agent_{e}"
+        except llm.LLMError:
+            reason = "error"
+        except Exception as e:  # ARIA must never return a server error
+            reason = f"error:{type(e).__name__}"
+        else:
+            if _acceptable(reply, prepared["hidden_names"]):
+                cards = dish_cards(tool_ctx) or cards  # cards come from what the agent surfaced, checked again
+            else:
+                reason, reply = "filtered", None
     else:
         listing = "\n".join(f"- {n}" for n in prepared["names"]) or "(none)"
         system = T.SYSTEM_PROMPT.format(language=T.LANGUAGE_NAME[language])
