@@ -26,6 +26,7 @@ DAY_TZ = ZoneInfo("Asia/Karachi")  # placeholder: "today" for intake is the loca
 
 class DishStore(Protocol):
     def get(self, dish_id: str) -> dict | None: ...
+    def all(self) -> list[dict]: ...
 
 
 class ProfileStore(Protocol):
@@ -71,6 +72,9 @@ class StoreDishes:
         d = stores.get_dish(dish_id)
         return None if d is None else dish_to_engine(d)
 
+    def all(self):
+        return [dish_to_engine(d) for d in stores.list_dishes()]
+
 
 class StoreProfiles:
     def get(self, user_id):
@@ -103,6 +107,15 @@ get_user_id = get_current_user_id  # Bearer token -> user id (app.auth); tests o
 
 def get_intake_store() -> IntakeStore:
     return MongoIntakeStore()
+
+
+def get_llm_provider():
+    """The configured LLM provider, or None when there is none. ARIA then answers with the rule-based fallback."""
+    from app import llm
+    try:
+        return llm.get_provider()
+    except llm.LLMUnavailable:
+        return None
 
 
 def get_now() -> datetime:

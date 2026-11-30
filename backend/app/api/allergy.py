@@ -26,6 +26,19 @@ def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
     return out
 
 
+def guardian_result(dish: dict, engine_profile: dict | None, rules: dict, now: datetime) -> dict:
+    """The Guardian verdict for one dish and one profile. Shared by /allergy/check and ARIA's dish selection."""
+    traces = list(dish.get("traces", []))
+    # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
+    # so a flag applies to every allergen the customer declared (conservative; register #37).
+    known = {a["id"] for a in rules["allergens"]}
+    for flag in dish.get("traceFlags", []):
+        traces += [{"allergenId": a, "flag": flag} for a in (engine_profile or {}).get("allergens") or [] if a in known]
+    engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
+                   "traces": traces, "dataStatus": deps.data_status(dish, now)}
+    return evaluate_dish(engine_dish, engine_profile, rules)
+
+
 @router.post("/allergy/check")
 def allergy_check(body: AllergyCheckRequest,
                   user_id: str = Depends(deps.get_user_id),
@@ -38,13 +51,5 @@ def allergy_check(body: AllergyCheckRequest,
         raise HTTPException(status_code=404, detail="dish_not_found")
     profile = profiles.get(user_id)
     engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
-    traces = list(dish.get("traces", []))
-    # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
-    # so a flag applies to every allergen the customer declared (conservative; register #37).
-    known = {a["id"] for a in rules["allergens"]}
-    for flag in dish.get("traceFlags", []):
-        traces += [{"allergenId": a, "flag": flag} for a in (engine_profile or {}).get("allergens") or [] if a in known]
-    engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
-                   "traces": traces, "dataStatus": deps.data_status(dish, now)}
-    result = evaluate_dish(engine_dish, engine_profile, rules)
+    result = guardian_result(dish, engine_profile, rules, now)
     return {"dishId": body.dishId, **result, "ingredients": _ingredient_risks(dish, result["matches"])}
