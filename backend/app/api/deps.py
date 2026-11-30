@@ -109,6 +109,20 @@ def get_intake_store() -> IntakeStore:
     return MongoIntakeStore()
 
 
+@lru_cache(maxsize=1)
+def _memory_store():
+    from app.memory.store import default_store
+    return default_store()
+
+
+def get_fingerprint_store():
+    """The taste-memory store, or None when it cannot be opened. ARIA then ranks without taste."""
+    try:
+        return _memory_store()
+    except Exception:
+        return None
+
+
 def get_llm_provider():
     """The configured LLM provider, or None when there is none. ARIA then answers with the rule-based fallback."""
     from app import llm

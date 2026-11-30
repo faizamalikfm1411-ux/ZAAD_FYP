@@ -35,6 +35,7 @@ def make(request):
         app.dependency_overrides[deps.get_intake_store] = lambda: deps.InMemoryIntakeStore()
         app.dependency_overrides[deps.get_now] = lambda: NOW
         app.dependency_overrides[deps.get_llm_provider] = lambda: provider
+        app.dependency_overrides[deps.get_fingerprint_store] = lambda: None
         return TestClient(app)
     return _make
 
