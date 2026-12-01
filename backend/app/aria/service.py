@@ -51,7 +51,7 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
             session["consumed"] = list(session_src.get("consumed", []))
         except IntakeError:
             session = None  # no goal: skip budget ranking, never invent a default
-    safe, hidden_names = [], set()
+    safe, hidden_names, hidden_display = [], set(), {}
     for d in dishes:
         if guardian_result(d, engine_profile, rules, now)["status"] == "SAFE":
             safe.append(d)
@@ -59,13 +59,14 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
             for k in ("nameEn", "nameUr"):
                 if d.get(k):
                     hidden_names.add(str(d[k]).strip().lower())
+                    hidden_display[str(d[k]).strip().lower()] = str(d[k]).strip()
     ranked = rank_safe_dishes(safe, session)[:MAX_CARDS]
     cards = []
     for d, fits in ranked:
         kcal = round(d.get("calories") or 0)
         cards.append({"dishId": d["id"], "reason": T.REASON[language]["fits" if fits else "ok"].format(kcal=kcal)})
     names = [d.get("nameEn") or d["id"] for d, _ in ranked]
-    return {"cards": cards, "names": names, "hidden_names": hidden_names}
+    return {"cards": cards, "names": names, "hidden_names": hidden_names, "hidden_display": hidden_display}
 
 
 def fallback_reply(language: str, cards: list) -> str:
@@ -79,8 +80,20 @@ def _acceptable(text: str, hidden_names: set[str]) -> bool:
     return not any(c in low for c in T.SAFETY_CLAIMS)
 
 
+def _asked_about_blocked(message: str, prepared: dict) -> str | None:
+    """The first not-SAFE dish the customer's own message names, longest name first, or None."""
+    low = message.lower()
+    for name in sorted(prepared.get("hidden_display", {}), key=len, reverse=True):
+        if name and name in low:
+            return prepared["hidden_display"][name]
+    return None
+
+
 async def answer(message: str, language: str, prepared: dict, provider) -> dict:
     cards = prepared["cards"]
+    asked = _asked_about_blocked(message, prepared)
+    if asked is not None:  # a fixed answer, no model call: it cannot be talked out of the refusal
+        return {"reply": T.BLOCKED[language].format(name=asked), "dishCards": cards}
     tool_ctx = prepared.get("tool_ctx")
     reason = None
     reply = None

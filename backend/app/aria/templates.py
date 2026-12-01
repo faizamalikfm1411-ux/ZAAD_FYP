@@ -34,3 +34,11 @@ LANGUAGE_NAME = {"en": "English", "ur": "Urdu"}
 # A reply containing any of these is dropped for the fallback: ARIA must not make safety claims.
 SAFETY_CLAIMS = ("safe", "allergen-free", "allergen free", "allergy-free", "allergy free", "hypoallergenic",
                  "no allergens", "محفوظ", "الرجی سے پاک")
+
+
+# Customer asks about a dish that is not SAFE for them (blocked, or its data is missing or stale). Answered without
+# the LLM, so it cannot be argued out of it. Never says why: the banner shows the result (FR-ALG-09).
+BLOCKED = {
+    "en": "I can't recommend {name} for you. Please ask restaurant staff.",
+    "ur": "میں آپ کے لیے {name} تجویز نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے پوچھ لیں۔",
+}
