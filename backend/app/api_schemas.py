@@ -79,3 +79,22 @@ class DishOut(BaseModel):
 class MenuOut(BaseModel):
     updatedAt: datetime
     dishes: list[DishOut]
+
+EventType = Literal["viewed", "selected", "rejected", "consumed"]
+FallbackReason = Literal["timeout", "error", "offline"]
+
+
+class EventIn(BaseModel):
+    type: EventType
+    dishId: str = Field(min_length=1, max_length=100)
+    occurredAt: datetime
+
+
+class StoredOut(BaseModel):
+    stored: bool
+
+
+class FallbackLogIn(BaseModel):
+    reason: FallbackReason
+    endpoint: str = Field(min_length=1, max_length=200)
+    occurredAt: datetime
