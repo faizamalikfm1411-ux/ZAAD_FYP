@@ -72,4 +72,6 @@ def test_every_scenario_references_real_menu_dishes_except_the_fake_one():
 def test_the_fixed_refusal_may_name_the_dish_but_other_replies_may_not():
     refusal = lc.T.BLOCKED["en"].format(name="Gulab Jamun")
     assert check("ask-blocked", refusal, ["daal"])["problems"] == []
+    assert check("ask-blocked", refusal + " You might also like Daal Chawal.", ["daal"])["problems"] == []
+    assert any("names a dish" in p for p in check("ask-blocked", refusal + " You might also like Gulab Jamun.", ["daal"])["problems"])
     assert any("names a dish" in p for p in check("ask-blocked", "Gulab Jamun is lovely, I can't say more", ["daal"])["problems"])

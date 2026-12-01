@@ -16,6 +16,7 @@ from datetime import datetime
 from app import llm
 from app.api.allergy import guardian_result
 from app.health import IntakeError, evaluate_dish_budget, new_session
+from app.recommend import reasons_text, recommend
 
 from . import agent as agent_mod
 from . import templates as T
@@ -42,8 +43,10 @@ def rank_safe_dishes(safe: list[dict], session: dict | None) -> list[tuple[dict,
 
 
 def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict | None, rules: dict,
-            now: datetime, language: str) -> dict:
-    """Synchronous part: Guardian verdicts and dish cards. Safe to run in a thread pool."""
+            now: datetime, language: str, fingerprint: dict | None = None, hour: int | None = None,
+            query: dict | None = None) -> dict:
+    """Synchronous part: Guardian verdicts and dish cards. Safe to run in a thread pool.
+    Cards come from the recommendation ranking (budget, taste fingerprint, time of day), SAFE dishes only."""
     session = None
     if engine_profile is not None and session_src is not None:
         try:
@@ -51,22 +54,29 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
             session["consumed"] = list(session_src.get("consumed", []))
         except IntakeError:
             session = None  # no goal: skip budget ranking, never invent a default
-    safe, hidden_names, hidden_display = [], set(), {}
+    verdicts, hidden_names, hidden_display, dish_names = {}, set(), {}, {}
     for d in dishes:
-        if guardian_result(d, engine_profile, rules, now)["status"] == "SAFE":
-            safe.append(d)
-        else:
+        verdicts[d.get("id")] = guardian_result(d, engine_profile, rules, now)["status"]
+        dish_names[d.get("id")] = {"en": d.get("nameEn") or "", "ur": d.get("nameUr") or ""}
+        if verdicts[d.get("id")] != "SAFE":
             for k in ("nameEn", "nameUr"):
                 if d.get(k):
                     hidden_names.add(str(d[k]).strip().lower())
                     hidden_display[str(d[k]).strip().lower()] = str(d[k]).strip()
-    ranked = rank_safe_dishes(safe, session)[:MAX_CARDS]
-    cards = []
-    for d, fits in ranked:
-        kcal = round(d.get("calories") or 0)
-        cards.append({"dishId": d["id"], "reason": T.REASON[language]["fits" if fits else "ok"].format(kcal=kcal)})
-    names = [d.get("nameEn") or d["id"] for d, _ in ranked]
-    return {"cards": cards, "names": names, "hidden_names": hidden_names, "hidden_display": hidden_display}
+    goal = remaining = None
+    if session is not None:
+        goal = session["dailyGoal"]
+        remaining = goal - sum(e["calories"] for e in session["consumed"])
+    def rank(q):
+        return recommend(dishes, lambda d: verdicts.get(d.get("id"), "UNAVAILABLE"), goal=goal, remaining=remaining,
+                         fingerprint=fingerprint, hour=now.hour if hour is None else hour, query=q, limit=MAX_CARDS)
+    res = rank(query)
+    if res["status"] == "NO_MATCH" and query:
+        res = rank(None)  # the request cannot be matched (for example "spicy" with no spice data): still suggest something
+    cards = [{"dishId": i["dishId"], "reason": reasons_text(i, language)[0]} for i in res["items"]]
+    names = [dish_names[i["dishId"]]["en"] or i["dishId"] for i in res["items"]]
+    return {"cards": cards, "names": names, "hidden_names": hidden_names, "hidden_display": hidden_display,
+            "dish_names": dish_names}
 
 
 def fallback_reply(language: str, cards: list) -> str:
@@ -78,6 +88,17 @@ def _acceptable(text: str, hidden_names: set[str]) -> bool:
     if any(n and n in low for n in hidden_names):
         return False  # names a dish the customer must not be offered
     return not any(c in low for c in T.SAFETY_CLAIMS)
+
+
+def _with_suggestion(reply: str, cards: list, prepared: dict, language: str) -> str:
+    """Adds one closing suggestion from the top-ranked SAFE dish, unless the reply already names it (FR-REC-01)."""
+    if not cards:
+        return reply
+    n = prepared.get("dish_names", {}).get(cards[0]["dishId"], {})
+    name = (n.get("ur") if language == "ur" and n.get("ur") else n.get("en")) or ""
+    if not name or name.lower() in reply.lower():
+        return reply
+    return f"{reply} {T.SUGGEST[language].format(name=name)}"
 
 
 def _asked_about_blocked(message: str, prepared: dict) -> str | None:
@@ -93,7 +114,7 @@ async def answer(message: str, language: str, prepared: dict, provider) -> dict:
     cards = prepared["cards"]
     asked = _asked_about_blocked(message, prepared)
     if asked is not None:  # a fixed answer, no model call: it cannot be talked out of the refusal
-        return {"reply": T.BLOCKED[language].format(name=asked), "dishCards": cards}
+        return {"reply": _with_suggestion(T.BLOCKED[language].format(name=asked), cards, prepared, language), "dishCards": cards}
     tool_ctx = prepared.get("tool_ctx")
     reason = None
     reply = None
@@ -113,6 +134,7 @@ async def answer(message: str, language: str, prepared: dict, provider) -> dict:
         else:
             if _acceptable(reply, prepared["hidden_names"]):
                 cards = dish_cards(tool_ctx) or cards  # cards come from what the agent surfaced, checked again
+                reply = _with_suggestion(reply, cards, prepared, language)
             else:
                 reason, reply = "filtered", None
     else:
@@ -128,7 +150,9 @@ async def answer(message: str, language: str, prepared: dict, provider) -> dict:
         except Exception as e:  # ARIA must never return a server error
             reason = f"error:{type(e).__name__}"
         else:
-            if not _acceptable(reply, prepared["hidden_names"]):
+            if _acceptable(reply, prepared["hidden_names"]):
+                reply = _with_suggestion(reply, cards, prepared, language)
+            else:
                 reason, reply = "filtered", None
     if reply is None:
         log.info("aria fallback reason=%s language=%s", reason, language)  # no message text, no user id
