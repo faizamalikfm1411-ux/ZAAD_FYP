@@ -1,4 +1,7 @@
+import uuid
+from datetime import datetime, timezone
 
+from pymongo.errors import DuplicateKeyError
 from app.db import get_db
 from app.schemas import Dish, Profile, User
 
@@ -12,6 +15,8 @@ def ensure_indexes() -> None:
     db.users.create_index("email", unique=True)
     db.profiles.create_index("user_id", unique=True)
     db.dishes.create_index("id", unique=True)
+    db.events.create_index([("user_id", 1), ("idempotency_key", 1)], unique=True)
+    db.events.create_index([("user_id", 1), ("occurred_at", 1)])
 
 
 # ---- dishes ----
@@ -56,3 +61,33 @@ def create_user(user: User) -> None:
     data = user.model_dump()
     data["email"] = user.email.lower()
     get_db().users.insert_one(data)
+
+# ---- events and fallback logs ----
+
+def add_event(user_id: str, event_type: str, dish_id: str, occurred_at: datetime,
+              idempotency_key: str | None) -> bool:
+    """Store one event. Returns False if the same idempotency key was stored before."""
+    doc = {
+        "user_id": user_id,
+        "type": event_type,
+        "dish_id": dish_id,
+        "occurred_at": occurred_at,
+        "received_at": datetime.now(timezone.utc),
+        # Without a key every event gets its own random one, so it is never a duplicate.
+        "idempotency_key": idempotency_key or f"auto-{uuid.uuid4().hex}",
+    }
+    try:
+        get_db().events.insert_one(doc)
+    except DuplicateKeyError:
+        return False
+    return True
+
+
+def add_fallback_log(user_id: str, reason: str, endpoint: str, occurred_at: datetime) -> None:
+    get_db().fallback_logs.insert_one({
+        "user_id": user_id,
+        "reason": reason,
+        "endpoint": endpoint,
+        "occurred_at": occurred_at,
+        "received_at": datetime.now(timezone.utc),
+    })

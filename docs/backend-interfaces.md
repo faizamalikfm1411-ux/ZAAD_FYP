@@ -40,6 +40,15 @@ def check(body: Body, user_id: str = Depends(get_current_user_id)):
 - Idempotent seed script at `backend/scripts/seed_dishes.py`, with dry-run validation.
 - Three test dishes successfully seeded and verified in the MongoDB Atlas `zaad.dishes` collection.
 - Menu and dish routes, response schemas, and seed script covered by automated tests.
+## Done in S4-FM-22
+- `POST /events` - records an authenticated user's dish event (`viewed`, `selected`, `rejected`, or `consumed`).
+- Optional `Idempotency-Key` header - prevents the same user from storing an event twice with the same key.
+- Duplicate event requests return `202` with `{"stored": false}`; newly stored events return `202` with `{"stored": true}`.
+- Dish IDs are stored as received and are not validated against the menu.
+- `POST /logs/fallback` - records authenticated fallback results with a reason (`timeout`, `error`, or `offline`), endpoint, and occurrence timestamp; returns `204`.
+- Events and fallback logs are stored in the MongoDB `events` and `fallback_logs` collections.
+- Events are not read back by any endpoint yet; future memory functionality will consume them.
+- Automated tests: 71 passed, 1 failed. The remaining failure is `test_same_idempotency_key_is_stored_once`; real MongoDB testing successfully verified duplicate prevention.
 
 ## Not done yet
 - Real, verified restaurant dish data, including accurate bilingual ingredients and allergen/nutrition information.
