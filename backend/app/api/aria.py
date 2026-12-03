@@ -39,9 +39,10 @@ def _prepare(user_id, dishes, profiles, intake, rules, now, language, memory=Non
         except Exception:  # taste memory is optional: never block an answer on it
             fingerprint = None
     hour = now.astimezone(deps.DAY_TZ).hour
-    prepared = service.prepare(all_dishes, engine_profile, session_src, rules, now, language, fingerprint, hour, parse_query(message))
+    query = parse_query(message)
+    prepared = service.prepare(all_dishes, engine_profile, session_src, rules, now, language, fingerprint, hour, query)
     prepared["tool_ctx"] = ToolContext(dishes=all_dishes, engine_profile=engine_profile, session_src=session_src, rules=rules,
-                                       now=now, hour=hour, fingerprint=fingerprint, language=language)
+                                       now=now, hour=hour, fingerprint=fingerprint, language=language, query=query)
     return prepared
 
 

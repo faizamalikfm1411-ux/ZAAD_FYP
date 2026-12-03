@@ -13,13 +13,14 @@ Design rules, in order of importance:
 from __future__ import annotations
 
 import logging
+import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
 from app.api.allergy import guardian_result
 from app.health import IntakeError, evaluate_dish_budget, new_session
-from app.recommend import recommend
+from app.recommend import reasons_text, recommend
 
 from . import templates as T
 
@@ -27,6 +28,7 @@ log = logging.getLogger("zaad.aria.tools")
 
 CATEGORIES = ("Pakistani Food", "Fast Food", "Desserts")
 MAX_CARDS = 3
+_APOSTROPHE_RE = re.compile(r"[\u2018\u2019\u02bc]")
 
 
 @dataclass
@@ -39,7 +41,9 @@ class ToolContext:
     hour: int
     fingerprint: dict | None = None
     language: str = "en"
+    query: dict | None = None
     offered: list[str] = field(default_factory=list)  # SAFE dish ids the agent surfaced, in order
+    card_reasons: dict[str, str] = field(default_factory=dict)  # localized reasons from recommend()
 
 
 # ---- tool declarations (JSON Schema; the provider adapter converts them to its own format) ----
@@ -54,7 +58,7 @@ TOOLS: list[dict[str, Any]] = [
     {"name": "check_allergy",
      "description": "Get the allergy verdict for one dish for this customer: SAFE, CAUTION, DANGER or UNAVAILABLE.",
      "parameters": {"type": "object", "additionalProperties": False, "required": ["dish_id"],
-                    "properties": {"dish_id": {"type": "string", "maxLength": 64}}}},
+                    "properties": {"dish_id": {"type": "string", "maxLength": 64, "description": "dish id or exact dish name"}}}},
     {"name": "get_budget",
      "description": "How many calories the customer has left today.",
      "parameters": {"type": "object", "additionalProperties": False, "properties": {}}},
@@ -101,12 +105,35 @@ def _check_args(args: Any, schema: dict) -> dict:
     return clean
 
 
+def _norm_text(text: str) -> str:
+    cleaned = _APOSTROPHE_RE.sub("'", text).replace("\u200c", " ")
+    return re.sub(r"\s+", " ", cleaned.strip().lower())
+
+
 def _verdict(ctx: ToolContext, dish: dict) -> str:
     return guardian_result(dish, ctx.engine_profile, ctx.rules, ctx.now)["status"]
 
 
 def _find(ctx: ToolContext, dish_id: str) -> dict | None:
     return next((d for d in ctx.dishes if d.get("id") == dish_id), None)
+
+
+def _resolve_dish(ctx: ToolContext, ref: str) -> dict | None:
+    """Resolve a dish by exact id first, then by unambiguous normalized English or Urdu dish name.
+    Unknown or ambiguous names return None so check_allergy fails closed to UNAVAILABLE."""
+    by_id = [d for d in ctx.dishes if d.get("id") == ref]
+    if len(by_id) == 1:
+        return by_id[0]
+    if len(by_id) > 1:
+        return None
+    norm_ref = _norm_text(ref)
+    if not norm_ref:
+        return None
+    matches = [
+        d for d in ctx.dishes
+        if _norm_text(str(d.get("nameEn") or "")) == norm_ref or _norm_text(str(d.get("nameUr") or "")) == norm_ref
+    ]
+    return matches[0] if len(matches) == 1 else None
 
 
 def _session(ctx: ToolContext):
@@ -127,41 +154,54 @@ def _remaining(ctx: ToolContext) -> float | None:
 
 
 def _offer(ctx: ToolContext, dish_id: str) -> None:
-    if dish_id not in ctx.offered:
+    rejected = set((ctx.fingerprint or {}).get("rejectedDishIds", []))
+    if dish_id not in rejected and dish_id not in ctx.offered:
         ctx.offered.append(dish_id)
 
 
-def _brief(d: dict) -> dict:
-    return {"dishId": d["id"], "name": d.get("nameEn") or d["id"], "category": d.get("category"), "kcal": round(d.get("calories") or 0)}
+def _brief(d: dict, language: str = "en") -> dict:
+    ur = str(d.get("nameUr") or "").strip()
+    en = str(d.get("nameEn") or "").strip()
+    name = (ur if language == "ur" and ur else en) or ur or d["id"]
+    return {"dishId": d["id"], "name": name, "category": d.get("category"), "kcal": round(d.get("calories") or 0)}
 
 
 def _search_dishes(ctx, a):
-    q = a.get("query", "").lower()
+    q_tokens = _norm_text(a.get("query", "")).split()
+    rejected = set((ctx.fingerprint or {}).get("rejectedDishIds", []))
     out = []
     for d in ctx.dishes:
-        if _verdict(ctx, d) != "SAFE":
+        if d.get("id") in rejected or _verdict(ctx, d) != "SAFE":
             continue
         if a.get("category") and d.get("category") != a["category"]:
             continue
-        if "max_kcal" in a and not (isinstance(d.get("calories"), (int, float)) and d["calories"] <= a["max_kcal"]):
+        cal = d.get("calories")
+        if "max_kcal" in a and not (isinstance(cal, (int, float)) and not isinstance(cal, bool) and cal <= a["max_kcal"]):
             continue
-        hay = " ".join([str(d.get("nameEn", "")), str(d.get("nameUr", "")), str(d.get("category", "")), *map(str, d.get("ingredients") or [])]).lower()
-        if q and q not in hay:
+        hay = _norm_text(" ".join([
+            str(d.get("nameEn") or ""), str(d.get("nameUr") or ""),
+            str(d.get("category") or ""), *map(str, d.get("ingredients") or []),
+        ]))
+        if q_tokens and not all(tok in hay for tok in q_tokens):
             continue
         out.append(d)
     out.sort(key=lambda d: d["id"])
     out = out[: a.get("limit", 3)]
     for d in out:
         _offer(ctx, d["id"])
-    return {"dishes": [_brief(d) for d in out]}
+    return {"dishes": [_brief(d, ctx.language) for d in out]}
 
 
 def _check_allergy(ctx, a):
-    d = _find(ctx, a["dish_id"])
-    status = "UNAVAILABLE" if d is None else _verdict(ctx, d)  # unknown dish is never SAFE
+    d = _resolve_dish(ctx, a["dish_id"])
+    dish_id = a["dish_id"] if d is None else d["id"]
+    status = "UNAVAILABLE" if d is None else _verdict(ctx, d)  # unknown or ambiguous dish is never SAFE
     if status == "SAFE":
-        _offer(ctx, a["dish_id"])
-    return {"dishId": a["dish_id"], "status": status}
+        _offer(ctx, dish_id)  # _offer itself skips rejected dishes
+    out = {"dishId": dish_id, "status": status}
+    if d is not None and dish_id in set((ctx.fingerprint or {}).get("rejectedDishIds", [])):
+        out["previouslyRejected"] = True  # the customer's own preference, so the model does not re-suggest it
+    return out
 
 
 def _get_budget(ctx, a):
@@ -172,14 +212,38 @@ def _get_budget(ctx, a):
 def _recommend(ctx, a):
     s = _session(ctx)
     r = _remaining(ctx)
-    res = recommend(ctx.dishes, lambda d: _verdict(ctx, d), goal=None if s is None else s["dailyGoal"], remaining=r,
-                    fingerprint=ctx.fingerprint, hour=ctx.hour, hunger=a.get("hunger"), limit=a.get("limit", 3))
+    goal = None if s is None else s["dailyGoal"]
+    limit = a.get("limit", 3)
+
+    def rank(q):
+        return recommend(ctx.dishes, lambda d: _verdict(ctx, d), goal=goal, remaining=r,
+                         fingerprint=ctx.fingerprint, hour=ctx.hour, hunger=a.get("hunger"), query=q, limit=limit)
+
     by_id = {d["id"]: d for d in ctx.dishes}
-    items = []
-    for i in res["items"]:
-        _offer(ctx, i["dishId"])
-        items.append({**_brief(by_id[i["dishId"]]), "reasonCodes": i["reasonCodes"]})
-    return {"status": res["status"], "dishes": items}
+
+    def pack(raw_items):
+        packed = []
+        for i in raw_items:
+            _offer(ctx, i["dishId"])
+            ctx.card_reasons[i["dishId"]] = reasons_text(i, ctx.language)[0]
+            packed.append({**_brief(by_id[i["dishId"]], ctx.language), "reasonCodes": i["reasonCodes"]})
+        return packed
+
+    active_query = dict(ctx.query) if ctx.query else None
+    res = rank(active_query)
+    if not active_query:
+        return {"status": res["status"], "dishes": pack(res["items"])}  # no filters requested: nothing to verify
+    if res["status"] == "OK":
+        return {"status": "OK", "queryMatched": True, "appliedFilters": sorted(active_query), "dishes": pack(res["items"])}
+    # The requested filters cannot be satisfied (e.g. "spicy" when the menu has no spice data). Never present other
+    # dishes as matching: report which filters failed, and offer SAFE dishes separately, labelled as alternatives.
+    unmatched = sorted(k for k in active_query if rank({k: active_query[k]})["status"] == "NO_MATCH") or sorted(active_query)
+    kept = {k: v for k, v in active_query.items() if k not in unmatched}
+    alt = rank(kept) if kept else {"status": "NO_MATCH", "items": []}
+    if alt["status"] == "NO_MATCH":
+        kept, alt = {}, rank(None)
+    return {"status": "NO_MATCH", "queryMatched": False, "unmatchedFilters": unmatched,
+            "alternativesMatch": sorted(kept), "dishes": [], "alternatives": pack(alt["items"])}
 
 
 _HANDLERS = {"search_dishes": _search_dishes, "check_allergy": _check_allergy, "get_budget": _get_budget, "recommend": _recommend}
@@ -202,15 +266,21 @@ def run_tool(name: Any, args: Any, ctx: ToolContext) -> dict:
 
 
 def dish_cards(ctx: ToolContext) -> list[dict]:
-    """Cards for the dishes the agent surfaced. Second gate: each dish is checked again, so only SAFE dishes can appear."""
+    """Cards for the dishes the agent surfaced. Second gate: each dish is checked again, so only SAFE and
+    non-rejected dishes can appear."""
     s = _session(ctx)
+    rejected = set((ctx.fingerprint or {}).get("rejectedDishIds", []))
     cards = []
     for dish_id in ctx.offered:
+        if dish_id in rejected:
+            continue
         d = _find(ctx, dish_id)
         if d is None or _verdict(ctx, d) != "SAFE":
             continue
-        fits = s is not None and evaluate_dish_budget(s, d)["status"] == "FITS"
-        reason = T.REASON[ctx.language]["fits" if fits else "ok"].format(kcal=round(d.get("calories") or 0))
+        reason = ctx.card_reasons.get(dish_id)
+        if not reason:
+            fits = s is not None and evaluate_dish_budget(s, d)["status"] == "FITS"
+            reason = T.REASON[ctx.language]["fits" if fits else "ok"].format(kcal=round(d.get("calories") or 0))
         cards.append({"dishId": dish_id, "reason": reason})
         if len(cards) == MAX_CARDS:
             break

@@ -128,8 +128,18 @@ def test_spicy_request_never_guesses_unknown_spice():
     assert recommend(no_spice, ALL_SAFE, **KW, query={"spicy": True})["status"] == "NO_MATCH"
 
 
-@pytest.mark.parametrize("text,expected", [("show me something spicy", {"spicy": True}), ("a light dessert", {"light": True, "category": "Desserts"}),
-                                           ("low calorie please", {"light": True}), ("what should I eat", {})])
+@pytest.mark.parametrize("text,expected", [
+    ("show me something spicy", {"spicy": True}),
+    ("a light dessert", {"light": True, "category": "Desserts"}),
+    ("low calorie please", {"light": True}),
+    ("what should I eat", {}),
+    ("کوئی ہلکی چیز بتائیں", {"light": True}),
+    ("کچھ میٹھا اور ہلکا دکھائیں", {"light": True, "category": "Desserts"}),
+    ("مصالحے دار پاکستانی کھانا", {"spicy": True, "category": "Pakistani Food"}),
+    ("فاسٹ\u200cفوڈ یا برگر", {"category": "Fast Food"}),
+    ("kuch halka aur meetha dikhao", {"light": True, "category": "Desserts"}),
+    ("teekha desi food", {"spicy": True, "category": "Pakistani Food"}),
+])
 def test_parse_query(text, expected):
     assert parse_query(text) == expected
 

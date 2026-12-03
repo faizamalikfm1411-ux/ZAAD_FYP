@@ -42,20 +42,27 @@ def daypart(hour: int) -> str:
     return "snack"
 
 
+_UR_SPICY_RE = re.compile(r"(?<![\u0600-\u06FF])(?:مصالحے\s*دار|مرچ\s*دار|تیکھا|تیکھی|چٹپٹا|چٹپٹی)(?![\u0600-\u06FF])")
+_UR_LIGHT_RE = re.compile(r"(?<![\u0600-\u06FF])(?:ہلکا|ہلکی|کم\s*کیلوری(?:ز)?|صحت\s*بخش)(?![\u0600-\u06FF])")
+_UR_DESSERT_RE = re.compile(r"(?<![\u0600-\u06FF])(?:میٹھا|میٹھی|ڈیزرٹ)(?![\u0600-\u06FF])")
+_UR_FAST_FOOD_RE = re.compile(r"(?<![\u0600-\u06FF])(?:فاسٹ\s*فوڈ|برگر)(?![\u0600-\u06FF])")
+_UR_PAKISTANI_RE = re.compile(r"(?<![\u0600-\u06FF])(?:پاکستانی|دیسی)(?![\u0600-\u06FF])")
+
+
 def parse_query(text: str) -> dict[str, Any]:
-    """Structured filters from an English request such as "show me something spicy". Urdu voice commands map to the
-    same structure in the frontend parser."""
-    t = text.lower()
+    """Structured filters from an English, Urdu, or mixed-language request (for example 'show me something spicy' or
+    'کوئی ہلکی چیز بتائیں')."""
+    t = text.replace("\u200c", " ").lower()
     q: dict[str, Any] = {}
-    if re.search(r"\bspic(y|ier)\b|\bhot\b", t):
+    if re.search(r"\bspic(y|ier)\b|\bhot\b|\bteekh[ai]\b|\bchatpat[ai]\b|\bmasaledar\b", t) or _UR_SPICY_RE.search(t):
         q["spicy"] = True
-    if re.search(r"\blight\b|low[- ]?cal|\blow calorie\b|\bhealthy\b", t):
+    if re.search(r"\blight\b|low[- ]?cal|\blow calorie\b|\bhealthy\b|\bhalk[ai]\b|\bkam\s+calor(?:ie|ies)\b", t) or _UR_LIGHT_RE.search(t):
         q["light"] = True
-    if re.search(r"\bdessert|\bsweet\b", t):
+    if re.search(r"\bdessert|\bsweet\b|\bmeeth[ai]\b", t) or _UR_DESSERT_RE.search(t):
         q["category"] = "Desserts"
-    elif re.search(r"\bfast food\b|\bburger\b", t):
+    elif re.search(r"\bfast\s*food\b|\bburgers?\b", t) or _UR_FAST_FOOD_RE.search(t):
         q["category"] = "Fast Food"
-    elif re.search(r"\bpakistani\b|\bdesi\b", t):
+    elif re.search(r"\bpakistani\b|\bdesi\b", t) or _UR_PAKISTANI_RE.search(t):
         q["category"] = "Pakistani Food"
     return q
 

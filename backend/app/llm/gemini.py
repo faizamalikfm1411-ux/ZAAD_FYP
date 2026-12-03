@@ -5,37 +5,79 @@ from .base import LLMError, LLMUnavailable, ModelTurn, ToolCall
 
 _URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 
+# HTTP statuses with their own category. Any other 4xx/5xx falls into http_4xx / http_5xx.
+_KNOWN_STATUS = frozenset({400, 401, 403, 404, 429, 500, 503})
+
+
+def classify_http_failure(exc: Exception) -> str:
+    """A short sanitized category for a failed request. Reads only the exception type and the status code:
+    never the response body, the headers or the request, so nothing about the prompt or the key can leak."""
+    if isinstance(exc, httpx.HTTPStatusError):
+        status = exc.response.status_code
+        if status in _KNOWN_STATUS:
+            return f"http_{status}"
+        if 400 <= status < 500:
+            return "http_4xx"
+        return "http_5xx" if status >= 500 else "http_error"
+    if isinstance(exc, httpx.ConnectTimeout):  # before TimeoutException: it is a subclass
+        return "connect_timeout"
+    if isinstance(exc, httpx.ReadTimeout):
+        return "read_timeout"
+    if isinstance(exc, httpx.TimeoutException):
+        return "timeout"
+    if isinstance(exc, httpx.ConnectError):
+        return "connect_error"
+    if isinstance(exc, httpx.TransportError):
+        return "network_error"
+    if isinstance(exc, ValueError):  # the body was not JSON
+        return "invalid_response"
+    return "http_error"
+
+
+def normalize_model_id(model: str) -> str:
+    """Accepts the id as the models list prints it ("models/<id>") as well as the bare id, and ignores stray
+    whitespace. Anything else is left alone: ZAAD does not guess model names."""
+    m = model.strip()
+    return m[len("models/"):].strip() if m.startswith("models/") else m
+
 
 class GeminiProvider:
     name = "gemini"
 
     def __init__(self, api_key: str, model: str, client: httpx.AsyncClient | None = None):
-        if not api_key or not model:
+        key, model_id = (api_key or "").strip(), normalize_model_id(model or "")  # a pasted newline would break the header
+        if not key or not model_id:
             raise LLMUnavailable("GEMINI_API_KEY and LLM_MODEL must both be set")
-        self._key, self._model, self._client = api_key, model, client
+        self._key, self._model, self._client = key, model_id, client
+
+    async def _post(self, body: dict) -> dict:
+        """One generateContent request. Failures become LLMError with a sanitized category in `.code`."""
+        headers = {"x-goog-api-key": self._key}  # header, not the URL, so the key never lands in logs
+        url = _URL.format(model=self._model)
+        try:
+            if self._client is not None:
+                r = await self._client.post(url, json=body, headers=headers)
+            else:
+                async with httpx.AsyncClient() as c:
+                    r = await c.post(url, json=body, headers=headers)
+            r.raise_for_status()
+            return r.json()
+        except (httpx.HTTPError, ValueError) as e:
+            code = classify_http_failure(e)
+            raise LLMError(f"gemini request failed: {code}", code=code) from e  # no response body, may echo the prompt
 
     async def generate(self, system: str, user: str) -> str:
         body = {
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
         }
-        headers = {"x-goog-api-key": self._key}  # header, not the URL, so the key never lands in logs
-        try:
-            if self._client is not None:
-                r = await self._client.post(_URL.format(model=self._model), json=body, headers=headers)
-            else:
-                async with httpx.AsyncClient() as c:
-                    r = await c.post(_URL.format(model=self._model), json=body, headers=headers)
-            r.raise_for_status()
-            data = r.json()
-        except (httpx.HTTPError, ValueError) as e:
-            raise LLMError(f"gemini request failed: {type(e).__name__}") from e  # no response body, may echo the prompt
+        data = await self._post(body)
         try:
             text = data["candidates"][0]["content"]["parts"][0]["text"]
         except (KeyError, IndexError, TypeError) as e:
-            raise LLMError("gemini reply had no text") from e
+            raise LLMError("gemini reply had no text", code="invalid_response") from e
         if not isinstance(text, str) or not text.strip():
-            raise LLMError("gemini reply was empty")
+            raise LLMError("gemini reply was empty", code="empty_reply")
         return text.strip()
 
 
@@ -89,21 +131,11 @@ def to_gemini_contents(messages: list[dict]) -> list[dict]:
 async def _chat(self, system: str, messages: list[dict], tools: list[dict]) -> ModelTurn:
     body = {"systemInstruction": {"parts": [{"text": system}]}, "contents": to_gemini_contents(messages),
             "tools": to_gemini_tools(tools)}
-    headers = {"x-goog-api-key": self._key}
-    try:
-        if self._client is not None:
-            r = await self._client.post(_URL.format(model=self._model), json=body, headers=headers)
-        else:
-            async with httpx.AsyncClient() as c:
-                r = await c.post(_URL.format(model=self._model), json=body, headers=headers)
-        r.raise_for_status()
-        data = r.json()
-    except (httpx.HTTPError, ValueError) as e:
-        raise LLMError(f"gemini request failed: {type(e).__name__}") from e
+    data = await self._post(body)
     try:
         parts = data["candidates"][0]["content"]["parts"]
     except (KeyError, IndexError, TypeError) as e:
-        raise LLMError("gemini reply had no content") from e
+        raise LLMError("gemini reply had no content", code="invalid_response") from e
     text = "".join(p["text"] for p in parts if isinstance(p, dict) and isinstance(p.get("text"), str) and not p.get("thought")).strip()
     calls = []
     for p in parts:
@@ -112,7 +144,7 @@ async def _chat(self, system: str, messages: list[dict], tools: list[dict]) -> M
             args = fc.get("args")
             calls.append(ToolCall(fc["name"], args if isinstance(args, dict) else {}))
     if not text and not calls:
-        raise LLMError("gemini reply was empty")
+        raise LLMError("gemini reply was empty", code="empty_reply")
     return ModelTurn(text=text or None, tool_calls=calls, raw=parts)
 
 

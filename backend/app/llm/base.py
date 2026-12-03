@@ -7,15 +7,27 @@ from typing import Any, Protocol
 
 
 class LLMError(Exception):
-    """Any failure to get a reply. Callers show the rule-based fallback."""
+    """Any failure to get a reply. Callers show the rule-based fallback.
+
+    `code` is a short sanitized category for the silent fallback log (http_401, http_429, http_503, connect_timeout,
+    read_timeout, connect_error, network_error, invalid_response, empty_reply, ...). It never carries a response body,
+    a header, a prompt or a key. Plain LLMError("...") keeps working and has code "error"."""
+    code = "error"
+
+    def __init__(self, message: str = "", code: str | None = None):
+        super().__init__(message)
+        if code:
+            self.code = code
 
 
 class LLMUnavailable(LLMError):
     """No provider is configured, or its key or model name is missing."""
+    code = "unavailable"
 
 
 class LLMTimeout(LLMError):
     """The reply did not arrive inside the time limit (3 seconds for ARIA, FR-FBK)."""
+    code = "timeout"
 
 
 class LLMProvider(Protocol):
