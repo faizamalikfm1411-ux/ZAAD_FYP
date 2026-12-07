@@ -117,3 +117,111 @@ def test_intake_needs_a_complete_profile_never_a_default_goal(client):
         client.as_user(uid)
         r = client.get("/intake/today")
         assert r.status_code == 409 and r.json()["detail"] == "profile_incomplete"
+
+
+# ---- T2: dish_to_engine preserves category for search_dishes, recommend, and taste fingerprint ----
+def test_dish_to_engine_preserves_category_and_existing_fields():
+    from app.api.deps import dish_to_engine
+    d = Dish(
+        id="kheer",
+        name=LocalizedText(en="Rice Kheer", ur="چاول کی کھیر"),
+        description=LocalizedText(en="Sweet pudding", ur="میٹھی کھیر"),
+        ingredients=["rice", "sugar"],
+        allergen_ids=[],
+        trace_flags=["shared_kitchen"],
+        nutrition=Nutrition(calories_kcal=300, protein_g=6, carbs_g=55, fat_g=4, sugar_g=22),
+        category="Desserts",
+        thumbnail_url="",
+        poster_url="",
+        glb_url="",
+        updated_at=FRESH,
+    )
+    mapped = dish_to_engine(d)
+    assert mapped == {
+        "id": "kheer",
+        "nameEn": "Rice Kheer",
+        "nameUr": "چاول کی کھیر",
+        "category": "Desserts",
+        "ingredients": ["rice", "sugar"],
+        "allergens": [],
+        "traceFlags": ["shared_kitchen"],
+        "calories": 300.0,
+        "protein": 6.0,
+        "carbs": 55.0,
+        "fat": 4.0,
+        "sugar": 22.0,
+        "updatedAt": FRESH.isoformat(),
+    }
+
+
+def test_dish_to_engine_handles_missing_or_none_category_safely():
+    from types import SimpleNamespace
+    from app.api.deps import dish_to_engine
+    base = dict(
+        id="plain",
+        name=LocalizedText(en="Plain Dish", ur=""),
+        ingredients=["rice"],
+        allergen_ids=[],
+        trace_flags=[],
+        nutrition=Nutrition(calories_kcal=200, protein_g=5, carbs_g=40, fat_g=2, sugar_g=1),
+        updated_at=FRESH,
+    )
+    assert dish_to_engine(SimpleNamespace(**base))["category"] is None
+    assert dish_to_engine(SimpleNamespace(**base, category=None))["category"] is None
+
+
+def test_mapped_mongo_dishes_work_with_search_recommend_and_fingerprint(monkeypatch):
+    from app.api import deps
+    from app.api.allergy import guardian_result
+    from app.aria.tools import ToolContext, run_tool
+    from app.memory.fingerprint import derive_fingerprint
+    from app.recommend import recommend
+
+    db = mongomock.MongoClient().zaad
+    monkeypatch.setattr(stores, "get_db", lambda: db)
+    for d in [
+        Dish(id="kebab", name=LocalizedText(en="Seekh Kebab", ur="سیخ کباب"), description=LocalizedText(en="", ur=""),
+             ingredients=["beef", "spices"], allergen_ids=[], trace_flags=[],
+             nutrition=Nutrition(calories_kcal=320, protein_g=28, carbs_g=5, fat_g=14, sugar_g=1),
+             category="Pakistani Food", thumbnail_url="", poster_url="", glb_url="", updated_at=FRESH),
+        Dish(id="fries", name=LocalizedText(en="French Fries", ur="فرینچ فرائز"), description=LocalizedText(en="", ur=""),
+             ingredients=["potato", "oil"], allergen_ids=[], trace_flags=[],
+             nutrition=Nutrition(calories_kcal=400, protein_g=5, carbs_g=50, fat_g=18, sugar_g=1),
+             category="Fast Food", thumbnail_url="", poster_url="", glb_url="", updated_at=FRESH),
+        Dish(id="chaat", name=LocalizedText(en="Fruit Chaat", ur="فروٹ چاٹ"), description=LocalizedText(en="", ur=""),
+             ingredients=["apple", "banana"], allergen_ids=[], trace_flags=[],
+             nutrition=Nutrition(calories_kcal=150, protein_g=2, carbs_g=35, fat_g=1, sugar_g=20),
+             category="Desserts", thumbnail_url="", poster_url="", glb_url="", updated_at=FRESH),
+    ]:
+        stores.upsert_dish(d)
+
+    dish_store = deps.StoreDishes()
+    mapped_dishes = dish_store.all()
+    rules = deps.get_rules()
+    profile_eng = {"allergens": []}
+
+    # 1. ARIA search_dishes category filter works on mapped MongoDB Dish objects
+    ctx = ToolContext(dishes=mapped_dishes, engine_profile=profile_eng, session_src=None, rules=rules, now=FRESH, hour=13)
+    res_search = run_tool("search_dishes", {"category": "Desserts"}, ctx)
+    assert [x["dishId"] for x in res_search["dishes"]] == ["chaat"]
+    assert res_search["dishes"][0]["category"] == "Desserts"
+
+    # 2. Recommendation category filter works on mapped MongoDB Dish objects
+    res_rec = recommend(
+        mapped_dishes,
+        lambda item: guardian_result(item, profile_eng, rules, FRESH)["status"],
+        goal=2000,
+        remaining=2000,
+        fingerprint=None,
+        hour=13,
+        query={"category": "Fast Food"},
+    )
+    assert [x["dishId"] for x in res_rec["items"]] == ["fries"]
+
+    # 3. Taste fingerprint derives topCuisine and cuisine shares from mapped MongoDB Dish objects
+    fp = derive_fingerprint(
+        [{"type": "consumed", "dishId": "kebab", "occurredAt": FRESH.isoformat()}],
+        dish_store.get,
+    )
+    assert fp["topCuisine"] == "Pakistani Food"
+    assert fp["cuisine"]["Pakistani Food"] == 1.0

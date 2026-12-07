@@ -61,3 +61,22 @@ def test_deterministic():
     d = {"ingredients": ["flour", "milk", "egg"], "dataStatus": "verified"}
     p = {"allergens": ["eggs", "dairy", "gluten"]}
     assert evaluate_dish(d, p, RULES) == evaluate_dish(d, p, RULES)
+
+
+def test_missing_datastatus_key_is_never_safe_even_with_empty_profile():
+    r = evaluate_dish({"ingredients": ["rice"]}, {"allergens": []}, RULES)
+    assert r["status"] == "UNAVAILABLE" and r["reasons"] == ["unverified_data"]
+    assert r["requiresStaffConfirmation"] is True
+
+
+@pytest.mark.parametrize("ings,allergen,expected_term", [
+    (["آٹا، مکھن"], "gluten", "آٹا"),
+    (["دودھ۔"], "dairy", "دودھ"),
+    (["مونگ\u200cپھلی کا تیل"], "nuts", "مونگ پھلی کا تیل"),
+    (["prawns", "garlic"], "shellfish", "prawn"),
+    (["soybean oil"], "soy", "soybean"),
+])
+def test_s3_kf_14_urdu_punctuation_zwnj_and_new_direct_names(ings, allergen, expected_term):
+    r = evaluate_dish({"ingredients": ings, "dataStatus": "verified"}, {"allergens": [allergen]}, RULES)
+    assert r["status"] == "DANGER" and r["blocked"] is True
+    assert any(m["allergenId"] == allergen and m["term"] == expected_term for m in r["matches"])

@@ -52,10 +52,11 @@ class InMemoryIntakeStore:
 
 
 def dish_to_engine(d) -> dict:
-    """Faiza's Dish model (app.schemas) -> the dict shape the Guardian and calorie code use."""
+    """Faiza's Dish model (app.schemas) -> the dict shape the Guardian, calorie, recommend and ARIA code use."""
     n = d.nutrition
-    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "ingredients": list(d.ingredients),
-            "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
+    category = getattr(d, "category", None)
+    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "category": category,
+            "ingredients": list(d.ingredients), "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
             "calories": n.calories_kcal, "protein": n.protein_g, "carbs": n.carbs_g, "fat": n.fat_g,
             "sugar": n.sugar_g, "updatedAt": d.updated_at.isoformat()}
 

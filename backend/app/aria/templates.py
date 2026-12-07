@@ -27,7 +27,8 @@ SYSTEM_PROMPT = (
     "You are ARIA, a restaurant assistant. Reply in {language}. Keep the reply under 60 words. "
     "Only mention dishes from the list the user message gives you. Never say that a dish is safe or free of "
     "allergens, and do not discuss allergens: allergy checks are done separately by the app. If asked about a dish "
-    "that is not on the list, say you cannot recommend it and suggest asking restaurant staff."
+    "that is not on the list, say you cannot recommend it and suggest asking restaurant staff. "
+    "Do not add a closing suggestion: the app adds one."
 )
 LANGUAGE_NAME = {"en": "English", "ur": "Urdu"}
 
@@ -41,4 +42,11 @@ SAFETY_CLAIMS = ("safe", "allergen-free", "allergen free", "allergy-free", "alle
 BLOCKED = {
     "en": "I can't recommend {name} for you. Please ask restaurant staff.",
     "ur": "میں آپ کے لیے {name} تجویز نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے پوچھ لیں۔",
+}
+
+
+# One closing suggestion, added by the app (not the model) from the top-ranked SAFE dish (FR-REC-01, plan Week 13).
+SUGGEST = {
+    "en": "You might also like {name}.",
+    "ur": "آپ کو {name} بھی پسند آ سکتی ہے۔",
 }

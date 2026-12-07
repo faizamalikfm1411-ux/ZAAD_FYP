@@ -10,7 +10,8 @@ from .conftest import DISHES, NOW, PROFILES
 
 def ctx(user="p1", language="en", **kw) -> ToolContext:
     p = PROFILES[user]
-    return ToolContext(dishes=list(DISHES.values()), engine_profile={"allergens": p["allergens"]},
+    dishes = kw.pop("dishes", list(DISHES.values()))
+    return ToolContext(dishes=dishes, engine_profile={"allergens": p["allergens"]},
                        session_src={"dailyCalorieGoal": p.get("dailyCalorieGoal"), "dietType": p["dietType"], "consumed": []},
                        rules=deps.get_rules(), now=NOW, hour=13, language=language, **kw)
 
@@ -149,3 +150,68 @@ def test_every_declared_tool_has_a_handler_and_a_strict_schema():
         result = run_tool(t["name"], {"dish_id": "d2"} if t["name"] == "check_allergy" else {}, ctx())
         assert "error" not in result
     assert set(names) == set(tools._HANDLERS)
+
+
+# ---- T5: dish-name resolution, bilingual names, rejections, multi-token search & card reasons ----
+def test_check_allergy_resolves_english_and_urdu_dish_names_to_canonical_ids():
+    menu = [{**d} for d in DISHES.values()]
+    for d in menu:
+        if d["id"] == "d1":
+            d["nameUr"] = "چکن بریانی"
+        elif d["id"] == "d2":
+            d["nameUr"] = "سیخ کباب"
+        elif d["id"] == "d3":
+            d["nameUr"] = "گلاب جامن"
+    c1 = ctx("p1", dishes=menu)
+    assert run_tool("check_allergy", {"dish_id": "Chicken Biryani"}, c1) == {"dishId": "d1", "status": "DANGER"}
+    assert c1.offered == []
+    assert run_tool("check_allergy", {"dish_id": "  seekh   kebab "}, c1) == {"dishId": "d2", "status": "SAFE"}
+    assert c1.offered == ["d2"] and [x["dishId"] for x in dish_cards(c1)] == ["d2"]
+
+    c_ur = ctx("p1", language="ur", dishes=menu)
+    assert run_tool("check_allergy", {"dish_id": "سیخ کباب"}, c_ur) == {"dishId": "d2", "status": "SAFE"}
+    assert run_tool("check_allergy", {"dish_id": "گلاب\u200cجامن"}, c_ur) == {"dishId": "d3", "status": "DANGER"}
+    assert c_ur.offered == ["d2"]
+
+
+def test_check_allergy_ambiguous_dish_name_fails_closed_to_unavailable():
+    dup_menu = [
+        {**DISHES["d2"], "id": "k1", "nameEn": "House Special"},
+        {**DISHES["d1"], "id": "k2", "nameEn": "House Special"},
+    ]
+    c = ctx("p1", dishes=dup_menu)
+    assert run_tool("check_allergy", {"dish_id": "House Special"}, c) == {"dishId": "House Special", "status": "UNAVAILABLE"}
+    assert c.offered == []
+
+
+def test_search_dishes_multi_token_urdu_zwnj_localized_names_and_rejected_exclusion():
+    menu = [{**d} for d in DISHES.values()]
+    for d in menu:
+        if d["id"] == "d1":
+            d["nameUr"] = "چکن بریانی"
+        elif d["id"] == "d2":
+            d["nameUr"] = "سیخ کباب"
+        elif d["id"] == "d3":
+            d["nameUr"] = "گلاب جامن"
+    assert ids(run_tool("search_dishes", {"query": "beef kebab"}, ctx("p1", dishes=menu))) == ["d2"]
+    ur_res = run_tool("search_dishes", {"query": "گلاب\u200cجامن"}, ctx("p2", language="ur", dishes=menu))
+    assert ur_res["dishes"] == [{"dishId": "d3", "name": "گلاب جامن", "category": None, "kcal": 400}]
+
+    fp = {"eventCount": 2, "rejectedDishIds": ["d1"]}
+    assert ids(run_tool("search_dishes", {"limit": 5}, ctx("p2", dishes=menu, fingerprint=fp))) == ["d3"]
+
+
+def test_recommend_preserves_personalized_localized_reasons_in_dish_cards():
+    menu = [{**d, "category": "Desserts" if d["id"] == "d3" else "Pakistani Food"} for d in DISHES.values()]
+    fp = {"eventCount": 3, "cuisine": {"Desserts": 1.0}, "topCuisine": "Desserts", "spice": {}, "portion": None, "rejectedDishIds": []}
+    c_en = ctx("p2", dishes=menu, fingerprint=fp)
+    c_en.session_src = None  # no calorie goal: taste_cuisine becomes the top reason
+    run_tool("recommend", {"limit": 3}, c_en)
+    cards_en = {x["dishId"]: x["reason"] for x in dish_cards(c_en)}
+    assert cards_en["d3"] == "You often choose Desserts."
+
+    c_ur = ctx("p2", language="ur", dishes=menu, fingerprint=fp)
+    c_ur.session_src = None
+    run_tool("recommend", {"limit": 3}, c_ur)
+    cards_ur = {x["dishId"]: x["reason"] for x in dish_cards(c_ur)}
+    assert cards_ur["d3"] == "آپ اکثر میٹھا پسند کرتے ہیں۔"

@@ -54,3 +54,31 @@ def test_dish_without_updated_at_is_unverified(make_client, monkeypatch):
 
 def test_bad_body_422(make_client):
     assert make_client().post("/allergy/check", json={}).status_code == 422
+
+
+@pytest.mark.parametrize("allergen_ing,safe_ing", [
+    ("مونگ\u200cپھلی", "چاول"),
+    ("مونگ پھلی", "چاول"),
+    ("peanut", "rice"),
+])
+def test_urdu_zwnj_spaced_and_english_ingredient_risk_consistency(make_client, monkeypatch, allergen_ing, safe_ing):
+    from tests import conftest
+    dish = {
+        "id": "d-zwnj-test",
+        "nameEn": "Peanut Rice",
+        "ingredients": [allergen_ing, safe_ing],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": conftest.FRESH,
+    }
+    monkeypatch.setitem(conftest.DISHES, "d-zwnj-test", dish)
+    r = make_client().post("/allergy/check", json={"dishId": "d-zwnj-test"}, headers={"x-test-user": "p2"})
+    assert r.status_code == 200
+    j = r.json()
+    assert j["status"] == "DANGER" and j["blocked"] is True
+    assert any(m["allergenId"] == "nuts" for m in j["matches"])
+    risks = {i["ingredient"]: i for i in j["ingredients"]}
+    assert risks[allergen_ing]["risk"] == "DANGER"
+    assert risks[allergen_ing]["allergenIds"] == ["nuts"]
+    assert risks[safe_ing]["risk"] == "SAFE"
+    assert risks[safe_ing]["allergenIds"] == []

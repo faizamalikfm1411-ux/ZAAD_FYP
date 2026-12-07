@@ -1,0 +1,215 @@
+[
+  {
+    "id": "k4-prawn-masala",
+    "name": {
+      "en": "Prawn Masala",
+      "ur": "جھینگا مصالحہ"
+    },
+    "description": {
+      "en": "Spiced Pakistani coastal shrimp curry simmered with tomatoes, onions, ginger, and garlic.",
+      "ur": "ٹماٹر، پیاز، ادرک اور لہسن کے مصالحے میں پکا ہوا لذیذ جھینگا سالن۔"
+    },
+    "ingredients": [
+      "shrimp",
+      "tomato",
+      "onion",
+      "ginger",
+      "garlic",
+      "cooking oil",
+      "red chili powder",
+      "turmeric",
+      "cumin",
+      "coriander",
+      "lemon juice",
+      "salt"
+    ],
+    "allergen_ids": [
+      "shellfish"
+    ],
+    "trace_flags": [
+      "shared_utensils"
+    ],
+    "nutrition": {
+      "calories_kcal": 340.0,
+      "protein_g": 28.0,
+      "carbs_g": 12.0,
+      "fat_g": 20.0,
+      "sugar_g": 5.0
+    },
+    "category": "Pakistani Food",
+    "thumbnail_url": "",
+    "poster_url": "",
+    "glb_url": "",
+    "updated_at": "2026-12-03T00:00:00Z"
+  },
+  {
+    "id": "k5-chocolate-brownie",
+    "name": {
+      "en": "Chocolate Brownie",
+      "ur": "چاکلیٹ براؤنی"
+    },
+    "description": {
+      "en": "Rich baked dark chocolate brownie topped with chopped walnuts.",
+      "ur": "اخروٹ کے ساتھ بیک کی گئی نرم اور بھرپور ڈارک چاکلیٹ براؤنی۔"
+    },
+    "ingredients": [
+      "dark chocolate",
+      "soy lecithin",
+      "butter",
+      "sugar",
+      "egg",
+      "flour",
+      "cocoa powder",
+      "walnut",
+      "vanilla extract",
+      "salt"
+    ],
+    "allergen_ids": [
+      "dairy",
+      "eggs",
+      "gluten",
+      "nuts",
+      "soy"
+    ],
+    "trace_flags": [
+      "may_contain_traces"
+    ],
+    "nutrition": {
+      "calories_kcal": 460.0,
+      "protein_g": 7.0,
+      "carbs_g": 54.0,
+      "fat_g": 25.0,
+      "sugar_g": 34.0
+    },
+    "category": "Desserts",
+    "thumbnail_url": "",
+    "poster_url": "",
+    "glb_url": "",
+    "updated_at": "2026-12-03T00:00:00Z"
+  },
+  {
+    "id": "k1-ras-malai",
+    "name": {
+      "en": "Ras Malai",
+      "ur": "رس ملائی"
+    },
+    "description": {
+      "en": "Soft cottage-cheese dumplings soaked in chilled saffron cardamom milk garnished with pistachios and almonds.",
+      "ur": "زعفران اور الائچی والے ٹھنڈے دودھ میں بھیگی ہوئی نرم پنیر کی ٹکیاں، پستہ اور بادام کے ساتھ۔"
+    },
+    "ingredients": [
+      "milk",
+      "paneer",
+      "cream",
+      "sugar",
+      "pistachio",
+      "almond",
+      "cardamom",
+      "saffron"
+    ],
+    "allergen_ids": [
+      "dairy",
+      "nuts"
+    ],
+    "trace_flags": [
+      "shared_kitchen"
+    ],
+    "nutrition": {
+      "calories_kcal": 310.0,
+      "protein_g": 9.0,
+      "carbs_g": 38.0,
+      "fat_g": 13.0,
+      "sugar_g": 29.0
+    },
+    "category": "Desserts",
+    "thumbnail_url": "",
+    "poster_url": "",
+    "glb_url": "",
+    "updated_at": "2026-12-03T00:00:00Z"
+  },
+  {
+    "id": "k2-chicken-tikka",
+    "name": {
+      "en": "Chicken Tikka",
+      "ur": "چکن تکہ"
+    },
+    "description": {
+      "en": "Charcoal-grilled chicken quarter marinated in spiced yogurt, lemon juice, ginger, and garlic.",
+      "ur": "دہی، لیموں، ادرک، لہسن اور مصالحوں میں میرینیٹ کر کے کوئلوں پر بھنا ہوا چکن تکہ۔"
+    },
+    "ingredients": [
+      "chicken",
+      "yogurt",
+      "ghee",
+      "lemon juice",
+      "ginger",
+      "garlic",
+      "red chili powder",
+      "cumin",
+      "coriander",
+      "garam masala",
+      "salt"
+    ],
+    "allergen_ids": [
+      "dairy"
+    ],
+    "trace_flags": [
+      "shared_kitchen"
+    ],
+    "nutrition": {
+      "calories_kcal": 360.0,
+      "protein_g": 36.0,
+      "carbs_g": 6.0,
+      "fat_g": 21.0,
+      "sugar_g": 2.0
+    },
+    "category": "Pakistani Food",
+    "thumbnail_url": "",
+    "poster_url": "",
+    "glb_url": "",
+    "updated_at": "2026-12-03T00:00:00Z"
+  },
+  {
+    "id": "k3-fish-fry",
+    "name": {
+      "en": "Fish Fry",
+      "ur": "فش فرائی"
+    },
+    "description": {
+      "en": "Crispy Lahori-style fried fish fillet coated in spiced flour batter and cooked with mustard oil.",
+      "ur": "مصالحے دار آٹے اور میدے کی کوٹنگ میں سرسوں کے تیل میں تلی ہوئی کرسپی لاہوری مچھلی۔"
+    },
+    "ingredients": [
+      "rohu fish",
+      "flour",
+      "maida",
+      "mustard oil",
+      "carom seeds",
+      "ginger",
+      "garlic",
+      "red chili flakes",
+      "lemon juice",
+      "salt"
+    ],
+    "allergen_ids": [
+      "fish",
+      "gluten",
+      "mustard"
+    ],
+    "trace_flags": [
+      "shared_fryer"
+    ],
+    "nutrition": {
+      "calories_kcal": 420.0,
+      "protein_g": 31.0,
+      "carbs_g": 22.0,
+      "fat_g": 23.0,
+      "sugar_g": 1.0
+    },
+    "category": "Pakistani Food",
+    "thumbnail_url": "",
+    "poster_url": "",
+    "glb_url": "",
+    "updated_at": "2026-12-03T00:00:00Z"
+  }
+]

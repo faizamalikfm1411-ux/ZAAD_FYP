@@ -2,9 +2,9 @@
 import json
 import uuid
 
-import chromadb
 import pytest
 
+from app.api import deps
 from app.memory import (ChromaFingerprintStore, EventError, InMemoryFingerprintStore, derive_fingerprint, empty_fingerprint,
                         get_fingerprint, record_event, to_vector)
 from app.memory.fingerprint import CATEGORIES, VECTOR_DIM
@@ -105,9 +105,37 @@ def test_bad_events_are_rejected_and_change_nothing(bad):
     assert log.all("u1") == [] and store.get("u1") is None
 
 
+def test_in_memory_store_delete_removes_only_target_customer():
+    store = InMemoryFingerprintStore()
+    fp1 = derive_fingerprint([ev("consumed", "bir")], get_dish)
+    fp2 = derive_fingerprint([ev("consumed", "gul")], get_dish)
+    store.put("u1", fp1)
+    store.put("u2", fp2)
+    store.delete("u1")
+    assert store.get("u1") is None
+    assert store.get("u2") == fp2
+    store.delete("ghost")  # deleting an absent customer is a safe no-op
+    assert store.get("u2") == fp2
+
+
+def test_get_fingerprint_store_returns_none_when_persistent_init_fails(monkeypatch):
+    import app.memory.store as mem_store
+
+    def boom():
+        raise RuntimeError("persistent store unavailable")
+
+    deps._memory_store.cache_clear()
+    monkeypatch.setattr(mem_store, "default_store", boom)
+    try:
+        assert deps.get_fingerprint_store() is None
+    finally:
+        deps._memory_store.cache_clear()
+
+
 # ---- ChromaDB store ----
 @pytest.fixture
 def chroma():
+    chromadb = pytest.importorskip("chromadb")
     return ChromaFingerprintStore(chromadb.EphemeralClient(), collection=f"t_{uuid.uuid4().hex[:8]}")
 
 
@@ -138,6 +166,7 @@ def test_chroma_delete(chroma):
 
 
 def test_fingerprint_survives_a_new_session(tmp_path):
+    pytest.importorskip("chromadb")
     path = str(tmp_path / "chroma")
     a = ChromaFingerprintStore.persistent(path)
     record_event("u1", ev("consumed", "bir"), InMemoryEventLog(), a, get_dish)
