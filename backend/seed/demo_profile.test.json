@@ -1,0 +1,127 @@
+{
+  "_note": "TEST DATA ONLY (S4-FM-27, FR-PROF-10, FR-PROF-11, FR-MEM-07). Placeholder five-session demo profile referencing synthetic staging test dishes in backend/seed/dishes.staging-test.json until the 20 live dishes are verified. Not verified restaurant data.",
+  "test_data": true,
+  "user": {
+    "id": "demo-customer-5sessions",
+    "email": "demo.customer@example.com"
+  },
+  "profile": {
+    "allergen_ids": [
+      "nuts",
+      "sesame"
+    ],
+    "calorie_goal": 2000,
+    "diet_type": "maintenance",
+    "language": "en"
+  },
+  "sessions": [
+    {
+      "session_id": "demo-session-01",
+      "date": "2026-11-25",
+      "events": [
+        {
+          "type": "viewed",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-25T08:10:00Z",
+          "idempotency_key": "demo-s01-e01-view-rice-bowl"
+        },
+        {
+          "type": "selected",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-25T08:12:00Z",
+          "idempotency_key": "demo-s01-e02-select-rice-bowl"
+        },
+        {
+          "type": "consumed",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-25T08:25:00Z",
+          "idempotency_key": "demo-s01-e03-consume-rice-bowl"
+        }
+      ]
+    },
+    {
+      "session_id": "demo-session-02",
+      "date": "2026-11-26",
+      "events": [
+        {
+          "type": "viewed",
+          "dish_id": "test-slice-sesame-wrap",
+          "occurred_at": "2026-11-26T14:05:00Z",
+          "idempotency_key": "demo-s02-e01-view-sesame-wrap"
+        },
+        {
+          "type": "rejected",
+          "dish_id": "test-slice-sesame-wrap",
+          "occurred_at": "2026-11-26T14:06:00Z",
+          "idempotency_key": "demo-s02-e02-reject-sesame-wrap"
+        },
+        {
+          "type": "selected",
+          "dish_id": "test-slice-crispy-fries",
+          "occurred_at": "2026-11-26T14:09:00Z",
+          "idempotency_key": "demo-s02-e03-select-crispy-fries"
+        }
+      ]
+    },
+    {
+      "session_id": "demo-session-03",
+      "date": "2026-11-27",
+      "events": [
+        {
+          "type": "viewed",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-27T08:30:00Z",
+          "idempotency_key": "demo-s03-e01-view-rice-bowl"
+        },
+        {
+          "type": "consumed",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-27T08:45:00Z",
+          "idempotency_key": "demo-s03-e02-consume-rice-bowl"
+        }
+      ]
+    },
+    {
+      "session_id": "demo-session-04",
+      "date": "2026-11-28",
+      "events": [
+        {
+          "type": "viewed",
+          "dish_id": "test-slice-yogurt-curry",
+          "occurred_at": "2026-11-28T15:00:00Z",
+          "idempotency_key": "demo-s04-e01-view-yogurt-curry"
+        },
+        {
+          "type": "consumed",
+          "dish_id": "test-slice-yogurt-curry",
+          "occurred_at": "2026-11-28T15:20:00Z",
+          "idempotency_key": "demo-s04-e02-consume-yogurt-curry"
+        }
+      ]
+    },
+    {
+      "session_id": "demo-session-05",
+      "date": "2026-11-29",
+      "events": [
+        {
+          "type": "viewed",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-29T08:05:00Z",
+          "idempotency_key": "demo-s05-e01-view-rice-bowl"
+        },
+        {
+          "type": "selected",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-29T08:08:00Z",
+          "idempotency_key": "demo-s05-e02-select-rice-bowl"
+        },
+        {
+          "type": "consumed",
+          "dish_id": "test-slice-rice-bowl",
+          "occurred_at": "2026-11-29T08:20:00Z",
+          "idempotency_key": "demo-s05-e03-consume-rice-bowl"
+        }
+      ]
+    }
+  ]
+}
