@@ -81,3 +81,32 @@ def test_duplicate_email_rejected():
     other = User(id="u2", email="a@B.com", password_hash="y", created_at=NOW)
     with pytest.raises(stores.DuplicateEmailError):
         stores.create_user(other)
+
+
+def test_list_events_returns_chronological_user_scoped_events():
+    stores.ensure_indexes()
+    assert stores.list_events("u1") == []
+
+    t_late = datetime(2026, 11, 25, 14, 0, tzinfo=timezone.utc)
+    t_early = datetime(2026, 11, 25, 9, 0, tzinfo=timezone.utc)
+    assert stores.add_event("u1", "consumed", "d2", t_late, "key-late-0001") is True
+    assert stores.add_event("u1", "viewed", "d1", t_early, "key-early-001") is True
+    assert stores.add_event("u1", "viewed", "d1", t_early, "key-early-001") is False  # duplicate
+    assert stores.add_event("u2", "selected", "d3", t_early, "key-other-001") is True
+
+    u1_events = stores.list_events("u1")
+    assert [e["dish_id"] for e in u1_events] == ["d1", "d2"]
+    assert [e["type"] for e in u1_events] == ["viewed", "consumed"]
+    assert all("_id" not in e for e in u1_events)
+    assert all(e["user_id"] == "u1" for e in u1_events)
+    assert u1_events[0]["idempotency_key"] == "key-early-001"
+
+    u2_events = stores.list_events("u2")
+    assert [e["dish_id"] for e in u2_events] == ["d3"]
+
+
+def test_ensure_indexes_creates_taste_fingerprints_unique_index(fake_db):
+    stores.ensure_indexes()
+    indexes = fake_db.taste_fingerprints.index_information()
+    assert "user_id_1" in indexes
+    assert indexes["user_id_1"]["unique"] is True

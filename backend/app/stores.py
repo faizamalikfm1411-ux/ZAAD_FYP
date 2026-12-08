@@ -17,6 +17,7 @@ def ensure_indexes() -> None:
     db.dishes.create_index("id", unique=True)
     db.events.create_index([("user_id", 1), ("idempotency_key", 1)], unique=True)
     db.events.create_index([("user_id", 1), ("occurred_at", 1)])
+    db.taste_fingerprints.create_index("user_id", unique=True)
 
 
 # ---- dishes ----
@@ -81,6 +82,16 @@ def add_event(user_id: str, event_type: str, dish_id: str, occurred_at: datetime
     except DuplicateKeyError:
         return False
     return True
+
+
+def list_events(user_id: str) -> list[dict]:
+    """Return one user's stored events in chronological order (uses user_id + occurred_at index)."""
+    cursor = (
+        get_db()
+        .events.find({"user_id": user_id}, {"_id": 0})
+        .sort([("occurred_at", 1), ("received_at", 1)])
+    )
+    return list(cursor)
 
 
 def add_fallback_log(user_id: str, reason: str, endpoint: str, occurred_at: datetime) -> None:
