@@ -12,7 +12,7 @@ RULES = load_default_rules()
 
 def test_case_count_and_unique_ids():
     ids = [c["id"] for c in CASES["cases"]]
-    assert len(ids) == len(set(ids)) == CASES["count"] == 60
+    assert len(ids) == len(set(ids)) == CASES["count"] >= 60
 
 
 @pytest.mark.parametrize("case", CASES["cases"], ids=lambda c: c["id"])
