@@ -23,3 +23,12 @@ def test_health_db_reports_unavailable(monkeypatch):
     r = client.get("/health/db")
     assert r.status_code == 200
     assert r.json() == {"db": "unavailable"}
+
+
+def test_single_cors_middleware_and_single_health_db_route():
+    from fastapi.middleware.cors import CORSMiddleware
+
+    cors_layers = [m for m in app.user_middleware if m.cls is CORSMiddleware]
+    assert len(cors_layers) == 1
+    health_db_routes = [r for r in app.routes if getattr(r, "path", None) == "/health/db"]
+    assert len(health_db_routes) == 1
