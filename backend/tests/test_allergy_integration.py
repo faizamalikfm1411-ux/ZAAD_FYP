@@ -104,10 +104,36 @@ def test_old_dish_is_unavailable(api):
     assert check(api, headers).json()["status"] == "UNAVAILABLE"
 
 
-def test_old_style_trace_flags_are_unavailable(api):
+def test_known_flat_trace_flag_is_caution_for_user_with_allergens(api):
+    # SRS FR-ALG-05 and main (register #37): known flat trace flags expand conservatively
+    # across the customer's declared allergens -> CAUTION with staff confirmation required.
     headers = login_headers(api)
     stores.upsert_dish(make_dish(trace_flags=["shared_fryer"]))
-    assert check(api, headers).json()["status"] == "UNAVAILABLE"
+    j = check(api, headers).json()
+    assert j["status"] == "CAUTION"
+    assert j["blocked"] is False
+    assert j["requiresStaffConfirmation"] is True
+    assert j["traces"] == [{"allergenId": "dairy", "flag": "shared_fryer"}]
+
+
+def test_flat_trace_flag_is_safe_when_user_has_no_allergens(api):
+    r = api.post("/auth/register", json={"email": "none@example.com", "password": PASSWORD})
+    headers = {"Authorization": f"Bearer {r.json()['token']}"}
+    assert api.put(
+        "/profile",
+        json={**PROFILE, "allergenIds": []},
+        headers=headers,
+    ).status_code == 200
+    stores.upsert_dish(make_dish(trace_flags=["shared_fryer"]))
+    assert check(api, headers).json()["status"] == "SAFE"
+
+
+def test_unknown_trace_flag_is_unavailable(api):
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish(trace_flags=["unrecognized_flag"]))
+    j = check(api, headers).json()
+    assert j["status"] == "UNAVAILABLE"
+    assert "invalid_dish_data" in j["reasons"]
 
 
 def test_unreadable_record_is_unavailable_not_a_500(api, db):

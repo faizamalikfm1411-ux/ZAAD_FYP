@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 60,
+  "count": 68,
   "cases": [
     {
       "id": "C01",
@@ -1097,7 +1097,7 @@
     },
     {
       "id": "C40",
-      "description": "KNOWN GAP #2: peanut is not covered by nuts until supervisors decide",
+      "description": "peanut is covered by the nuts category (decision 23 Nov 2026)",
       "input": {
         "dish": {
           "ingredients": [
@@ -1112,8 +1112,13 @@
         }
       },
       "expect": {
-        "status": "SAFE",
-        "matches": [],
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "peanut"
+          ]
+        ],
         "traces": [],
         "reasons": []
       }
@@ -1691,6 +1696,225 @@
         "reasons": [
           "no_profile"
         ]
+      }
+    },
+    {
+      "id": "C61",
+      "description": "peanut oil",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "peanut oil"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "peanut"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C62",
+      "description": "Urdu: peanut oil (longest term wins)",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "مونگ پھلی کا تیل"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "مونگ پھلی کا تیل"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C63",
+      "description": "plural: groundnuts",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "groundnuts"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "groundnut"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C64",
+      "description": "generic: nut topping",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "nut topping"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "nut"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C65",
+      "description": "tree nut named in open question 1: hazelnut",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "hazelnut spread"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "hazelnut"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C66",
+      "description": "peanut butter hits nuts and dairy",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "peanut butter"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts",
+            "dairy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "dairy",
+            "butter"
+          ],
+          [
+            "nuts",
+            "peanut"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C67",
+      "description": "coconut milk is not treated as nuts or dairy-nut (coconut not covered, documented)",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "coconut milk"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "SAFE",
+        "matches": [],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C68",
+      "description": "whole word: nutmeg is not a nut",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "nutmeg"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "SAFE",
+        "matches": [],
+        "traces": [],
+        "reasons": []
       }
     }
   ]

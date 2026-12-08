@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "0.3.0",
+  "rulesVersion": "0.4.0",
   "contentStatus": "v1",
   "riskLevels": [
     "SAFE",
@@ -96,15 +96,21 @@
     },
     {
       "id": "nuts",
-      "nameEn": "Nuts",
-      "nameUr": "گری دار میوے",
+      "nameEn": "Nuts and peanuts",
+      "nameUr": "گری دار میوے اور مونگ پھلی",
       "namesUr": {
         "almond": "بادام",
         "cashew": "کاجو",
         "pistachio": "پستہ",
         "walnut": "اخروٹ",
         "praline": "پرالین",
-        "marzipan": "مارزیپن"
+        "marzipan": "مارزیپن",
+        "peanut": "مونگ پھلی",
+        "groundnut": "مونگ پھلی",
+        "monkey nut": "مونگ پھلی",
+        "arachis oil": "مونگ پھلی کا تیل",
+        "hazelnut": "ہیزل نٹ",
+        "pecan": "پیکن"
       },
       "hiddenNames": [
         "almond",
@@ -112,9 +118,17 @@
         "pistachio",
         "walnut",
         "praline",
-        "marzipan"
+        "marzipan",
+        "peanut",
+        "groundnut",
+        "monkey nut",
+        "arachis oil",
+        "hazelnut",
+        "pecan"
       ],
-      "directNames": []
+      "directNames": [
+        "nut"
+      ]
     },
     {
       "id": "dairy",
