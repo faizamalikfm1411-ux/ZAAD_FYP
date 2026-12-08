@@ -1,22 +1,29 @@
-"""Gemini failure categories: sanitized, offline (mock transport), and secret-free.
+"""Gemini failure categories: sanitized, offline (mock transport), and carried into the silent fallback log.
 
-What these tests protect: callers can tell a bad key (401) from rate limiting (429), overload (503),
-a missing model (404), a bad request (400), a connect or read timeout, and a malformed reply, and none
-of it can leak a key, a header, a prompt or a response body."""
+What these tests protect: the fallback log and the evaluator can tell a bad key (401) from rate limiting (429),
+overload (503), a missing model (404), a bad request (400), a connect or read timeout, and a malformed reply, and none of
+it can leak a key, a header, a prompt or a response body."""
 import asyncio
+import logging
 
 import httpx
 import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
 
+from app.api import aria_router, deps
+from app.aria import service
+from app.aria.tools import TOOLS
 from app.llm.base import LLMError, LLMTimeout, LLMUnavailable, ModelTurn
+from app.llm.fake import FakeChatProvider, FakeProvider
 from app.llm.gemini import GeminiProvider, classify_http_failure, normalize_model_id
 
+from .conftest import DISHES, NOW, PROFILES, Dicts
+from .test_aria import DishDicts
+
 KEY = "secret-key-123"
+BODY = {"message": "What can I eat?", "inputMode": "text", "language": "en"}
 OK_TEXT = {"candidates": [{"content": {"parts": [{"text": "Try the kebab."}]}}]}
-TOOLS = [
-    {"name": "get_budget", "description": "Remaining calories today.",
-     "parameters": {"type": "object", "additionalProperties": False, "properties": {}}},
-]
 
 
 def run(c):
@@ -144,3 +151,64 @@ def test_normalized_model_builds_one_models_segment_and_key_is_stripped():
 def test_missing_or_blank_key_or_model_is_unavailable(key, model):
     with pytest.raises(LLMUnavailable):
         GeminiProvider(key, model)
+
+
+# ---- the fallback log carries the category, and only the category ----
+def client(llm_provider, user="p1"):
+    app = FastAPI()
+    app.include_router(aria_router)
+    app.dependency_overrides[deps.get_dish_store] = lambda: DishDicts(DISHES)
+    app.dependency_overrides[deps.get_profile_store] = lambda: Dicts(PROFILES)
+    app.dependency_overrides[deps.get_user_id] = lambda: user
+    app.dependency_overrides[deps.get_intake_store] = lambda: deps.InMemoryIntakeStore()
+    app.dependency_overrides[deps.get_now] = lambda: NOW
+    app.dependency_overrides[deps.get_llm_provider] = lambda: llm_provider
+    app.dependency_overrides[deps.get_fingerprint_store] = lambda: None
+    return TestClient(app)
+
+
+def fallback_log(caplog):
+    return " ".join(r.getMessage() for r in caplog.records if r.name == "zaad.aria.fallback")
+
+
+def post(c):
+    r = c.post("/aria/message", json=BODY)
+    assert r.status_code == 200 and r.json()["reply"] == service.T.REPLY["en"]["with_dishes"]  # always 200, prewritten fallback
+
+
+@pytest.mark.parametrize("code", ["http_401", "http_429", "http_503", "read_timeout", "connect_timeout", "invalid_response"])
+def test_agent_path_logs_the_category(caplog, code):
+    with caplog.at_level(logging.INFO, logger="zaad.aria.fallback"):
+        post(client(FakeChatProvider([LLMError("secret my allergy is peanuts", code=code)])))
+    log = fallback_log(caplog)
+    assert f"reason=error:{code}" in log and "peanuts" not in log and "secret" not in log
+
+
+def test_single_shot_path_logs_the_category(caplog):
+    with caplog.at_level(logging.INFO, logger="zaad.aria.fallback"):
+        post(client(FakeProvider(error=LLMError("x", code="http_503"))))
+    assert "reason=error:http_503" in fallback_log(caplog)
+
+
+def test_an_uncategorised_error_keeps_the_old_reason(caplog):
+    with caplog.at_level(logging.INFO, logger="zaad.aria.fallback"):
+        post(client(FakeChatProvider([LLMError("x")])))
+    log = fallback_log(caplog)
+    assert "reason=error " in log + " " and "reason=error:" not in log
+
+
+def test_timeout_and_other_exceptions_keep_their_reasons(caplog, monkeypatch):
+    monkeypatch.setattr(service, "ARIA_BUDGET_S", 0.05)
+    with caplog.at_level(logging.INFO, logger="zaad.aria.fallback"):
+        post(client(FakeChatProvider([ModelTurn(text="late")], delay_s=1.0)))
+        post(client(FakeChatProvider([RuntimeError("boom")])))
+    log = fallback_log(caplog)
+    assert "reason=timeout" in log and "reason=error:RuntimeError" in log
+
+
+def test_real_provider_401_end_to_end_logs_the_category_and_no_secrets(caplog):
+    with caplog.at_level(logging.DEBUG):
+        post(client(provider(status_handler(401))))
+    everything = " ".join(r.getMessage() for r in caplog.records)
+    assert "reason=error:http_401" in fallback_log(caplog)
+    assert KEY not in everything and "peanuts" not in everything

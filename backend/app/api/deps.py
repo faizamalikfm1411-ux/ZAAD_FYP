@@ -28,6 +28,7 @@ DAY_TZ = ZoneInfo("Asia/Karachi")  # placeholder: "today" for intake is the loca
 
 class DishStore(Protocol):
     def get(self, dish_id: str) -> dict | None: ...
+    def all(self) -> list[dict]: ...
 
 
 class ProfileStore(Protocol):
@@ -69,10 +70,11 @@ class InMemoryIntakeStore:
 
 
 def dish_to_engine(d) -> dict:
-    """Faiza's Dish model (app.schemas) -> the dict shape the Guardian and calorie code use."""
+    """Faiza's Dish model (app.schemas) -> the dict shape the Guardian, calorie, recommend and ARIA code use."""
     n = d.nutrition
-    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "ingredients": list(d.ingredients),
-            "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
+    category = getattr(d, "category", None)
+    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "category": category,
+            "ingredients": list(d.ingredients), "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
             "calories": n.calories_kcal, "protein": n.protein_g, "carbs": n.carbs_g, "fat": n.fat_g,
             "sugar": n.sugar_g, "updatedAt": d.updated_at.isoformat()}
 
@@ -88,6 +90,9 @@ class StoreDishes:
     def get(self, dish_id):
         d = stores.get_dish(dish_id)
         return None if d is None else dish_to_engine(d)
+
+    def all(self):
+        return [dish_to_engine(d) for d in stores.list_dishes()]
 
 
 class StoreProfiles:
@@ -143,6 +148,20 @@ get_user_id = get_current_user_id  # Bearer token -> user id (app.auth); tests o
 
 def get_intake_store() -> IntakeStore:
     return MongoIntakeStore()
+
+
+def get_fingerprint_store():
+    """Taste-memory store placeholder (memory/ChromaDB is out of scope for PR #2; ARIA ranks without taste)."""
+    return None
+
+
+def get_llm_provider():
+    """The configured LLM provider, or None when there is none. ARIA then answers with the rule-based fallback."""
+    from app import llm
+    try:
+        return llm.get_provider()
+    except llm.LLMUnavailable:
+        return None
 
 
 def get_now() -> datetime:
