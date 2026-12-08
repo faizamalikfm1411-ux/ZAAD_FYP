@@ -1,7 +1,7 @@
 # Task S3-HM-18 · Figma: ARIA chat, voice states, recommendation cards, permission states
 
 **Assignee:** Sara Amin · **Reviewer:** Hamna Mushtaq · **Sprint:** 3 · **Estimate:** 4 h · **Depends on:** S3-HM-15
-**Deliverable:** Frames for screens 19–21, English and Urdu.
+**Deliverable:** Frames in English and Urdu; colour-blind check; Khansa sign-off on ARIA screens.
 
 **Figma:** Zaad_Design_File → page **"S3-HM-18 · ARIA, voice, permissions"**
 https://www.figma.com/design/gSxlajYuldiOhoukmtXpkU/Zaad_Design_File?node-id=90-38
@@ -29,6 +29,28 @@ Row 1 is Light · English, row 2 is Urdu · RTL: Noto Sans Arabic, mirrored layo
 - Every safety-related screen keeps the disclaimer "Advisory only. Confirm allergens with restaurant staff."
 - Text sizes are 12 px minimum, and inputs are 14 px.
 - Permission screens always offer another way forward (type instead / dish code), so there is no dead end (S4-HM-28 / S4-HM-25).
+
+## Colour-blind check (`cb_check.py`, output in `cb_check_output.txt`)
+
+This uses the same method as S1-HM-04: Machado et al. 2009 at full severity (protanopia, deuteranopia, tritanopia) plus achromatopsia, with WCAG contrast (text ≥ 4.5:1; icons, borders and dots ≥ 3:1). It covers 17 colour pairs used on these screens. English and Urdu use the same colours.
+
+| Result | |
+|---|---|
+| First run | 16/17 pass. **Secondary button border** (Cancel, Type instead, View dish) was 2.24:1, below 3:1 |
+| Fix | New token **`border/control` #8a8a8a** (Light and Dark), bound to every Secondary variant of the library Button, so the fix applies across the whole app. Urdu copies updated too. |
+| Second run | **17/17 pass.** Lowest ratio 3.45:1 (button border). SAFE badge label 5.60:1 at its worst (protanopia). |
+
+**Meaning never depends on colour alone:**
+- SAFE badge always shows the word SAFE / محفوظ next to the dot.
+- Not understood: warning icon + heading.
+- Mic and camera blocked: lock or camera icon + "… is blocked" heading.
+- Timeout: clock icon + heading.
+
+## Khansa sign-off on ARIA screens (required by the task)
+
+Screens 16–22 (ARIA chat, recommendations, timeout and voice) need Khansa's approval, because she owns ARIA.
+
+- [ ] Khansa signed off: date ______ (attach her message or comment as a screenshot)
 
 ## Not included
 
