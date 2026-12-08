@@ -8,6 +8,9 @@ Added in branch `s2-fm-foundation-stores` (foundation for S2-FM-07 / S2-FM-09).
 - `list_dishes() -> list[Dish]`
 - `get_profile(user_id) -> Profile | None`
 - `save_profile(profile) -> None`
+- `add_event(user_id, event_type, dish_id, occurred_at, idempotency_key) -> bool`
+- `list_events(user_id) -> list[dict]` (chronological by `occurred_at`, then `received_at`; `_id` excluded; snake_case keys `user_id`, `type`, `dish_id`, `occurred_at`, `received_at`, `idempotency_key`)
+- `ensure_indexes()` also creates `events` (`user_id` + `idempotency_key` unique, `user_id` + `occurred_at`) and `taste_fingerprints` (`user_id` unique) indexes.
 - Models are in `backend/app/schemas.py`.
 
 ## Current user (`backend/app/auth.py`)
@@ -46,9 +49,10 @@ def check(body: Body, user_id: str = Depends(get_current_user_id)):
 - Duplicate event requests return `202` with `{"stored": false}`; newly stored events return `202` with `{"stored": true}`.
 - Dish IDs are stored as received and are not validated against the menu.
 - `POST /logs/fallback` - records authenticated fallback results with a reason (`timeout`, `error`, or `offline`), endpoint, and occurrence timestamp; returns `204`.
-- Events and fallback logs are stored in the MongoDB `events` and `fallback_logs` collections.
-- Events are not read back by any endpoint yet; future memory functionality will consume them.
-- Automated tests: 71 passed, 1 failed. The remaining failure is `test_same_idempotency_key_is_stored_once`; real MongoDB testing successfully verified duplicate prevention.
+- Events and fallback logs are stored in the MongoDB `events` and `fallback_logs` collections (snake_case fields: `user_id`, `type`, `dish_id`, `occurred_at`, `received_at`, `idempotency_key`).
+- `stores.list_events(user_id)` provides chronological user-scoped event read-back (using the `(user_id, occurred_at)` index) so S4-KF-22 can implement `MongoEventLog` (snake_case <-> camelCase adapter) and fingerprint rebuild without duplicating storage logic.
+- Memory storage default confirmed for Render deployment: `MEMORY_STORE=mongo` (`taste_fingerprints` collection keyed on `user_id`, unique index created in `ensure_indexes()`, matching backup/restore tooling) with `MEMORY_STORE=chroma` (`CHROMA_PATH`) optional per SRS `FR-MEM-05` / `NFR-SAFE-04`.
+- Automated tests: `test_same_idempotency_key_is_stored_once` fixed by running FastAPI lifespan in `TestClient` (`conftest.py`); offline backend suite passes (`75 passed`).
 
 ## Not done yet
 - Real, verified restaurant dish data, including accurate bilingual ingredients and allergen/nutrition information.

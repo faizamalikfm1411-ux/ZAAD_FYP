@@ -110,3 +110,13 @@ def test_ensure_indexes_creates_taste_fingerprints_unique_index(fake_db):
     indexes = fake_db.taste_fingerprints.index_information()
     assert "user_id_1" in indexes
     assert indexes["user_id_1"]["unique"] is True
+
+
+def test_memory_store_defaults_to_mongo(monkeypatch):
+    from app.config import Settings
+
+    monkeypatch.delenv("MEMORY_STORE", raising=False)
+    monkeypatch.delenv("CHROMA_PATH", raising=False)
+    cfg = Settings(_env_file=None)
+    assert cfg.memory_store == "mongo"
+    assert cfg.chroma_path == ""
