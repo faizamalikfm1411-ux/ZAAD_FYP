@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
-from typing import Protocol
+from typing import Callable, Protocol
 from zoneinfo import ZoneInfo
 
 from guardian import load_default_rules
@@ -30,6 +30,7 @@ DAY_TZ = ZoneInfo("Asia/Karachi")  # placeholder: "today" for intake is the loca
 
 class DishStore(Protocol):
     def get(self, dish_id: str) -> dict | None: ...
+    def all(self) -> list[dict]: ...
 
 
 class ProfileStore(Protocol):
@@ -109,6 +110,28 @@ class MongoIntakeStore:
         return r.modified_count == 1
 
 
+def _dish_to_dict(dish) -> dict:
+    n = dish.nutrition
+    return {
+        "id": dish.id,
+        "nameEn": dish.name.en,
+        "nameUr": dish.name.ur,
+        "category": dish.category,
+        "ingredients": list(dish.ingredients),
+        "allergens": list(dish.allergen_ids),
+        "traces": [],
+        "traceFlags": list(dish.trace_flags),
+        "calories": n.calories_kcal,
+        "protein": n.protein_g,
+        "carbs": n.carbs_g,
+        "fat": n.fat_g,
+        "fiber": n.fiber_g,
+        "sugar": n.sugar_g,
+        "lifecycleState": dish.lifecycle_state,
+        "updatedAt": dish.updated_at.isoformat(),
+    }
+
+
 class _StoreDishAdapter:
     def get(self, dish_id: str) -> dict | None:
         try:
@@ -119,25 +142,10 @@ class _StoreDishAdapter:
                     "updatedAt": None, "malformed": True}
         if dish is None:
             return None
-        n = dish.nutrition
-        return {
-            "id": dish.id,
-            "nameEn": dish.name.en,
-            "nameUr": dish.name.ur,
-            "category": dish.category,
-            "ingredients": list(dish.ingredients),
-            "allergens": list(dish.allergen_ids),
-            "traces": [],
-            "traceFlags": list(dish.trace_flags),
-            "calories": n.calories_kcal,
-            "protein": n.protein_g,
-            "carbs": n.carbs_g,
-            "fat": n.fat_g,
-            "fiber": n.fiber_g,
-            "sugar": n.sugar_g,
-            "lifecycleState": dish.lifecycle_state,
-            "updatedAt": dish.updated_at.isoformat(),
-        }
+        return _dish_to_dict(dish)
+
+    def all(self) -> list[dict]:
+        return [_dish_to_dict(d) for d in stores.list_dishes()]
 
 
 class _StoreProfileAdapter:
@@ -148,9 +156,17 @@ class _StoreProfileAdapter:
             return None
         if profile is None or not profile.profile_complete:
             return None  # the engine then answers UNAVAILABLE, never SAFE
-        return {"allergens": list(profile.allergen_ids),
-                "dailyCalorieGoal": profile.calorie_goal,
-                "dietType": profile.diet_type}
+        return {
+            "allergens": list(profile.allergen_ids),
+            "dailyCalorieGoal": profile.calorie_goal,
+            "dietType": profile.diet_type,
+            "language": profile.language,
+        }
+
+
+def get_recommendation_ranker() -> Callable | None:
+    """Optional pluggable ranker hook so Khansa's ranking module can plug in later without route changes."""
+    return None
 
 
 def get_dish_store() -> DishStore:
