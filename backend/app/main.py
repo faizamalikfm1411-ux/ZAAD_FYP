@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from api import allergy_router, intake_router
+from api import allergy_router, intake_router, recommendations_router
 from app import stores
 from app.config import settings
 from app.db import ping_db
@@ -42,6 +42,7 @@ app.include_router(profile_router)
 app.include_router(menu_router)
 app.include_router(allergy_router)
 app.include_router(intake_router)
+app.include_router(recommendations_router)
 
 
 @app.get("/health")
