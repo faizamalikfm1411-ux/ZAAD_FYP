@@ -17,4 +17,5 @@ def db(monkeypatch):
 @pytest.fixture
 def api(db, monkeypatch):
     monkeypatch.setattr(settings, "jwt_secret", "test-secret-for-zaad-auth-tests-32-bytes")
-    return TestClient(app)
+    with TestClient(app) as client:
+        yield client
