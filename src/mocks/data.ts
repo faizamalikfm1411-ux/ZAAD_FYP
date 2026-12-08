@@ -1,0 +1,55 @@
+export const mockUser = {
+  id: 'user-hamna-01',
+  name: 'Hamna Mushtaq',
+  email: 'hamna@example.com',
+  profileComplete: false,
+  language: 'en',
+  allergens: ['peanuts'],
+  dietType: 'halal',
+  calorieGoal: 2000,
+}
+
+export const mockDishes = [
+  {
+    id: 'dish-biryani',
+    name: 'Chicken Biryani',
+    nameUr: 'چکن بریانی',
+    description: 'Fragrant basmati rice with spiced chicken.',
+    descriptionUr: 'خوشبودار باسمتی چاول اور مصالحے دار چکن۔',
+    category: 'Pakistani',
+    calories: 640,
+    allergens: [],
+    thumbnail: '/icons/icon-192.png',
+    modelUrl: '/models/burger_classic.glb',
+  },
+  {
+    id: 'dish-kebab',
+    name: 'Seekh Kebab',
+    nameUr: 'سیخ کباب',
+    description: 'Char-grilled minced beef with herbs and spices.',
+    descriptionUr: 'جڑی بوٹیوں اور مصالحوں کے ساتھ بھنا ہوا قیمہ۔',
+    category: 'Pakistani',
+    calories: 420,
+    allergens: [],
+    thumbnail: '/icons/icon-192.png',
+    modelUrl: '/models/burger_classic.glb',
+  },
+  {
+    id: 'dish-peanut-dessert',
+    name: 'Peanut Dessert',
+    nameUr: 'مونگ پھلی کی مٹھائی',
+    description: 'A sweet dessert containing peanuts.',
+    descriptionUr: 'مونگ پھلی سے بنی میٹھی مٹھائی۔',
+    category: 'Desserts',
+    calories: 380,
+    allergens: ['peanuts'],
+    thumbnail: '/icons/icon-192.png',
+    modelUrl: '/models/pizza_pepperoni.glb',
+  },
+  {
+    id: 'dish-burger', name: 'Classic Burger', nameUr: 'کلاسک برگر', description: 'Grilled beef burger.', descriptionUr: 'گرل کیا ہوا بیف برگر۔', category: 'Fast Food', calories: 570, allergens: [], thumbnail: '/icons/icon-192.png', modelUrl: '/models/burger_classic.glb',
+  },
+  {
+    id: 'dish-kheer', name: 'Pepperoni Pizza', nameUr: 'پیپرونی پیزا', description: 'Pizza with pepperoni and cheese.', descriptionUr: 'پیپرونی اور پنیر والا پیزا۔', category: 'Fast Food', calories: 790, allergens: ['peanuts'], thumbnail: '/icons/icon-192.png', modelUrl: '/models/pizza_pepperoni.glb',
+  },
+]

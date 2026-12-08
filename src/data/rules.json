@@ -1,0 +1,11 @@
+{
+  "allergens": ["gluten", "nuts", "dairy", "eggs", "shellfish", "soy", "sesame", "fish", "sulfites", "mustard", "peanuts"],
+  "hiddenNames": {
+    "peanuts": ["groundnut", "moongphali", "مونگ پھلی"],
+    "nuts": ["almond", "badam", "کاجو", "بادام"],
+    "dairy": ["milk", "butter", "ghee", "دودھ", "مکھن"],
+    "gluten": ["wheat", "flour", "آٹا", "گندم"],
+    "sesame": ["tahini", "til", "تل"]
+  },
+  "traceWords": ["may contain", "traces", "shared equipment", "ممکنہ آمیزش", "آثار"]
+}
