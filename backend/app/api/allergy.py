@@ -40,10 +40,19 @@ def allergy_check(body: AllergyCheckRequest,
     engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
     traces = list(dish.get("traces", []))
     # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
-    # so a flag applies to every allergen the customer declared (conservative; register #37).
+    # so a known flag applies to every allergen the customer declared (conservative; register #37),
+    # while an unknown flag fails closed to UNAVAILABLE in evaluate_dish.
     known = {a["id"] for a in rules["allergens"]}
+    known_flags = set(rules["traceFlags"])
     for flag in dish.get("traceFlags", []):
-        traces += [{"allergenId": a, "flag": flag} for a in (engine_profile or {}).get("allergens") or [] if a in known]
+        if flag not in known_flags:
+            traces.append({"allergenId": "", "flag": flag})
+        else:
+            traces += [
+                {"allergenId": a, "flag": flag}
+                for a in (engine_profile or {}).get("allergens") or []
+                if a in known
+            ]
     engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
                    "traces": traces, "dataStatus": deps.data_status(dish, now)}
     result = evaluate_dish(engine_dish, engine_profile, rules)

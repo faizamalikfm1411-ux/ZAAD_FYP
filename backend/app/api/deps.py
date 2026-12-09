@@ -15,6 +15,8 @@ from functools import lru_cache
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+from fastapi import HTTPException
+from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from app import stores
@@ -71,10 +73,12 @@ class InMemoryIntakeStore:
 def dish_to_engine(d) -> dict:
     """Faiza's Dish model (app.schemas) -> the dict shape the Guardian and calorie code use."""
     n = d.nutrition
-    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "ingredients": list(d.ingredients),
+    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "category": d.category,
+            "ingredients": list(d.ingredients),
             "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
             "calories": n.calories_kcal, "protein": n.protein_g, "carbs": n.carbs_g, "fat": n.fat_g,
-            "sugar": n.sugar_g, "updatedAt": d.updated_at.isoformat()}
+            "fiber": n.fiber_g, "sugar": n.sugar_g, "lifecycleState": d.lifecycle_state,
+            "updatedAt": d.updated_at.isoformat()}
 
 
 def profile_to_engine(p) -> dict | None:
@@ -86,13 +90,21 @@ def profile_to_engine(p) -> dict | None:
 
 class StoreDishes:
     def get(self, dish_id):
-        d = stores.get_dish(dish_id)
+        try:
+            d = stores.get_dish(dish_id)
+        except ValidationError:
+            # An unreadable record must never look SAFE.
+            return {"id": dish_id, "ingredients": [], "allergens": [], "traces": [],
+                    "updatedAt": None, "malformed": True}
         return None if d is None else dish_to_engine(d)
 
 
 class StoreProfiles:
     def get(self, user_id):
-        p = stores.get_profile(user_id)
+        try:
+            p = stores.get_profile(user_id)
+        except ValidationError:
+            return None
         return None if p is None else profile_to_engine(p)
 
 
@@ -150,12 +162,24 @@ def get_now() -> datetime:
 
 
 @lru_cache(maxsize=1)
-def get_rules() -> dict:
+def _load_rules() -> dict:
     return load_default_rules()
+
+
+def get_rules() -> dict:
+    try:
+        return _load_rules()
+    except (OSError, ValueError) as exc:
+        # No rules means no verdict. Never fall back to an empty rule set.
+        raise HTTPException(status_code=503, detail="rules_unavailable") from exc
 
 
 def data_status(dish: dict, now: datetime) -> str:
     """'verified' | 'stale' | 'unverified'. Missing or unparseable updatedAt is never verified."""
+    if dish.get("malformed"):
+        return "unverified"
+    if dish.get("lifecycleState", "live") != "live":
+        return "unverified"
     raw = dish.get("updatedAt")
     try:
         ts = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))
