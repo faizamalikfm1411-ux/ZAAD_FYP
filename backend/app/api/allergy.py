@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.guardian import evaluate_dish
+from app.guardian.engine import _norm
 
 from . import deps
 
@@ -20,8 +21,8 @@ class AllergyCheckRequest(BaseModel):
 def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
     out = []
     for raw in dish.get("ingredients") or []:
-        key = " ".join(str(raw).strip().lower().split())
-        ids = sorted({m["allergenId"] for m in matches if m["ingredient"] == key})
+        key = _norm(raw) if isinstance(raw, str) else ""
+        ids = sorted({m["allergenId"] for m in matches if key and m["ingredient"] == key})
         out.append({"ingredient": raw, "risk": "DANGER" if ids else "SAFE", "allergenIds": ids})
     return out
 
