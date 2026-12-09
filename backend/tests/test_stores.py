@@ -76,3 +76,18 @@ def test_duplicate_email_rejected():
     other = User(id="u2", email="a@B.com", password_hash="y", created_at=NOW)
     with pytest.raises(stores.DuplicateEmailError):
         stores.create_user(other)
+
+
+def test_ensure_indexes_creates_intake_unique_index(fake_db):
+    stores.ensure_indexes()
+    info = fake_db.intake.index_information()
+    assert any(
+        v.get("unique") and [k for k, _ in v["key"]] == ["user_id", "day"]
+        for v in info.values()
+    )
+
+
+def test_list_dishes_skips_unreadable_record(fake_db):
+    stores.upsert_dish(make_dish("good"))
+    fake_db.dishes.insert_one({"id": "broken"})
+    assert [d.id for d in stores.list_dishes()] == ["good"]
