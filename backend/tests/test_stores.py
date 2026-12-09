@@ -25,7 +25,7 @@ def make_dish(dish_id="d1") -> Dish:
         allergen_ids=[],
         trace_flags=[],
         nutrition=Nutrition(
-            calories_kcal=500, protein_g=25, carbs_g=60, fat_g=15, sugar_g=3
+            calories_kcal=500, protein_g=25, carbs_g=60, fat_g=15, fiber_g=2, sugar_g=3
         ),
         category="Pakistani Food",
         thumbnail_url="t.png",
