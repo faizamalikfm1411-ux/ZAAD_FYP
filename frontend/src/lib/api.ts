@@ -35,4 +35,12 @@ export const api = {
     return response.json() as Promise<Profile>
   }),
   menu: () => getJson<{ dishes: Dish[]; total: number }>('/api/v1/menu'),
+  evaluateIntake: (dishId: string) => fetch('/intake/evaluate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dishId }) }).then(async (response) => {
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+    return response.json() as Promise<{ status: string; remainingAfter: number; remainingBefore: number }>
+  }),
+  confirmIntake: (dishId: string, idempotencyKey: string) => fetch('/intake/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dishId, idempotencyKey }) }).then(async (response) => {
+    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+    return response.json() as Promise<{ applied: boolean; remaining: number; consumedTotal: number }>
+  }),
 }
