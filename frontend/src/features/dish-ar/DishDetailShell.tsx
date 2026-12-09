@@ -1,11 +1,12 @@
 import { lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Dish, Profile } from '../../lib/api'
-import { getDishSafety } from '../../safety/dishSafety'
+import { getDishSafety, shouldMountViewer } from '../../safety/dishSafety'
 import SafetyBanner from '../../ui/SafetyBanner'
 import { api } from '../../lib/api'
 
 const ModelViewerPanel = lazy(() => import('./ModelViewerPanel'))
+const MarkerArViewer = lazy(() => import('./MarkerArViewer'))
 
 type Props = { dish: Dish; profile: Profile; dishes: Dish[] }
 
@@ -18,6 +19,8 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
   const dishName = isUrdu ? dish.nameUr : dish.name
   const alternative = dishes.find((candidate) => candidate.id !== dish.id && getDishSafety(candidate, profile) === 'SAFE')
   const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : t('noSafeAlternative')
+  const canUseDish = shouldMountViewer(safety, cautionAcknowledged)
+  const canShow3D = canUseDish
 
   return (
     <section className={`dish-detail-shell safety-${safety.toLowerCase()}`} aria-labelledby="dish-detail-title">
@@ -32,24 +35,27 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
         acknowledged={cautionAcknowledged}
         onAcknowledge={() => setCautionAcknowledged(true)}
       />
-      {safety !== 'DANGER' && (
-        <button type="button" className="device-button" onClick={() => void api.evaluateIntake(dish.id).then((result) => setIntakeMessage(`Calorie check: ${result.status}. ${result.remainingAfter} kcal would remain.`)).catch(() => setIntakeMessage('Calorie check unavailable. Confirming intake is still a separate action.'))}>
-          Check calorie budget
+      {canUseDish && (
+        <button type="button" className="device-button" onClick={() => void api.evaluateIntake(dish.id).then((result) => setIntakeMessage(t('calorieResult', { status: t(`intakeStatus.${result.status}`), remaining: result.remainingAfter ?? t('unavailable') }))).catch(() => setIntakeMessage(t('calorieUnavailable')))}>
+          {t('checkCalories')}
         </button>
       )}
       {intakeMessage && <p role="status" className="api-state">{intakeMessage}</p>}
-      {safety !== 'DANGER' && (
-        <button type="button" className="onboarding-next" onClick={() => void api.confirmIntake(dish.id, crypto.randomUUID()).then((result) => setIntakeMessage(result.applied ? `Intake confirmed. ${result.remaining} kcal remain today.` : `Already recorded. ${result.remaining} kcal remain today.`)).catch(() => setIntakeMessage('Could not confirm intake. Make sure your profile and backend are ready.'))}>
-          I ate this
+      {canUseDish && (
+        <button type="button" className="onboarding-next" onClick={() => void api.confirmIntake(dish.id, crypto.randomUUID()).then((result) => setIntakeMessage(t(result.applied ? 'intakeConfirmed' : 'intakeAlreadyRecorded', { remaining: result.remaining }))).catch(() => setIntakeMessage(t('intakeConfirmFailed')))}>
+          {t('confirmConsumed')}
         </button>
       )}
-      {safety === 'DANGER' ? null : safety === 'CAUTION' && !cautionAcknowledged ? null : (
+      {canShow3D ? (
         <>
           <Suspense fallback={<p className="api-state">{t('loadingViewer')}</p>}>
             <ModelViewerPanel modelUrl={dish.modelUrl} poster={dish.thumbnail} alt={dishName} />
           </Suspense>
+          <Suspense fallback={<p className="api-state">{t('arStarting')}</p>}>
+            <MarkerArViewer modelUrl={dish.modelUrl} />
+          </Suspense>
         </>
-      )}
+      ) : safety === 'CAUTION' ? <p className="api-state">{t('viewerNeedsAcknowledgement')}</p> : null}
     </section>
   )
 }

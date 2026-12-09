@@ -1,4 +1,5 @@
 import { createElement, useRef, useState } from 'react'
+import '@google/model-viewer'
 
 type Props = { modelUrl: string; poster: string; alt: string }
 
