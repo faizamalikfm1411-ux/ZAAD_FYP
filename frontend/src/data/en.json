@@ -24,22 +24,57 @@
   "voiceFailed": "Failed or permission denied",
   "viewDish": "View 3D",
   "loadingViewer": "Loading 3D viewer...",
-  "safety": { "SAFE": "SAFE", "CAUTION": "CAUTION", "DANGER": "DANGER" },
+  "safety": {
+    "SAFE": "SAFE",
+    "CAUTION": "CAUTION",
+    "DANGER": "DANGER",
+    "DATA_UNAVAILABLE": "SAFETY DATA UNAVAILABLE"
+  },
   "cautionWarning": "Caution: this dish contains an allergen that needs review.",
   "dangerBlocked": "This dish is blocked because {{name}} matches your allergen profile.",
   "safeAlternative": "Try this safe alternative: {{name}}.",
   "noSafeAlternative": "No safe alternative is available.",
-  "safetyMessage": { "SAFE": "{{name}} is safe for your profile.", "CAUTION": "{{name}} may contain traces of an allergen.", "DANGER": "{{name}} is blocked because it matches your allergen profile." },
+  "safetyMessage": {
+    "SAFE": "{{name}} has no known match with your saved allergen profile.",
+    "CAUTION": "{{name}} may have cross-contact with an allergen in your profile.",
+    "DANGER": "{{name}} is blocked because it matches your allergen profile.",
+    "DATA_UNAVAILABLE": "Ingredient or profile data is missing or unverified. This dish cannot be shown until the safety data is checked."
+  },
   "acknowledgeCaution": "Acknowledge caution",
   "cautionAcknowledged": "Caution acknowledged. You may continue.",
   "profileRequired": "Complete your profile first",
   "profileRequiredHelp": "Your requested dish, {{name}}, will open after your profile is complete.",
   "completeProfile": "Complete profile",
   "onboardingStep": "Step {{current}} of {{total}}",
-  "onboardingTitles": ["Choose your language", "Select your allergens", "Set your daily calorie goal", "Choose your diet type"],
-  "languages": { "en": "English", "ur": "Urdu" },
-  "allergens": { "peanuts": "Peanuts", "nuts": "Tree nuts", "dairy": "Dairy", "eggs": "Eggs", "gluten": "Gluten" },
-  "diets": { "halal": "Halal", "vegetarian": "Vegetarian", "no-restriction": "No restriction" },
+  "onboardingTitles": [
+    "Choose your language",
+    "Select your allergens",
+    "Set your daily calorie goal",
+    "Choose your diet type"
+  ],
+  "languages": {
+    "en": "English",
+    "ur": "Urdu"
+  },
+  "allergens": {
+    "gluten": "Gluten",
+    "nuts": "Nuts and peanuts",
+    "dairy": "Dairy",
+    "eggs": "Eggs",
+    "shellfish": "Shellfish",
+    "soy": "Soy",
+    "sesame": "Sesame",
+    "fish": "Fish",
+    "sulfites": "Sulfites",
+    "mustard": "Mustard"
+  },
+  "diets": {
+    "weight_loss": "Weight loss",
+    "muscle_gain": "Muscle gain",
+    "maintenance": "Maintenance",
+    "diabetic_friendly": "Diabetic-friendly",
+    "heart_healthy": "Heart-healthy"
+  },
   "calorieGoalLabel": "Daily calorie goal",
   "onboardingLanguageRequired": "Choose a language.",
   "onboardingAllergenRequired": "Select at least one option, including no known allergy if applicable.",
@@ -56,5 +91,32 @@
   "openMenu": "Open menu",
   "invalidTableCode": "QR or table code not recognized.",
   "menuLoaded": "Menu loaded with {{count}} dishes.",
-  "tableQrAlt": "ZAAD table QR code"
+  "tableQrAlt": "ZAAD table QR code",
+  "safetyDisclaimer": "Allergen results use manually entered ingredient data. They are advisory and cannot guarantee against cross-contamination.",
+  "noKnownAllergy": "I have no known food allergies",
+  "onboardingSaveFailed": "Your profile could not be saved. Your draft is still available; try again.",
+  "saving": "Saving...",
+  "checkCalories": "Check calorie budget",
+  "calorieResult": "Calorie check: {{status}}. {{remaining}} kcal would remain.",
+  "calorieUnavailable": "Calorie check is unavailable. Intake has not been changed.",
+  "unavailable": "unavailable",
+  "intakeStatus": {
+    "FITS": "within budget",
+    "OVER_BUDGET": "over budget",
+    "UNAVAILABLE": "unavailable"
+  },
+  "confirmConsumed": "Confirm I ate this",
+  "intakeConfirmed": "Intake confirmed. {{remaining}} kcal remain today.",
+  "intakeAlreadyRecorded": "Already recorded. {{remaining}} kcal remain today.",
+  "intakeConfirmFailed": "Could not confirm intake. Check your profile and connection.",
+  "viewerNeedsAcknowledgement": "Acknowledge the caution above to load the 3D model.",
+  "arTargetMissing": "The compiled marker target is missing. The screen-locked 3D viewer remains available.",
+  "arStarting": "Loading marker AR...",
+  "arCameraStarted": "Camera started. Point it at the printed marker.",
+  "arStartFailed": "Marker AR could not start. Use the 3D viewer above.",
+  "arStopped": "Marker AR stopped.",
+  "markerArTitle": "Marker-anchored AR",
+  "startMarkerAr": "Start marker AR",
+  "stopMarkerAr": "Stop camera",
+  "printMarkerCard": "Open printable marker card"
 }

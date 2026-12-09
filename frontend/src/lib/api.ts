@@ -7,6 +7,8 @@ export type Dish = {
   category: string
   calories: number
   allergens: string[]
+  ingredients: string[]
+  traceFlags: Array<{ allergenId: string; flag: string }>
   thumbnail: string
   modelUrl: string
 }
@@ -22,6 +24,8 @@ export type Profile = {
   calorieGoal: number
 }
 
+export type ProfileInput = Pick<Profile, 'language' | 'allergens' | 'dietType' | 'calorieGoal'>
+
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`Request failed: ${response.status}`)
@@ -30,7 +34,7 @@ async function getJson<T>(url: string): Promise<T> {
 
 export const api = {
   profile: () => getJson<Profile>('/api/v1/profile/me'),
-  completeProfile: () => fetch('/api/v1/profile/complete', { method: 'POST' }).then((response) => {
+  completeProfile: (profile: ProfileInput) => fetch('/api/v1/profile/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) }).then((response) => {
     if (!response.ok) throw new Error(`Request failed: ${response.status}`)
     return response.json() as Promise<Profile>
   }),

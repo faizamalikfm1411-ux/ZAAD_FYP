@@ -1,11 +1,17 @@
 import type { Dish, Profile } from '../lib/api'
+import { evaluateAllergens } from './allergen-engine'
 
-export type SafetyResult = 'SAFE' | 'CAUTION' | 'DANGER'
+export type SafetyResult = 'SAFE' | 'CAUTION' | 'DANGER' | 'DATA_UNAVAILABLE'
+
+export function shouldMountViewer(result: SafetyResult, cautionAcknowledged: boolean) {
+  return result === 'SAFE' || result === 'CAUTION' && cautionAcknowledged
+}
 
 export function getDishSafety(dish: Dish, profile: Profile): SafetyResult {
-  const profileAllergens = new Set(profile.allergens.map((item) => item.toLowerCase()))
-  const dishAllergens = dish.allergens.map((item) => item.toLowerCase())
-  if (dishAllergens.some((item) => profileAllergens.has(item))) return 'DANGER'
-  if (dishAllergens.length > 0) return 'CAUTION'
-  return 'SAFE'
+  return evaluateAllergens({
+    ingredients: dish.ingredients,
+    allergens: dish.allergens,
+    profileAllergens: profile.allergens,
+    traces: dish.traceFlags,
+  })
 }
