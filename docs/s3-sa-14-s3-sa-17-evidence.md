@@ -7,7 +7,7 @@
 - Artwork preview: `frontend/public/ar-demo/marker-card.png`.
 - Setup and target compile instructions: `frontend/public/ar-demo/README.md`.
 - Safety demonstrations: the React screen uses the shared rules contract. SAFE displays the preview; CAUTION requires acknowledgement; DANGER and unavailable data block the viewer. The calorie evaluation is read-only. Consumption changes only through the explicitly labelled confirmation control.
-- Frontend checks: `npm run build`, `npm run lint`, and `npm test` passed. The suite reports 46 passing tests.
+- Frontend checks: `npx oxlint src` and `npm test` passed. The suite reports 46 passing tests. TypeScript compilation passed during `npm run build`, but Vite/Rolldown and PWA generation then failed with an environment out-of-memory error, so a completed production build is still pending.
 
 Physical phone tracking evidence still must be recorded by pointing a real phone at the physically printed card. Do not mark the physical pass criteria complete until that run is observed and its copied test log is attached.
 

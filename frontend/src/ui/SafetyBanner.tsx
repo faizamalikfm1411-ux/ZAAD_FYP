@@ -16,7 +16,7 @@ export default function SafetyBanner({ result, dishName, alternative, acknowledg
   const isUnavailable = result === 'DATA_UNAVAILABLE'
 
   return (
-    <div className={`safety-banner safety-banner-${result.toLowerCase()}`} role={isDanger || isUnavailable ? 'alert' : 'status'}>
+    <div className={`safety-banner safety-banner-${result.toLowerCase()}`} role={isDanger || isUnavailable ? 'alert' : 'status'} aria-live={isDanger || isUnavailable ? 'assertive' : 'polite'} data-safety-result={result}>
       <div className="safety-banner-heading">
         <span className="safety-banner-icon" aria-hidden="true">{isDanger || isCaution || isUnavailable ? '!' : '✓'}</span>
         <strong>{t(`safety.${result}`)}</strong>
