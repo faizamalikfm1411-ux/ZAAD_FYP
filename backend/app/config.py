@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     llm_provider: str = "none"  # none | gemini
     llm_model: str = ""
     gemini_api_key: str = ""
+    # Taste memory store (S4-KF-21, FR-MEM-05): MongoDB is the Render default for persistence;
+    # ChromaDB stays optional via MEMORY_STORE=chroma with CHROMA_PATH.
+    memory_store: str = "mongo"  # mongo | chroma
+    chroma_path: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 
