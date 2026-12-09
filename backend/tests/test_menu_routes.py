@@ -123,3 +123,27 @@ def test_unknown_dish_is_404_with_dish_not_found(api):
     r = api.get("/dishes/nope", headers=auth(api))
     assert r.status_code == 404
     assert r.json() == {"code": "dish_not_found", "message": "Dish not found", "fieldErrors": []}
+
+
+def test_malformed_dish_by_id_is_404_not_500(api, db):
+    db.dishes.insert_one({"id": "broken", "lifecycle_state": "live"})
+    r = api.get("/dishes/broken", headers=auth(api))
+    assert r.status_code == 404
+    assert r.json() == {"code": "dish_not_found", "message": "Dish not found", "fieldErrors": []}
+
+
+def test_dish_by_id_db_outage_is_not_disguised_as_404(api, monkeypatch):
+    from fastapi.testclient import TestClient
+    from pymongo.errors import PyMongoError
+    from app.main import app
+
+    headers = auth(api)
+
+    def db_down(dish_id):
+        raise PyMongoError("database unavailable")
+
+    monkeypatch.setattr(stores, "get_dish", db_down)
+    with TestClient(app, raise_server_exceptions=False) as raw_client:
+        r = raw_client.get("/dishes/d1", headers=headers)
+    assert r.status_code == 500
+    assert r.status_code != 404

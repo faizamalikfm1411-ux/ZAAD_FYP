@@ -161,6 +161,51 @@ def get_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+_REQUIRED_RISK_CONDITIONS = {
+    "confirmed_match",
+    "data_missing_stale_or_unverified",
+    "trace_or_cross_contact_flag",
+    "no_match_no_trace",
+}
+
+
+def _validate_rules(rules: object) -> dict:
+    if not isinstance(rules, dict):
+        raise ValueError("rules must be a JSON object")
+    if not isinstance(rules.get("rulesVersion"), str) or not rules["rulesVersion"].strip():
+        raise ValueError("rulesVersion missing or invalid")
+    allergens = rules.get("allergens")
+    if not isinstance(allergens, list) or not allergens or not all(
+        isinstance(a, dict)
+        and isinstance(a.get("id"), str) and a["id"]
+        and isinstance(a.get("nameEn"), str)
+        and isinstance(a.get("directNames"), list)
+        and isinstance(a.get("hiddenNames"), list)
+        for a in allergens
+    ):
+        raise ValueError("allergens missing or invalid")
+    trace_flags = rules.get("traceFlags")
+    if not isinstance(trace_flags, list) or not trace_flags or not all(
+        isinstance(f, str) and f for f in trace_flags
+    ):
+        raise ValueError("traceFlags missing or invalid")
+    risk_rules = rules.get("riskRules")
+    if not isinstance(risk_rules, list) or not risk_rules or not all(
+        isinstance(r, dict)
+        and isinstance(r.get("condition"), str)
+        and isinstance(r.get("blocked"), bool)
+        and isinstance(r.get("requiresStaffConfirmation"), bool)
+        for r in risk_rules
+    ):
+        raise ValueError("riskRules missing or invalid")
+    if not _REQUIRED_RISK_CONDITIONS.issubset({r["condition"] for r in risk_rules}):
+        raise ValueError("riskRules missing required conditions")
+    matching = rules.get("matching")
+    if not isinstance(matching, dict) or not isinstance(matching.get("pluralSuffixes"), list):
+        raise ValueError("matching.pluralSuffixes missing or invalid")
+    return rules
+
+
 @lru_cache(maxsize=1)
 def _load_rules() -> dict:
     return load_default_rules()
@@ -168,8 +213,8 @@ def _load_rules() -> dict:
 
 def get_rules() -> dict:
     try:
-        return _load_rules()
-    except (OSError, ValueError) as exc:
+        return _validate_rules(_load_rules())
+    except (OSError, ValueError, KeyError) as exc:
         # No rules means no verdict. Never fall back to an empty rule set.
         raise HTTPException(status_code=503, detail="rules_unavailable") from exc
 

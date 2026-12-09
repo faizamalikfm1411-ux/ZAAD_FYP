@@ -1,6 +1,8 @@
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends
+from pydantic import ValidationError
 
 from app import stores
 from app.api_schemas import DishOut, LocalizedTextOut, MenuOut, NutritionOut
@@ -8,6 +10,7 @@ from app.auth import get_current_user_id
 from app.errors import ApiError
 from app.schemas import Dish
 
+log = logging.getLogger("zaad")
 router = APIRouter(tags=["Menu"])
 
 # An empty menu reports the oldest possible time, so a client comparing
@@ -56,7 +59,11 @@ def read_menu(_: str = Depends(get_current_user_id)):
 
 @router.get("/dishes/{dish_id}", response_model=DishOut)
 def read_dish(dish_id: str, _: str = Depends(get_current_user_id)):
-    dish = stores.get_dish(dish_id)
+    try:
+        dish = stores.get_dish(dish_id)
+    except ValidationError as exc:
+        log.warning("Skipping unreadable dish record %r: %s", dish_id, exc)
+        raise ApiError(404, "dish_not_found", "Dish not found")
     if dish is None or dish.lifecycle_state != "live":
         raise ApiError(404, "dish_not_found", "Dish not found")
     return to_dish_out(dish)

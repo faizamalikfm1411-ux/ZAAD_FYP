@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
+import pytest
+
 from app import stores
 from app.api import deps
 from app.schemas import Dish, LocalizedText, Nutrition
@@ -171,6 +173,46 @@ def test_missing_rules_file_is_503_not_a_verdict(api, monkeypatch):
     assert r.status_code == 503
     assert r.json()["code"] == "rules_unavailable"
     assert r.json()["detail"] == "rules_unavailable"
+
+
+@pytest.mark.parametrize(
+    "mutator",
+    [
+        lambda r: {k: v for k, v in r.items() if k != "allergens"},
+        lambda r: {k: v for k, v in r.items() if k != "traceFlags"},
+        lambda r: {**r, "allergens": []},
+        lambda r: {**r, "allergens": "not-a-list"},
+        lambda r: {**r, "riskRules": []},
+        lambda _r: ["not-a-dict"],
+    ],
+    ids=[
+        "missing-allergens",
+        "missing-traceFlags",
+        "empty-allergens",
+        "invalid-allergens-type",
+        "empty-riskRules",
+        "non-dict-rules",
+    ],
+)
+def test_structurally_malformed_rules_return_503_rules_unavailable(api, monkeypatch, mutator):
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish())
+    broken = mutator(deps.load_default_rules())
+    monkeypatch.setattr(deps, "_load_rules", lambda: broken)
+    r = check(api, headers)
+    assert r.status_code == 503
+    assert r.json()["code"] == "rules_unavailable"
+    assert r.json()["detail"] == "rules_unavailable"
+
+
+def test_valid_rules_load_and_evaluate_normally(api):
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish())
+    rules = deps.get_rules()
+    assert rules["rulesVersion"] == "0.5.0"
+    r = check(api, headers)
+    assert r.status_code == 200
+    assert r.json()["status"] == "SAFE"
 
 
 def test_existing_routes_still_work(api):
