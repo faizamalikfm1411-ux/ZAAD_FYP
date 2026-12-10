@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import stores
-from app.api import allergy_router, intake_router
+from app.api import allergy_router, intake_router, rules_router
 from app.config import settings
 from app.db import ping_db
 from app.errors import register_error_handlers
@@ -42,6 +42,7 @@ app.include_router(profile_router)
 app.include_router(menu_router)
 app.include_router(allergy_router)
 app.include_router(intake_router)
+app.include_router(rules_router)
 
 
 @app.get("/health")
