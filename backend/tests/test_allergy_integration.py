@@ -205,6 +205,88 @@ def test_structurally_malformed_rules_return_503_rules_unavailable(api, monkeypa
     assert r.json()["detail"] == "rules_unavailable"
 
 
+def _mutate_first_allergen(rules: dict, **updates) -> dict:
+    allergens = [dict(a) for a in rules["allergens"]]
+    allergens[0] = {**allergens[0], **updates}
+    return {**rules, "allergens": allergens}
+
+
+def _drop_first_allergen_key(rules: dict, key: str) -> dict:
+    allergens = [dict(a) for a in rules["allergens"]]
+    allergens[0].pop(key, None)
+    return {**rules, "allergens": allergens}
+
+
+@pytest.mark.parametrize(
+    "mutator",
+    [
+        lambda r: {k: v for k, v in r.items() if k != "schemaVersion"},
+        lambda r: {**r, "schemaVersion": 2},
+        lambda r: {**r, "schemaVersion": True},
+        lambda r: {**r, "schemaVersion": "1"},
+        lambda r: {**r, "rulesVersion": ""},
+        lambda r: {**r, "rulesVersion": 123},
+        lambda r: _mutate_first_allergen(r, directNames=[123]),
+        lambda r: _mutate_first_allergen(r, directNames=[""]),
+        lambda r: _mutate_first_allergen(r, hiddenNames=[123]),
+        lambda r: _mutate_first_allergen(r, hiddenNames=["   "]),
+        lambda r: {**r, "matching": {**r["matching"], "pluralSuffixes": [123]}},
+        lambda r: {**r, "matching": {**r["matching"], "pluralSuffixes": [""]}},
+        lambda r: {**r, "matching": {**r["matching"], "pluralSuffixes": ["("]}},
+        lambda r: _mutate_first_allergen(r, namesUr="not-a-dict"),
+        lambda r: _drop_first_allergen_key(r, "namesUr"),
+        lambda r: _mutate_first_allergen(r, namesUr={"flour": 123}),
+        lambda r: _mutate_first_allergen(r, nameUr=123),
+    ],
+    ids=[
+        "missing-schemaVersion",
+        "unsupported-schemaVersion",
+        "boolean-schemaVersion",
+        "string-schemaVersion",
+        "empty-rulesVersion",
+        "non-string-rulesVersion",
+        "non-string-directNames-element",
+        "empty-string-directNames-element",
+        "non-string-hiddenNames-element",
+        "empty-string-hiddenNames-element",
+        "non-string-pluralSuffixes-element",
+        "empty-string-pluralSuffixes-element",
+        "invalid-regex-pluralSuffixes-element",
+        "non-dict-namesUr",
+        "missing-namesUr",
+        "non-string-namesUr-value",
+        "non-string-nameUr",
+    ],
+)
+def test_strict_rules_validation_rejects_malformed_fields_with_503(api, monkeypatch, mutator):
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish())
+    broken = mutator(deps.load_default_rules())
+    monkeypatch.setattr(deps, "_load_rules", lambda: broken)
+    r = check(api, headers)
+    assert r.status_code == 503
+    assert r.json()["code"] == "rules_unavailable"
+    assert r.json()["detail"] == "rules_unavailable"
+
+
+def test_invalid_json_rules_file_returns_503_rules_unavailable(api, tmp_path, monkeypatch):
+    from app.guardian import engine
+
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish())
+    bad_file = tmp_path / "safety-rules.json"
+    bad_file.write_text("{not valid json", encoding="utf-8")
+    monkeypatch.setattr(engine, "DEFAULT_RULES", bad_file)
+    deps._load_rules.cache_clear()
+    try:
+        r = check(api, headers)
+    finally:
+        deps._load_rules.cache_clear()
+    assert r.status_code == 503
+    assert r.json()["code"] == "rules_unavailable"
+    assert r.json()["detail"] == "rules_unavailable"
+
+
 def test_valid_rules_load_and_evaluate_normally(api):
     headers = login_headers(api)
     stores.upsert_dish(make_dish())

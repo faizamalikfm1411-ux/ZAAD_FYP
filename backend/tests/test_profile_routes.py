@@ -148,3 +148,61 @@ def test_more_than_ten_allergen_ids_is_rejected(api, headers):
     r = api.put("/profile", json=bad, headers=headers)
     assert r.status_code == 422
     assert field_codes(r) == {"allergenIds": "too_long"}
+
+
+@pytest.mark.parametrize(
+    "mutator",
+    [
+        lambda _r: ["not-a-dict"],
+        lambda r: {**r, "allergens": "not-a-list"},
+        lambda r: {**r, "allergens": []},
+    ],
+    ids=["non-dict-rules", "non-list-allergens", "empty-allergens"],
+)
+@pytest.mark.parametrize(
+    "allergen_ids",
+    [["dairy", "nuts"], []],
+    ids=["with-allergens", "empty-profile-allergens"],
+)
+def test_put_profile_malformed_rules_return_503_never_500_or_200(
+    api, headers, monkeypatch, mutator, allergen_ids
+):
+    from app.api import deps
+
+    broken = mutator(deps.load_default_rules())
+    monkeypatch.setattr(deps, "_load_rules", lambda: broken)
+    r = api.put("/profile", json={**GOOD_PROFILE, "allergenIds": allergen_ids}, headers=headers)
+    assert r.status_code == 503
+    assert r.json()["code"] == "rules_unavailable"
+    assert r.json()["detail"] == "rules_unavailable"
+    assert api.get("/profile", headers=headers).status_code == 404
+
+
+def test_put_profile_invalid_json_rules_returns_503(api, headers, tmp_path, monkeypatch):
+    from app.api import deps
+    from app.guardian import engine
+
+    bad_file = tmp_path / "safety-rules.json"
+    bad_file.write_text("{broken json", encoding="utf-8")
+    monkeypatch.setattr(engine, "DEFAULT_RULES", bad_file)
+    deps._load_rules.cache_clear()
+    try:
+        r = api.put("/profile", json=GOOD_PROFILE, headers=headers)
+    finally:
+        deps._load_rules.cache_clear()
+    assert r.status_code == 503
+    assert r.json()["code"] == "rules_unavailable"
+    assert r.json()["detail"] == "rules_unavailable"
+    assert api.get("/profile", headers=headers).status_code == 404
+
+
+def test_rule_ids_helpers_reject_malformed_rules(monkeypatch):
+    from app import rule_ids
+    from app.api import deps
+
+    for broken in (["not-a-dict"], {**deps.load_default_rules(), "allergens": "bad"}, {**deps.load_default_rules(), "allergens": []}):
+        monkeypatch.setattr(rule_ids, "rules", lambda b=broken: b)
+        with pytest.raises(ValueError):
+            rule_ids.allergen_ids()
+        with pytest.raises(ValueError):
+            rule_ids.trace_flags()

@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from app import stores
+from app.api import deps
 from app.api_schemas import ProfileIn, ProfileOut
 from app.auth import get_current_user_id
 from app.errors import ApiError
@@ -41,11 +42,15 @@ def read_profile(user_id: str = Depends(get_current_user_id)):
 
 
 @router.put("/profile", response_model=ProfileOut)
-def save_profile(body: ProfileIn, user_id: str = Depends(get_current_user_id)):
+def save_profile(
+    body: ProfileIn,
+    user_id: str = Depends(get_current_user_id),
+    loaded_rules: dict = Depends(deps.get_rules),
+):
     try:
-        known = allergen_ids()
-    except (OSError, ValueError, KeyError):
-        raise ApiError(503, "rules_unavailable", "Safety rules are unavailable")
+        known = allergen_ids(loaded_rules)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        raise HTTPException(status_code=503, detail="rules_unavailable") from exc
 
     unknown = [
         {

@@ -1,16 +1,15 @@
-from functools import lru_cache
-
-from app.guardian import load_default_rules
+from app.api import deps
 
 
-@lru_cache(maxsize=1)
 def rules() -> dict:
-    return load_default_rules()
+    return deps._validate_rules(deps._load_rules())
 
 
-def allergen_ids() -> set[str]:
-    return {a["id"] for a in rules()["allergens"]}
+def allergen_ids(loaded: dict | None = None) -> set[str]:
+    validated = deps._validate_rules(rules() if loaded is None else loaded)
+    return {a["id"] for a in validated["allergens"]}
 
 
-def trace_flags() -> set[str]:
-    return set(rules()["traceFlags"])
+def trace_flags(loaded: dict | None = None) -> set[str]:
+    validated = deps._validate_rules(rules() if loaded is None else loaded)
+    return set(validated["traceFlags"])

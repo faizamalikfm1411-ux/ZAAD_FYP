@@ -12,6 +12,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+import re
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
@@ -161,6 +162,8 @@ def get_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+_SUPPORTED_SCHEMA_VERSION = 1
+
 _REQUIRED_RISK_CONDITIONS = {
     "confirmed_match",
     "data_missing_stale_or_unverified",
@@ -169,24 +172,45 @@ _REQUIRED_RISK_CONDITIONS = {
 }
 
 
+def _is_non_empty_str(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _is_non_empty_str_list(value: object) -> bool:
+    return isinstance(value, list) and all(_is_non_empty_str(item) for item in value)
+
+
 def _validate_rules(rules: object) -> dict:
     if not isinstance(rules, dict):
         raise ValueError("rules must be a JSON object")
-    if not isinstance(rules.get("rulesVersion"), str) or not rules["rulesVersion"].strip():
+    schema_version = rules.get("schemaVersion")
+    if type(schema_version) is not int or schema_version != _SUPPORTED_SCHEMA_VERSION:
+        raise ValueError("schemaVersion missing or unsupported")
+    if not _is_non_empty_str(rules.get("rulesVersion")):
         raise ValueError("rulesVersion missing or invalid")
     allergens = rules.get("allergens")
-    if not isinstance(allergens, list) or not allergens or not all(
-        isinstance(a, dict)
-        and isinstance(a.get("id"), str) and a["id"]
-        and isinstance(a.get("nameEn"), str)
-        and isinstance(a.get("directNames"), list)
-        and isinstance(a.get("hiddenNames"), list)
-        for a in allergens
-    ):
+    if not isinstance(allergens, list) or not allergens:
         raise ValueError("allergens missing or invalid")
+    for a in allergens:
+        if not isinstance(a, dict):
+            raise ValueError("allergens entry must be an object")
+        if not _is_non_empty_str(a.get("id")) or not _is_non_empty_str(a.get("nameEn")):
+            raise ValueError("allergens id or nameEn missing or invalid")
+        name_ur = a.get("nameUr")
+        if name_ur is not None and not _is_non_empty_str(name_ur):
+            raise ValueError("allergens nameUr invalid")
+        names_ur = a.get("namesUr")
+        if not isinstance(names_ur, dict) or not all(
+            _is_non_empty_str(k) and _is_non_empty_str(v) for k, v in names_ur.items()
+        ):
+            raise ValueError("allergens namesUr missing or invalid")
+        direct_names = a.get("directNames")
+        hidden_names = a.get("hiddenNames")
+        if not _is_non_empty_str_list(direct_names) or not _is_non_empty_str_list(hidden_names):
+            raise ValueError("allergens directNames or hiddenNames invalid")
     trace_flags = rules.get("traceFlags")
     if not isinstance(trace_flags, list) or not trace_flags or not all(
-        isinstance(f, str) and f for f in trace_flags
+        _is_non_empty_str(f) for f in trace_flags
     ):
         raise ValueError("traceFlags missing or invalid")
     risk_rules = rules.get("riskRules")
@@ -201,8 +225,15 @@ def _validate_rules(rules: object) -> dict:
     if not _REQUIRED_RISK_CONDITIONS.issubset({r["condition"] for r in risk_rules}):
         raise ValueError("riskRules missing required conditions")
     matching = rules.get("matching")
-    if not isinstance(matching, dict) or not isinstance(matching.get("pluralSuffixes"), list):
+    if not isinstance(matching, dict):
+        raise ValueError("matching missing or invalid")
+    plural_suffixes = matching.get("pluralSuffixes")
+    if not _is_non_empty_str_list(plural_suffixes):
         raise ValueError("matching.pluralSuffixes missing or invalid")
+    try:
+        re.compile("|".join(plural_suffixes))
+    except re.error as exc:
+        raise ValueError("matching.pluralSuffixes contains invalid regex") from exc
     return rules
 
 
