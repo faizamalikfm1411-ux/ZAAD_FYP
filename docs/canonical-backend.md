@@ -137,7 +137,7 @@ python shared/rules/validate_rules.py
 # 2. Run shared rules loader and schema tests (41 tests)
 python -m pytest shared/rules -q
 
-# 3. Run backend tests (441 tests; set a test-only JWT_SECRET)
+# 3. Run backend tests (449 tests; set a test-only JWT_SECRET)
 cd backend
 $env:JWT_SECRET = "ci-test-secret-at-least-32-characters-long"
 python -m pytest -q
