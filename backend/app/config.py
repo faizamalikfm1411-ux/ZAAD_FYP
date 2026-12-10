@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     llm_provider: str = "none"  # none | gemini
     llm_model: str = ""
     gemini_api_key: str = ""
+    # Public static assets use the existing S2-FM-08 storage, outside the API.
+    model_storage_url: str = ""
+    ar_marker_target_url: str = ""
+    ar_marker_card_url: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 

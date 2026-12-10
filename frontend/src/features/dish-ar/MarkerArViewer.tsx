@@ -11,6 +11,8 @@ declare global {
 
 const aframeUrl = 'https://aframe.io/releases/1.5.0/aframe.min.js'
 const mindArUrl = 'https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js'
+const markerTargetUrl = import.meta.env.VITE_AR_MARKER_TARGET_URL?.trim()
+const markerCardUrl = import.meta.env.VITE_AR_MARKER_CARD_URL?.trim()
 
 function loadScript(src: string) {
   const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`)
@@ -36,7 +38,11 @@ export default function MarkerArViewer({ modelUrl }: Props) {
     if (!host.current || starting || activeScene) return
     setStarting(true)
     try {
-      const target = await fetch('/ar-demo/targets.mind', { method: 'HEAD' })
+      if (!markerTargetUrl) {
+        setStatus(t('arTargetMissing'))
+        return
+      }
+      const target = await fetch(markerTargetUrl, { method: 'HEAD', cache: 'no-store' })
       if (!target.ok) {
         setStatus(t('arTargetMissing'))
         return
@@ -49,7 +55,7 @@ export default function MarkerArViewer({ modelUrl }: Props) {
       scene.setAttribute('embedded', '')
       scene.setAttribute('vr-mode-ui', 'enabled: false')
       scene.setAttribute('device-orientation-permission-ui', 'enabled: false')
-      scene.setAttribute('mindar-image', 'imageTargetSrc: /ar-demo/targets.mind; autoStart: false; uiScanning: false; uiLoading: false; maxTrack: 1')
+      scene.setAttribute('mindar-image', `imageTargetSrc: ${markerTargetUrl}; autoStart: false; uiScanning: false; uiLoading: false; maxTrack: 1`)
       scene.style.width = '100%'
       scene.style.height = '55vh'
       scene.style.minHeight = '320px'
@@ -108,7 +114,7 @@ export default function MarkerArViewer({ modelUrl }: Props) {
           {starting ? t('arStarting') : t('startMarkerAr')}
         </button>
         {activeScene && <button type="button" className="device-button" onClick={stop}>{t('stopMarkerAr')}</button>}
-        <a href="/ar-demo/marker-card.pdf" target="_blank" rel="noreferrer">{t('printMarkerCard')}</a>
+        {markerCardUrl && <a href={markerCardUrl} target="_blank" rel="noreferrer">{t('printMarkerCard')}</a>}
       </div>
       {status && <p role="status" className="api-state">{status}</p>}
       <div ref={host} className="marker-ar-stage" />
