@@ -42,6 +42,7 @@ class ToolContext:
     fingerprint: dict | None = None
     language: str = "en"
     query: dict | None = None
+    hunger: int | None = None
     offered: list[str] = field(default_factory=list)  # SAFE dish ids the agent surfaced, in order
     card_reasons: dict[str, str] = field(default_factory=dict)  # localized reasons from recommend()
 
@@ -216,8 +217,9 @@ def _recommend(ctx, a):
     limit = a.get("limit", 3)
 
     def rank(q):
+        eff_hunger = a.get("hunger") if a.get("hunger") is not None else ctx.hunger
         return recommend(ctx.dishes, lambda d: _verdict(ctx, d), goal=goal, remaining=r,
-                         fingerprint=ctx.fingerprint, hour=ctx.hour, hunger=a.get("hunger"), query=q, limit=limit)
+                         fingerprint=ctx.fingerprint, hour=ctx.hour, hunger=eff_hunger, query=q, limit=limit)
 
     by_id = {d["id"]: d for d in ctx.dishes}
 
