@@ -7,7 +7,7 @@
 - Artwork preview: `frontend/public/ar-demo/marker-card.png`.
 - Setup and target compile instructions: `frontend/public/ar-demo/README.md`.
 - Safety demonstrations: the React screen uses the shared rules contract. SAFE displays the preview; CAUTION requires acknowledgement; DANGER and unavailable data block the viewer. The calorie evaluation is read-only. Consumption changes only through the explicitly labelled confirmation control.
-- Frontend checks: `npx oxlint src` and `npm test` passed. The suite reports 46 passing tests. TypeScript compilation passed during `npm run build`, but Vite/Rolldown and PWA generation then failed with an environment out-of-memory error, so a completed production build is still pending.
+- Frontend checks: `npx oxlint src` passed previously. On 2026-12-12, `npm test` passed all 46 tests and `npm run build` completed with the published AR URLs and mocks disabled, including PWA generation. This resolves the earlier local build failure. Live staging remains unverified; see `docs/s4-hb-03-staging-phone-check.md`.
 
 Physical phone tracking evidence still must be recorded by pointing a real phone at the physically printed card. Do not mark the physical pass criteria complete until that run is observed and its copied test log is attached.
 
