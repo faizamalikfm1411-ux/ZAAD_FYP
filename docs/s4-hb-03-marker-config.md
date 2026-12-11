@@ -11,6 +11,8 @@ Published on 2026-12-12 in asset commit `e821770` after repository collaborator 
 
 These checks verify static delivery and file integrity. They do not establish physical phone tracking or staging deployment configuration.
 
+The local production build and 46 frontend tests passed on 2026-12-12 with the published AR URLs and mocks disabled for the build. Live staging and physical phone checks remain outstanding. See [staging and phone verification](s4-hb-03-staging-phone-check.md) for exact setup, observed evidence, and the phone checklist.
+
 Source: Sara Amin's `zaad-ar-test` repository, commit `4031fd15a8ed38abfcd8bbc139b16ead87af5d73`. The target is copied without recompilation. SHA-256: `1115f3a61f829a1f0014c8b9d266851b7a15446251ac07786950d34ed9557aa3` (870404 bytes). Use target index 0 and the matching v2 print card.
 
 ## Configuration
