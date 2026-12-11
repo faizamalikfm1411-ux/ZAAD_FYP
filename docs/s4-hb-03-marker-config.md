@@ -2,7 +2,14 @@
 
 The S2-SA-04 v2 target and matching print PDF are prepared under `models/markers/` in a checkout of the existing `faizamalikfm1411-ux/zaad-assets` repository. S2-FM-08 storage and hosting are unchanged. The API does not proxy the files.
 
-Publication is pending: asset commit `e821770` is local. GitHub rejected its push with HTTP 403 because the signed-in account `Hamna-21` lacks write permission to `zaad-assets`. The user confirmed team permission to publish both files. The configured URLs are intended destinations, not verified live resources. An owner must grant repository write access or publish the prepared asset commit, then verify the URLs after the existing Pages deployment completes.
+Published on 2026-12-12 in asset commit `e821770` after repository collaborator access was accepted. Both hosted files returned HTTP 200, with `Access-Control-Allow-Origin: *`, and their downloaded SHA-256 hashes matched the originals. Team permission to publish both files is confirmed. Existing S2-FM-08 storage and hosting were not changed.
+
+| Hosted file | Bytes | Content type | SHA-256 |
+| --- | ---: | --- | --- |
+| [Marker target](https://faizamalikfm1411-ux.github.io/zaad-assets/models/markers/s2-sa-04-v2.mind) | 870404 | application/octet-stream | `1115f3a61f829a1f0014c8b9d266851b7a15446251ac07786950d34ed9557aa3` |
+| [Matching print PDF](https://faizamalikfm1411-ux.github.io/zaad-assets/models/markers/s2-sa-04-v2-print.pdf) | 333090 | application/pdf | `8d4e58cdfb30cefaa165d0907409a592ea5660f59743cbb179fd42a7e576bf0c` |
+
+These checks verify static delivery and file integrity. They do not establish physical phone tracking or staging deployment configuration.
 
 Source: Sara Amin's `zaad-ar-test` repository, commit `4031fd15a8ed38abfcd8bbc139b16ead87af5d73`. The target is copied without recompilation. SHA-256: `1115f3a61f829a1f0014c8b9d266851b7a15446251ac07786950d34ed9557aa3` (870404 bytes). Use target index 0 and the matching v2 print card.
 
