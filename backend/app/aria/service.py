@@ -15,9 +15,10 @@ import re
 from datetime import datetime
 
 from app import llm
+from app.api import deps
 from app.api.allergy import guardian_result
 from app.health import IntakeError, evaluate_dish_budget, new_session
-from app.recommend import reasons_text, recommend
+from app.recommend import daypart, reasons_text, recommend, with_text
 
 from . import agent as agent_mod
 from . import templates as T
@@ -186,11 +187,19 @@ def rank_safe_dishes(safe: list[dict], session: dict | None) -> list[tuple[dict,
     return out
 
 
+def _local_hour(now: datetime, hour: int | None) -> int:
+    """Resolve local hour in deps.DAY_TZ (Asia/Karachi) when hour is omitted.
+    Timezone-aware datetimes are converted to deps.DAY_TZ; naive datetimes keep their wall hour."""
+    if hour is not None:
+        return hour
+    return now.astimezone(deps.DAY_TZ).hour if now.tzinfo is not None else now.hour
+
+
 def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict | None, rules: dict,
             now: datetime, language: str, fingerprint: dict | None = None, hour: int | None = None,
-            query: dict | None = None) -> dict:
+            query: dict | None = None, hunger: int | None = None) -> dict:
     """Synchronous part: Guardian verdicts and dish cards. Safe to run in a thread pool.
-    Cards come from the recommendation ranking (budget, taste fingerprint, time of day), SAFE dishes only."""
+    Cards come from the recommendation ranking (budget, taste fingerprint, time of day, optional hunger), SAFE dishes only."""
     session = None
     if engine_profile is not None and session_src is not None:
         try:
@@ -232,9 +241,11 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
     if session is not None:
         goal = session["dailyGoal"]
         remaining = goal - sum(e["calories"] for e in session["consumed"])
+    eff_hour = _local_hour(now, hour)
     def rank(q):
         return recommend(dishes, lambda d: verdicts.get(d.get("id"), "UNAVAILABLE"), goal=goal, remaining=remaining,
-                         fingerprint=fingerprint, hour=now.hour if hour is None else hour, query=q, limit=MAX_CARDS)
+                         fingerprint=fingerprint, hour=eff_hour, hunger=hunger,
+                         query=q, limit=MAX_CARDS)
     res = rank(query)
     if res["status"] == "NO_MATCH" and query:
         res = rank(None)  # the request cannot be matched (for example "spicy" with no spice data): still suggest something
@@ -242,6 +253,75 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
     names = [dish_names[i["dishId"]]["en"] or i["dishId"] for i in res["items"]]
     return {"cards": cards, "names": names, "hidden_names": hidden_names, "hidden_display": hidden_display,
             "hidden_aliases": hidden_aliases, "dish_names": dish_names, "safe_names": safe_names}
+
+
+def proactive_recommend(
+    dishes: list[dict],
+    engine_profile: dict | None,
+    session_src: dict | None,
+    rules: dict,
+    now: datetime,
+    language: str,
+    fingerprint: dict | None = None,
+    hour: int | None = None,
+    hunger: int | None = None,
+    limit: int = MAX_CARDS,
+) -> dict:
+    """Deterministic proactive recommendation without an explicit chat prompt or LLM call (FR-REC-01..07, 13).
+
+    Guardian runs first on every dish: only SAFE, complete dishes within the remaining calorie budget are eligible.
+    Incorporates time-of-day (daypart), optional customer hunger level (1-5), and taste fingerprint when available.
+    """
+    session = None
+    if engine_profile is not None and session_src is not None:
+        try:
+            session = new_session(session_src.get("dailyCalorieGoal"), session_src.get("dietType"))
+            session["consumed"] = list(session_src.get("consumed", []))
+        except IntakeError:
+            session = None
+    verdicts: dict[str | None, str] = {}
+    dish_names: dict[str | None, dict[str, str]] = {}
+    for d in dishes:
+        verdicts[d.get("id")] = guardian_result(d, engine_profile, rules, now)["status"]
+        dish_names[d.get("id")] = {
+            "en": str(d.get("nameEn") or "").strip(),
+            "ur": str(d.get("nameUr") or "").strip(),
+        }
+    goal = remaining = None
+    if session is not None:
+        goal = session["dailyGoal"]
+        remaining = goal - sum(e["calories"] for e in session["consumed"])
+    eff_hour = _local_hour(now, hour)
+    part = daypart(eff_hour)
+    raw = recommend(
+        dishes,
+        lambda d: verdicts.get(d.get("id"), "UNAVAILABLE"),
+        goal=goal,
+        remaining=remaining,
+        fingerprint=fingerprint,
+        hour=eff_hour,
+        hunger=hunger,
+        query=None,
+        limit=limit,
+    )
+    rendered = with_text(raw, language)
+    cards = [
+        {"dishId": i["dishId"], "reason": i["reasons"][0], "reasons": i["reasons"]}
+        for i in rendered["items"]
+    ]
+    if rendered["status"] == "OK" and cards:
+        top = dish_names.get(cards[0]["dishId"], {})
+        top_name = (top.get("ur") if language == "ur" and top.get("ur") else top.get("en")) or cards[0]["dishId"]
+        message = T.SUGGEST[language].format(name=top_name)
+    else:
+        message = rendered["message"]
+    return {
+        "status": rendered["status"],
+        "daypart": part,
+        "hunger": hunger,
+        "dishCards": cards,
+        "message": message,
+    }
 
 
 def fallback_reply(language: str, cards: list) -> str:

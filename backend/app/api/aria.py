@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StrictInt
 
 from app.aria import service
 from app.aria.tools import ToolContext
@@ -21,9 +21,10 @@ class AriaRequest(BaseModel):
     message: str = Field(min_length=1, max_length=1000)
     inputMode: Literal["text", "voice"]
     language: Literal["en", "ur"]
+    hungerLevel: StrictInt | None = Field(default=None, ge=1, le=5)
 
 
-def _prepare(user_id, dishes, profiles, intake, rules, now, language, memory=None, message=""):
+def _prepare(user_id, dishes, profiles, intake, rules, now, language, memory=None, message="", hunger=None):
     profile = profiles.get(user_id)
     engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
     session_src = None
@@ -40,9 +41,9 @@ def _prepare(user_id, dishes, profiles, intake, rules, now, language, memory=Non
             fingerprint = None
     hour = now.astimezone(deps.DAY_TZ).hour
     query = parse_query(message)
-    prepared = service.prepare(all_dishes, engine_profile, session_src, rules, now, language, fingerprint, hour, query)
+    prepared = service.prepare(all_dishes, engine_profile, session_src, rules, now, language, fingerprint, hour, query, hunger)
     prepared["tool_ctx"] = ToolContext(dishes=all_dishes, engine_profile=engine_profile, session_src=session_src, rules=rules,
-                                       now=now, hour=hour, fingerprint=fingerprint, language=language, query=query)
+                                       now=now, hour=hour, fingerprint=fingerprint, language=language, query=query, hunger=hunger)
     return prepared
 
 
@@ -56,5 +57,5 @@ async def aria_message(body: AriaRequest,
                        now: datetime = Depends(deps.get_now),
                        provider=Depends(deps.get_llm_provider),
                        memory=Depends(deps.get_fingerprint_store)):
-    prepared = await run_in_threadpool(_prepare, user_id, dishes, profiles, intake, rules, now, body.language, memory, body.message)
+    prepared = await run_in_threadpool(_prepare, user_id, dishes, profiles, intake, rules, now, body.language, memory, body.message, body.hungerLevel)
     return await service.answer(body.message, body.language, prepared, provider)
