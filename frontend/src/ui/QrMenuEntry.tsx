@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import QRCode from 'qrcode'
 
@@ -13,16 +13,24 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
   const streamRef = useRef<MediaStream | null>(null)
   const scanId = useRef(0)
 
+  const releaseCamera = useCallback(() => {
+    scanId.current++
+    streamRef.current?.getTracks().forEach(track => track.stop())
+    streamRef.current = null
+    if (video.current) video.current.srcObject = null
+  }, [])
+
   useEffect(() => {
     let active = true
     void QRCode.toDataURL('ZAAD-TABLE-01', { width: 220, margin: 2 }).then((image) => { if (active) setQrImage(image) })
-    return () => { active = false; scanId.current++; streamRef.current?.getTracks().forEach((track) => track.stop()) }
-  }, [])
+    return () => {
+      active = false
+      releaseCamera()
+    }
+  }, [releaseCamera])
 
   function cancelScan() {
-    scanId.current++
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-    streamRef.current = null
+    releaseCamera()
     setStatus('idle')
   }
 
@@ -54,8 +62,7 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
         const result = await detector.detect(video.current)
         if (id !== scanId.current) return
         if (result.some((item) => item.rawValue.trim().toUpperCase() === 'ZAAD-TABLE-01')) {
-          stream.getTracks().forEach((track) => track.stop())
-          setStatus('idle')
+          cancelScan()
           onMenuOpen('ZAAD-TABLE-01')
           return
         }
@@ -65,8 +72,8 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
     } catch {
       if (id === scanId.current) setStatus('error')
     } finally {
-      stream?.getTracks().forEach((track) => track.stop())
-      if (id === scanId.current) streamRef.current = null
+      if (id === scanId.current) releaseCamera()
+      else stream?.getTracks().forEach(track => track.stop())
     }
   }
 
