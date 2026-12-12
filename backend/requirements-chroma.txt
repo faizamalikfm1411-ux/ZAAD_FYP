@@ -1,0 +1,2 @@
+# Only for MEMORY_STORE=chroma. Heavy: not needed on the Render free tier.
+chromadb

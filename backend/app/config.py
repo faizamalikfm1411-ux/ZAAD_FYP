@@ -15,6 +15,10 @@ class Settings(BaseSettings):
     model_storage_url: str = ""
     ar_marker_target_url: str = ""
     ar_marker_card_url: str = ""
+    # Taste memory store (S4-KF-21, FR-MEM-05): MongoDB is the Render default for persistence;
+    # ChromaDB stays optional via MEMORY_STORE=chroma with CHROMA_PATH.
+    memory_store: str = "mongo"  # mongo | chroma
+    chroma_path: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 
