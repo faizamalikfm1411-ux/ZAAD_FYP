@@ -5,6 +5,7 @@ allergen safety (that stays with the Guardian, FR-ALG-08) and is never sent to t
 """
 from __future__ import annotations
 
+import math
 from collections.abc import Callable, Iterable
 from datetime import datetime, timezone
 from typing import Any
@@ -30,6 +31,76 @@ def empty_fingerprint() -> dict[str, Any]:
     return {"version": FINGERPRINT_VERSION, "cuisine": {c: 0.0 for c in CATEGORIES}, "topCuisine": None,
             "spice": {"level": None, "samples": 0}, "portion": None, "rejectedDishIds": [],
             "eventCount": 0, "skippedEvents": 0}
+
+
+def _finite_number(value: Any) -> float | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    f = float(value)
+    return f if math.isfinite(f) else None
+
+
+def _non_negative_int(value: Any, default: int = 0) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        return default
+    return value if value >= 0 else default
+
+
+def normalize_fingerprint(raw: Any) -> dict[str, Any]:
+    """Return a canonical, deterministic copy of a taste fingerprint dict.
+
+    Ensures all expected keys exist in fixed order, numeric values are finite and
+    rounded consistently, and rejectedDishIds are deduplicated and sorted.
+    Raises ValueError if raw is not a dict.
+    """
+    if not isinstance(raw, dict):
+        raise ValueError("fingerprint must be a dict")
+
+    raw_version = raw.get("version", FINGERPRINT_VERSION)
+    version = (
+        raw_version
+        if (not isinstance(raw_version, bool) and isinstance(raw_version, int) and raw_version >= 1)
+        else FINGERPRINT_VERSION
+    )
+
+    raw_cuisine = raw.get("cuisine") if isinstance(raw.get("cuisine"), dict) else {}
+    cuisine: dict[str, float] = {}
+    for cat in CATEGORIES:
+        val = _finite_number(raw_cuisine.get(cat))
+        cuisine[cat] = round(val, 4) if (val is not None and val >= 0.0) else 0.0
+
+    raw_top = raw.get("topCuisine")
+    top_cuisine = raw_top if raw_top in CATEGORIES else None
+
+    raw_spice = raw.get("spice") if isinstance(raw.get("spice"), dict) else {}
+    spice_val = _finite_number(raw_spice.get("level"))
+    if spice_val is not None and 0.0 <= spice_val <= SPICE_MAX:
+        spice_level: float | None = round(spice_val, 3)
+        spice_samples = _non_negative_int(raw_spice.get("samples"), default=0)
+    else:
+        spice_level = None
+        spice_samples = 0
+
+    raw_portion = raw.get("portion")
+    portion = raw_portion if raw_portion in ("small", "medium", "large") else None
+
+    raw_rejected = raw.get("rejectedDishIds")
+    rejected_set: set[str] = set()
+    if isinstance(raw_rejected, (list, tuple, set)):
+        for item in raw_rejected:
+            if isinstance(item, str) and item.strip():
+                rejected_set.add(item.strip())
+
+    return {
+        "version": version,
+        "cuisine": cuisine,
+        "topCuisine": top_cuisine,
+        "spice": {"level": spice_level, "samples": spice_samples},
+        "portion": portion,
+        "rejectedDishIds": sorted(rejected_set),
+        "eventCount": _non_negative_int(raw.get("eventCount"), default=0),
+        "skippedEvents": _non_negative_int(raw.get("skippedEvents"), default=0),
+    }
 
 
 def _parse_utc_timestamp(raw: Any) -> datetime:

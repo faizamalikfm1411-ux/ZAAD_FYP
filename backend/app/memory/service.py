@@ -9,8 +9,8 @@ from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Any, Protocol
 
-from .fingerprint import EVENT_TYPES, derive_fingerprint, empty_fingerprint
-from .store import FingerprintStore
+from .fingerprint import EVENT_TYPES, derive_fingerprint, empty_fingerprint, normalize_fingerprint
+from .store import FingerprintStore, _validate_user_id
 
 log = logging.getLogger("zaad.memory")
 
@@ -26,16 +26,18 @@ class InMemoryEventLog:
         self._keys: dict[str, set[str]] = {}
 
     def append(self, user_id, event):
+        uid = _validate_user_id(user_id)
         key = event.get("idempotencyKey")
         if key is not None:
-            if key in self._keys.setdefault(user_id, set()):
+            if key in self._keys.setdefault(uid, set()):
                 return False
-            self._keys[user_id].add(key)
-        self._events.setdefault(user_id, []).append(dict(event))
+            self._keys[uid].add(key)
+        self._events.setdefault(uid, []).append(dict(event))
         return True
 
     def all(self, user_id):
-        return [dict(e) for e in self._events.get(user_id, [])]
+        uid = _validate_user_id(user_id)
+        return [dict(e) for e in self._events.get(uid, [])]
 
 
 class EventError(ValueError):
@@ -77,36 +79,48 @@ def validate_event(event: Any) -> dict:
     return out
 
 
+def _require_user_id(user_id: Any) -> str:
+    try:
+        return _validate_user_id(user_id)
+    except ValueError as exc:
+        raise EventError(str(exc)) from None
+
+
 def rebuild_fingerprint(user_id: str, log_store: EventLog, store: FingerprintStore | None,
                         get_dish: Callable[[str], dict | None]) -> dict:
     """Rebuild and persist a customer's fingerprint from all stored events (S4-KF-22).
     Unknown dishes in stored events are skipped and counted in skippedEvents rather than failing the rebuild.
     Safe to call again after a transient store.put() failure without losing already-recorded events."""
-    fp = derive_fingerprint(log_store.all(user_id), get_dish)
+    uid = _require_user_id(user_id)
+    fp = derive_fingerprint(log_store.all(uid), get_dish)
     if store is not None:
-        store.put(user_id, fp)
+        store.put(uid, fp)
     return fp
 
 
 def record_event(user_id: str, event: Any, event_log: EventLog, store: FingerprintStore | None,
                  get_dish: Callable[[str], dict | None]) -> bool:
     """Append the event, then rebuild and save the fingerprint from the whole log. False for a repeated key."""
+    uid = _require_user_id(user_id)
     ev = validate_event(event)
     if get_dish(ev["dishId"]) is None:
         raise EventError("unknown dish")
-    if not event_log.append(user_id, ev):
+    if not event_log.append(uid, ev):
         return False
-    rebuild_fingerprint(user_id, event_log, store, get_dish)
+    rebuild_fingerprint(uid, event_log, store, get_dish)
     return True
 
 
 def get_fingerprint(user_id: str, store: FingerprintStore | None) -> dict:
     """For Smart Recommendation and the ARIA greeting (FR-MEM-06). A customer with no history (or an unavailable
     store) gets an empty fingerprint rather than failing."""
-    if store is None:
+    if store is None or not isinstance(user_id, str) or not user_id.strip():
         return empty_fingerprint()
     try:
-        return store.get(user_id) or empty_fingerprint()
+        raw = store.get(user_id.strip())
+        if raw is None:
+            return empty_fingerprint()
+        return normalize_fingerprint(raw)
     except Exception as exc:
         log.warning("fingerprint store read failed: %s", type(exc).__name__)
         return empty_fingerprint()

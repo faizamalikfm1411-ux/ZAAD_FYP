@@ -1,4 +1,4 @@
-from .fingerprint import derive_fingerprint, empty_fingerprint, to_vector
+from .fingerprint import derive_fingerprint, empty_fingerprint, normalize_fingerprint, to_vector
 from .service import (
     EventError,
     EventLog,
@@ -30,6 +30,7 @@ __all__ = [
     "derive_fingerprint",
     "empty_fingerprint",
     "get_fingerprint",
+    "normalize_fingerprint",
     "rebuild_fingerprint",
     "record_event",
     "to_vector",

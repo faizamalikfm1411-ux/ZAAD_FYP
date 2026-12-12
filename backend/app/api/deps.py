@@ -10,6 +10,7 @@ Shapes used by the Guardian and calorie code (built from app.schemas by dish_to_
 """
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from typing import Protocol
@@ -19,7 +20,11 @@ from pymongo.errors import DuplicateKeyError
 
 from app import stores
 from app.auth import get_current_user_id
+from app.config import settings
 from app.guardian import load_default_rules
+from app.memory.store import FingerprintStore, default_store
+
+log = logging.getLogger("zaad.deps")
 
 # PLACEHOLDER: the plan says updatedAt "decides staleness" but gives no age limit.
 DISH_MAX_AGE_DAYS = 30
@@ -143,6 +148,25 @@ get_user_id = get_current_user_id  # Bearer token -> user id (app.auth); tests o
 
 def get_intake_store() -> IntakeStore:
     return MongoIntakeStore()
+
+
+def get_fingerprint_store() -> FingerprintStore | None:
+    """Default taste-memory dependency (S4-KF-21, FR-MEM-05).
+
+    Uses MongoDB when configured (`MEMORY_STORE=mongo` with `MONGODB_URI` set) and degrades
+    gracefully to `None` when storage is disabled, unconfigured, or unavailable so ARIA
+    continues operating without crashing.
+    """
+    kind = settings.memory_store.strip().lower()
+    if not kind or kind == "none":
+        return None
+    if kind == "mongo" and not settings.mongodb_uri.strip():
+        return None
+    try:
+        return default_store()
+    except Exception as exc:
+        log.warning("fingerprint store unavailable: %s", type(exc).__name__)
+        return None
 
 
 def get_now() -> datetime:

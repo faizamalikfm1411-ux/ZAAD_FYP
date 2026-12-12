@@ -8,8 +8,9 @@ from datetime import datetime, timezone
 
 import mongomock
 import pytest
-from pymongo.errors import DuplicateKeyError
+from pymongo.errors import AutoReconnect, DuplicateKeyError, PyMongoError, ServerSelectionTimeoutError
 
+from app.api import deps
 from app.memory import (
     EventError,
     InMemoryEventLog,
@@ -20,6 +21,7 @@ from app.memory import (
     derive_fingerprint,
     empty_fingerprint,
     get_fingerprint,
+    normalize_fingerprint,
     rebuild_fingerprint,
     record_event,
     to_vector,
@@ -355,9 +357,233 @@ def test_default_store_config_dispatch_mongo_chroma_and_invalid(monkeypatch, mon
     assert default_store() == "/tmp/test-chroma"
     assert seen["path"] == "/tmp/test-chroma"
 
+    monkeypatch.setattr(settings, "memory_store", "none")
+    assert default_store() is None
+
     monkeypatch.setattr(settings, "memory_store", "nope")
     with pytest.raises(ValueError, match="unknown MEMORY_STORE"):
         default_store()
+
+
+def test_mongo_persists_across_store_instances_with_updated_at_and_copy_isolation(mongo_db):
+    store_a = MongoFingerprintStore(mongo_db)
+    fp = derive_fingerprint([ev("consumed", "bir"), ev("rejected", "bur")], get_dish)
+    store_a.put("u1", fp)
+
+    # Mutating caller's dict after put does not affect stored record.
+    fp["rejectedDishIds"].append("gul")
+    fp["topCuisine"] = "Desserts"
+
+    # Fresh store instance (simulating process restart) reads back persisted data.
+    store_b = MongoFingerprintStore(mongo_db)
+    loaded = store_b.get("u1")
+    assert loaded == derive_fingerprint([ev("consumed", "bir"), ev("rejected", "bur")], get_dish)
+
+    # Mutating returned dict does not affect subsequent reads.
+    loaded["rejectedDishIds"].append("kar")
+    assert store_b.get("u1")["rejectedDishIds"] == ["bur"]
+
+    # Backing MongoDB document records user_id, version, and UTC updated_at.
+    raw_doc = mongo_db["taste_fingerprints"].find_one({"user_id": "u1"}, {"_id": 0})
+    assert raw_doc["user_id"] == "u1"
+    assert raw_doc["version"] == 1
+    assert isinstance(raw_doc["updated_at"], datetime)
+
+
+def test_mongo_put_duplicate_key_race_retries_once_then_raises(mongo_db, monkeypatch):
+    store = MongoFingerprintStore(mongo_db)
+    fp = derive_fingerprint([ev("consumed", "bir")], get_dish)
+    real_replace = store._c.replace_one
+    calls = {"n": 0}
+
+    def flaky_once(*args, **kwargs):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise DuplicateKeyError("simulated upsert race")
+        return real_replace(*args, **kwargs)
+
+    monkeypatch.setattr(store._c, "replace_one", flaky_once)
+    store.put("u1", fp)
+    assert calls["n"] == 2
+    assert store.get("u1") == fp
+
+    def always_collide(*args, **kwargs):
+        raise DuplicateKeyError("persistent collision")
+
+    monkeypatch.setattr(store._c, "replace_one", always_collide)
+    with pytest.raises(DuplicateKeyError):
+        store.put("u1", fp)
+
+
+def test_fingerprint_normalization_is_deterministic_on_put_and_get(mongo_db):
+    store = MongoFingerprintStore(mongo_db)
+    messy = {
+        "version": 1,
+        "cuisine": {
+            "Desserts": 0.3333333,
+            "Pakistani Food": 0.6666666,
+            "Unknown": 0.9,
+        },
+        "topCuisine": "Pakistani Food",
+        "spice": {"level": 2.3456, "samples": 3},
+        "portion": "medium",
+        "rejectedDishIds": ["  bur ", "bir", "bur", "", 123],
+        "eventCount": 4,
+        "skippedEvents": 1,
+        "extraNoise": "ignored",
+    }
+    expected = {
+        "version": 1,
+        "cuisine": {"Pakistani Food": 0.6667, "Fast Food": 0.0, "Desserts": 0.3333},
+        "topCuisine": "Pakistani Food",
+        "spice": {"level": 2.346, "samples": 3},
+        "portion": "medium",
+        "rejectedDishIds": ["bir", "bur"],
+        "eventCount": 4,
+        "skippedEvents": 1,
+    }
+    store.put("u1", messy)
+    loaded = store.get("u1")
+    assert loaded == expected
+    assert list(loaded.keys()) == list(empty_fingerprint().keys())
+    assert list(loaded["cuisine"].keys()) == list(CATEGORIES)
+
+    # Invalid/non-finite fields normalize safely to canonical defaults.
+    sanitized = normalize_fingerprint({
+        "version": True,
+        "cuisine": {"Pakistani Food": float("nan"), "Fast Food": -5.0, "Desserts": True},
+        "topCuisine": "Mars Food",
+        "spice": {"level": 99, "samples": -2},
+        "portion": "huge",
+        "rejectedDishIds": "not-a-list",
+        "eventCount": -3,
+        "skippedEvents": True,
+    })
+    assert sanitized == empty_fingerprint()
+
+    with pytest.raises(ValueError, match="fingerprint must be a dict"):
+        store.put("u1", "not-a-dict")  # type: ignore[arg-type]
+
+
+def test_mongo_corrupt_stored_document_returns_none_and_safe_empty_fallback(mongo_db):
+    store = MongoFingerprintStore(mongo_db)
+    mongo_db["taste_fingerprints"].insert_one({"user_id": "u-missing-fp", "version": 1})
+    mongo_db["taste_fingerprints"].insert_one({"user_id": "u-bad-fp", "fingerprint": "corrupt"})
+
+    assert store.get("u-missing-fp") is None
+    assert store.get("u-bad-fp") is None
+    assert get_fingerprint("u-missing-fp", store) == empty_fingerprint()
+    assert get_fingerprint("u-bad-fp", store) == empty_fingerprint()
+
+
+@pytest.mark.parametrize("bad_uid", ["", "   ", None, 123, {"$ne": ""}, {"$gt": ""}])
+def test_user_id_validation_blocks_blank_and_nosql_injection(mongo, bad_uid):
+    fp_a = derive_fingerprint([ev("consumed", "bir")], get_dish)
+    mongo.put("u-victim", fp_a)
+
+    with pytest.raises(ValueError, match="user_id"):
+        mongo.get(bad_uid)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="user_id"):
+        mongo.put(bad_uid, fp_a)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="user_id"):
+        mongo.delete(bad_uid)  # type: ignore[arg-type]
+
+    # get_fingerprint degrades safely to empty without leaking victim's fingerprint.
+    assert get_fingerprint(bad_uid, mongo) == empty_fingerprint()  # type: ignore[arg-type]
+    assert mongo.get("u-victim") == fp_a
+
+
+def test_mongo_get_refuses_mismatched_user_document(mongo_db, monkeypatch):
+    store = MongoFingerprintStore(mongo_db)
+    fp_victim = derive_fingerprint([ev("consumed", "bir")], get_dish)
+    store.put("u-victim", fp_victim)
+
+    # Simulate a misrouted DB response returning another user's document.
+    monkeypatch.setattr(
+        store._c,
+        "find_one",
+        lambda *_args, **_kwargs: {"user_id": "u-victim", "fingerprint": fp_victim},
+    )
+    assert store.get("u-other") is None
+    assert get_fingerprint("u-other", store) == empty_fingerprint()
+
+
+def test_mongo_store_handles_deferred_index_and_read_failures_gracefully(mongo_db, monkeypatch):
+    class FlakyIndexCollection:
+        def __init__(self, inner):
+            self._inner = inner
+            self.index_attempts = 0
+            self.fail_index = True
+
+        def create_index(self, *args, **kwargs):
+            self.index_attempts += 1
+            if self.fail_index:
+                raise ServerSelectionTimeoutError("mongo unreachable at startup")
+            return self._inner.create_index(*args, **kwargs)
+
+        def __getattr__(self, name):
+            return getattr(self._inner, name)
+
+    wrapped_coll = FlakyIndexCollection(mongo_db["taste_fingerprints"])
+    fake_db = {"taste_fingerprints": wrapped_coll}
+
+    # Construction does not crash when MongoDB is temporarily unreachable.
+    store = MongoFingerprintStore(fake_db)
+    assert wrapped_coll.index_attempts == 1
+    assert store._index_ready is False
+
+    # Once MongoDB recovers, put() creates the unique index and persists cleanly.
+    wrapped_coll.fail_index = False
+    fp = derive_fingerprint([ev("consumed", "gul")], get_dish)
+    store.put("u1", fp)
+    assert wrapped_coll.index_attempts == 2
+    assert store._index_ready is True
+    assert store.get("u1") == fp
+
+    # Transient read failure during ARIA lookup returns empty_fingerprint without crashing.
+    def fail_find(*_args, **_kwargs):
+        raise AutoReconnect("connection dropped")
+
+    monkeypatch.setattr(mongo_db["taste_fingerprints"], "find_one", fail_find)
+    with pytest.raises(PyMongoError):
+        store.get("u1")
+    assert get_fingerprint("u1", store) == empty_fingerprint()
+
+
+def test_deps_get_fingerprint_store_uses_mongo_when_configured_and_degrades_gracefully(monkeypatch, mongo_db):
+    from app import db as db_mod
+    from app.config import settings
+
+    # Configured MongoDB -> returns MongoFingerprintStore.
+    monkeypatch.setattr(db_mod, "get_db", lambda: mongo_db)
+    monkeypatch.setattr(settings, "memory_store", "mongo")
+    monkeypatch.setattr(settings, "mongodb_uri", "mongodb://example.invalid:27017/zaad")
+    store = deps.get_fingerprint_store()
+    assert isinstance(store, MongoFingerprintStore)
+
+    # Unconfigured MONGODB_URI -> returns None without attempting DB connection.
+    def should_not_connect():
+        raise AssertionError("get_db should not be called when MONGODB_URI is empty")
+
+    monkeypatch.setattr(db_mod, "get_db", should_not_connect)
+    monkeypatch.setattr(settings, "mongodb_uri", "")
+    assert deps.get_fingerprint_store() is None
+
+    # Explicitly disabled -> returns None.
+    monkeypatch.setattr(settings, "memory_store", "none")
+    monkeypatch.setattr(settings, "mongodb_uri", "mongodb://example.invalid:27017/zaad")
+    assert deps.get_fingerprint_store() is None
+
+    # Unavailable MongoDB or invalid config -> logs warning and returns None instead of crashing.
+    def broken_db():
+        raise ServerSelectionTimeoutError("atlas down")
+
+    monkeypatch.setattr(db_mod, "get_db", broken_db)
+    monkeypatch.setattr(settings, "memory_store", "mongo")
+    assert deps.get_fingerprint_store() is None
+
+    monkeypatch.setattr(settings, "memory_store", "invalid-backend")
+    assert deps.get_fingerprint_store() is None
 
 
 # ---- MongoEventLog & rebuild_fingerprint (S4-KF-22, PR #55 contract) ----
@@ -429,3 +655,162 @@ def test_rebuild_fingerprint_skips_unknown_dishes_stored_by_events_api(mongo_db,
     assert fp["skippedEvents"] == 1
     assert fp["topCuisine"] == "Pakistani Food"
     assert get_fingerprint("u1", mongo) == fp
+
+
+@pytest.mark.parametrize("bad_event", [
+    None,
+    "not-a-dict",
+    {"type": "teleported", "dishId": "bir", "occurredAt": "2026-11-25T12:00:00Z"},
+    {"type": "viewed", "dishId": "   ", "occurredAt": "2026-11-25T12:00:00Z"},
+    {"type": "viewed", "dishId": "bir", "occurredAt": "2026-11-25T12:00:00"},  # timezone-naive ISO string
+    {"type": "viewed", "dishId": "bir", "occurredAt": datetime(2026, 11, 25, 12, 0)},  # timezone-naive datetime
+    {"type": "viewed", "dishId": "bir", "occurredAt": "not-a-timestamp"},
+    {"type": "viewed", "dishId": "bir", "occurredAt": None},
+    {"type": "viewed", "dishId": "bir", "occurredAt": "2026-11-25T12:00:00Z", "idempotencyKey": "   "},
+    {"type": "viewed", "dishId": "bir", "occurredAt": "2026-11-25T12:00:00Z", "idempotencyKey": 42},
+])
+def test_mongo_event_log_append_rejects_invalid_and_naive_timestamps_without_calling_db(bad_event):
+    called = {"n": 0}
+
+    def add_event(*_args):
+        called["n"] += 1
+        return True
+
+    event_log = MongoEventLog(add_event=add_event, list_events=lambda _u: [])
+    with pytest.raises(ValueError):
+        event_log.append("u1", bad_event)  # type: ignore[arg-type]
+    assert called["n"] == 0
+
+
+def test_mongo_event_log_all_enforces_chronological_order_and_skips_mismatched_user():
+    # Simulate unsorted rows (including PyMongo naive UTC datetime and a leaked cross-user row).
+    rows = [
+        {
+            "user_id": "u1",
+            "type": "consumed",
+            "dish_id": "bir",
+            "occurred_at": "2026-11-25T19:00:00+05:00",  # 14:00Z (latest)
+            "idempotency_key": "k-late",
+        },
+        {
+            "user_id": "u2",  # cross-user leak must be dropped
+            "type": "consumed",
+            "dish_id": "bur",
+            "occurred_at": datetime(2026, 11, 25, 10, 0),
+            "idempotency_key": "k-other",
+        },
+        {
+            "user_id": "u1",
+            "type": "viewed",
+            "dish_id": "gul",
+            "occurred_at": datetime(2026, 11, 25, 9, 0),  # naive UTC as returned by PyMongo (earliest)
+            "idempotency_key": "k-early",
+        },
+        {
+            "user_id": "u1",
+            "type": "selected",
+            "dish_id": "kar",
+            "occurred_at": datetime(2026, 11, 25, 11, 0, tzinfo=timezone.utc),  # middle
+        },
+    ]
+    event_log = MongoEventLog(add_event=lambda *_a: True, list_events=lambda _u: rows)
+    result = event_log.all("u1")
+    assert result == [
+        {"type": "viewed", "dishId": "gul", "occurredAt": "2026-11-25T09:00:00Z", "idempotencyKey": "k-early"},
+        {"type": "selected", "dishId": "kar", "occurredAt": "2026-11-25T11:00:00Z"},
+        {"type": "consumed", "dishId": "bir", "occurredAt": "2026-11-25T14:00:00Z", "idempotencyKey": "k-late"},
+    ]
+
+
+def test_mongo_event_log_unavailable_stores_raises_clear_runtime_error():
+    event_log = MongoEventLog()
+    with pytest.raises(RuntimeError, match="stores.add_event"):
+        event_log.append("u1", ev("viewed", "bir"))
+    with pytest.raises(RuntimeError, match="stores.list_events"):
+        event_log.all("u1")
+
+
+def test_record_event_rebuilds_only_on_new_events_and_skips_duplicates_and_rejections(mongo_db, mongo, monkeypatch):
+    add_event, list_events = _make_pr55_event_store(mongo_db)
+    event_log = MongoEventLog(add_event=add_event, list_events=list_events)
+
+    put_calls = {"n": 0}
+    real_put = mongo.put
+
+    def tracked_put(user_id, fp):
+        put_calls["n"] += 1
+        real_put(user_id, fp)
+
+    monkeypatch.setattr(mongo, "put", tracked_put)
+
+    # 1. Accepted event -> persists event and rebuilds fingerprint (put_calls == 1).
+    assert record_event("u1", ev("consumed", "bir", idempotencyKey="k-1"), event_log, mongo, get_dish) is True
+    assert put_calls["n"] == 1
+    assert get_fingerprint("u1", mongo)["topCuisine"] == "Pakistani Food"
+    assert get_fingerprint("u1", mongo)["eventCount"] == 1
+
+    # 2. Duplicate idempotency key -> returns False and does NOT rebuild fingerprint.
+    assert record_event("u1", ev("consumed", "bir", idempotencyKey="k-1"), event_log, mongo, get_dish) is False
+    assert put_calls["n"] == 1
+    assert get_fingerprint("u1", mongo)["eventCount"] == 1
+
+    # 3. Rejected/invalid events (naive timestamp, unknown dish, invalid user_id) -> raise EventError, NO rebuild.
+    with pytest.raises(EventError):
+        record_event("u1", ev("consumed", "bir", at="2026-11-25T12:00:00"), event_log, mongo, get_dish)
+    with pytest.raises(EventError):
+        record_event("u1", ev("consumed", "ghost-dish"), event_log, mongo, get_dish)
+    with pytest.raises(EventError):
+        record_event({"$ne": ""}, ev("consumed", "bir"), event_log, mongo, get_dish)  # type: ignore[arg-type]
+    with pytest.raises(EventError):
+        rebuild_fingerprint("   ", event_log, mongo, get_dish)
+    assert put_calls["n"] == 1
+
+    # 4. Second user with same idempotency key -> isolated event log and isolated fingerprint.
+    assert record_event("u2", ev("consumed", "gul", idempotencyKey="k-1"), event_log, mongo, get_dish) is True
+    assert put_calls["n"] == 2
+    assert get_fingerprint("u1", mongo)["topCuisine"] == "Pakistani Food"
+    assert get_fingerprint("u2", mongo)["topCuisine"] == "Desserts"
+    assert get_fingerprint("u1", mongo)["eventCount"] == 1
+    assert get_fingerprint("u2", mongo)["eventCount"] == 1
+
+
+def test_record_event_propagates_mongo_failures_without_reporting_success(mongo_db, mongo, monkeypatch):
+    add_event, list_events = _make_pr55_event_store(mongo_db)
+    event_log = MongoEventLog(add_event=add_event, list_events=list_events)
+
+    # Case 1: MongoDB failure during event insert -> raises PyMongoError, no fingerprint write.
+    put_calls = {"n": 0}
+    real_put = mongo.put
+
+    def tracked_put(user_id, fp):
+        put_calls["n"] += 1
+        real_put(user_id, fp)
+
+    monkeypatch.setattr(mongo, "put", tracked_put)
+
+    def failing_add(*_args):
+        raise AutoReconnect("events collection unreachable")
+
+    broken_add_log = MongoEventLog(add_event=failing_add, list_events=list_events)
+    with pytest.raises(PyMongoError):
+        record_event("u1", ev("consumed", "bir", idempotencyKey="k-fail-1"), broken_add_log, mongo, get_dish)
+    assert put_calls["n"] == 0
+    assert mongo.get("u1") is None
+
+    # Case 2: Event persists, then MongoDB fails during fingerprint put -> raises PyMongoError (never reports True),
+    # and subsequent rebuild_fingerprint recovers cleanly without duplicating the event.
+    def failing_put_once(user_id, fp):
+        raise ServerSelectionTimeoutError("taste_fingerprints write timed out")
+
+    monkeypatch.setattr(mongo, "put", failing_put_once)
+    with pytest.raises(PyMongoError):
+        record_event("u1", ev("consumed", "gul", idempotencyKey="k-fail-2"), event_log, mongo, get_dish)
+    assert len(event_log.all("u1")) == 1
+    assert mongo.get("u1") is None
+
+    # Restore put and verify idempotent rebuild recovers full state.
+    monkeypatch.setattr(mongo, "put", real_put)
+    rebuilt = rebuild_fingerprint("u1", event_log, mongo, get_dish)
+    assert rebuilt["topCuisine"] == "Desserts"
+    assert rebuilt["eventCount"] == 1
+    assert get_fingerprint("u1", mongo) == rebuilt
