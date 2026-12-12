@@ -16,8 +16,9 @@ jobs:
           python-version: "3.12"
       - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
       - run: python shared/rules/validate_rules.py
-      - run: pytest shared/rules -q
-      - run: cd backend && pytest tests/test_guardian_engine.py -q
+      - run: python -m pytest shared/rules -q
+      - run: python -m pytest tests/test_guardian_engine.py -q
+        working-directory: backend
         env:
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
   backend:
@@ -28,6 +29,11 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
-      - run: cd backend && pytest -q
+      - run: python -m pytest -q
+        working-directory: backend
         env:
           JWT_SECRET: ci-test-secret-at-least-32-characters-long
+      - run: python -m scripts.seed_dishes --dry-run
+        working-directory: backend
+      - run: python -m scripts.seed_dishes --file seed/dishes.staging-test.json --dry-run
+        working-directory: backend
