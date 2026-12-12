@@ -12,9 +12,17 @@ import { requestedDishAfterProfile } from './guards/dishGuard'
 import DishArtwork from '../ui/DishArtwork'
 import MarkerCardGuide from '../ui/MarkerCardGuide'
 
+import { live } from '../lib/live'
+import { SignIn, AriaQuestion } from './LiveForms'
+
 type Page = 'home' | 'menu' | 'marker'
 
 export default function App() {
+  const [authenticated, setAuthenticated] = useState(!live)
+  return authenticated ? <MenuApp /> : <SignIn done={() => setAuthenticated(true)} />
+}
+
+function MenuApp() {
   const { t, i18n } = useTranslation()
   const isUrdu = (i18n.resolvedLanguage ?? i18n.language).startsWith('ur')
   const [profile, setProfile] = useState<Profile>()
@@ -94,10 +102,11 @@ export default function App() {
         <nav className="main-nav" aria-label={t('design.navigation')}>
           {(['home', 'menu', 'marker'] as const).map((item) => <button key={item} className={page === item ? 'active' : ''} aria-current={page === item ? 'page' : undefined} onClick={() => navigate(item)}>{t(`design.${item}`)}</button>)}
         </nav>
+        {live && <button className="text-button" onClick={() => window.location.reload()}>{isUrdu ? t('signOutLive') : 'Sign out'}</button>}
         <LanguageSwitch />
       </header>
       <main id="main-content" className="main-content" tabIndex={-1} ref={content}>
-        {import.meta.env.VITE_ENABLE_MOCKS !== 'false' && <div className="demo-notice"><span className="status-dot" />{t('design.demoNotice')}</div>}
+        {(!live || import.meta.env.MODE === 'team') && <div className="demo-notice"><span className="status-dot" />{t('design.demoNotice')}</div>}
         {page === 'home' && <>
           <section className="home-hero">
             <div className="hero-copy">
@@ -119,6 +128,7 @@ export default function App() {
         {page === 'menu' && !tableCode && <section className="entry-layout"><div className="entry-copy"><p className="section-kicker">{t('design.menu')}</p><h1>{t('design.tableTitle')}</h1><p className="lead">{t('design.tableIntro')}</p><div className="entry-tip"><span className="step-number">01</span><p>{t('design.tableHint')}<strong dir="ltr">ZAAD-TABLE-01</strong></p></div><button className="text-button" onClick={() => navigate('marker')}>{t('design.needCard')} <span aria-hidden="true">↗</span></button></div><QrMenuEntry onMenuOpen={setTableCode} /></section>}
         {page === 'menu' && tableCode && !hasDetail && <section className="menu-section" aria-labelledby="menu-title">
           <div className="section-heading menu-heading"><div><p className="section-kicker">{t('design.atYourTable')} <span dir="ltr">01</span></p><h1 id="menu-title">{t('design.menuTitle')}</h1><p className="lead">{t('design.menuIntro')}</p></div><button className="table-chip" onClick={() => { setTableCode(''); setQuery(''); setCategory('all') }}>{t('design.changeTable')} <span aria-hidden="true">↗</span></button></div>
+          {live && profile?.profileComplete && <AriaQuestion ur={isUrdu} />}
           <div className="menu-toolbar"><div className="category-tabs" aria-label={t('design.filterCategory')}><button className={category === 'all' ? 'selected' : ''} aria-pressed={category === 'all'} onClick={() => setCategory('all')}>{t('design.allDishes')}</button>{categories.map((item) => <button key={item} className={category === item ? 'selected' : ''} aria-pressed={category === item} onClick={() => setCategory(item)}>{categoryName(item)}</button>)}</div><label className="search-field"><span aria-hidden="true">⌕</span><span className="sr-only">{t('design.searchDishes')}</span><input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t('design.searchDishes')} /></label></div>
           {loading ? <p className="empty-state" role="status">{t('design.menuLoading')}</p> : error ? <div className="empty-state" role="alert"><h3>{t('design.menuError')}</h3><button className="secondary-button" onClick={() => window.location.reload()}>{t('design.retry')}</button></div> : <>
             <p className="results-count" aria-live="polite">{t('design.dishCount', { count: filteredDishes.length })}</p>
