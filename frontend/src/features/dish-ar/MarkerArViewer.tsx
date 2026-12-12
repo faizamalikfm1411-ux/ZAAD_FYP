@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { watchMarker } from './markerWatch'
 
 type Props = { modelUrl: string }
 type ArScene = HTMLElement & { systems?: Record<string, { start?: () => Promise<void> | void; stop?: () => void }> }
 
 function releaseScene(scene: ArScene | undefined) {
-  scene?.systems?.['mindar-image-system']?.stop?.()
+  if (!scene) return
+  try {
+    scene.systems?.['mindar-image-system']?.stop?.()
+  } catch {
+    // MindAR can have a partially initialized controller after permission denial.
+    scene.parentElement?.querySelectorAll('video').forEach(video => {
+      if (video.srcObject instanceof MediaStream) video.srcObject.getTracks().forEach(track => track.stop())
+    })
+  }
   scene?.remove()
 }
 
@@ -41,9 +50,11 @@ export default function MarkerArViewer({ modelUrl }: Props) {
   const [activeScene, setActiveScene] = useState<ArScene>()
   const ownedScene = useRef<ArScene | undefined>(undefined)
   const attempt = useRef(0)
+  const detach = useRef<() => void>(() => {})
 
   useEffect(() => () => {
     attempt.current++
+    detach.current()
     releaseScene(ownedScene.current)
     ownedScene.current = undefined
   }, [])
@@ -107,11 +118,16 @@ export default function MarkerArViewer({ modelUrl }: Props) {
       if (id !== attempt.current) { releaseScene(scene); return }
       const system = scene.systems?.['mindar-image-system']
       if (!system?.start) throw new Error('Marker tracking is not available')
+      detach.current = watchMarker(scene, anchor, event => {
+        if (id !== attempt.current) return
+        if (event === 'arMarkerTimeout' || event === 'arStartFailed') stop()
+        setStatus(t(event))
+      })
       await system.start()
       if (id !== attempt.current) { releaseScene(scene); return }
-      setStatus(t('arCameraStarted'))
     } catch {
       if (id !== attempt.current) return
+      detach.current()
       releaseScene(ownedScene.current)
       ownedScene.current = undefined
       host.current?.replaceChildren()
@@ -124,6 +140,7 @@ export default function MarkerArViewer({ modelUrl }: Props) {
 
   function stop() {
     attempt.current++
+    detach.current()
     releaseScene(ownedScene.current)
     ownedScene.current = undefined
     setStarting(false)
