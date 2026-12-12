@@ -50,3 +50,75 @@ SUGGEST = {
     "en": "You might also like {name}.",
     "ur": "آپ کو {name} بھی پسند آ سکتی ہے۔",
 }
+
+
+# Bilingual greetings (FR-PROF-08 personalized returning customer, FR-PROF-09 generic first-time / unavailable memory,
+# FR-MEM-06 taste fingerprint consumption). Never makes allergen-safety claims or mentions rejected dishes (FR-ALG-09).
+GREETING_SALUTATION = {
+    "en": {
+        "breakfast": "Good morning!",
+        "lunch": "Good afternoon!",
+        "dinner": "Good evening!",
+        "snack": "Hello!",
+    },
+    "ur": {
+        "breakfast": "صبح بخیر!",
+        "lunch": "السلام علیکم!",
+        "dinner": "شام بخیر!",
+        "snack": "السلام علیکم!",
+    },
+}
+
+GREETING_GENERIC = {
+    "en": "{salutation} I'm ARIA, your menu assistant. Ask me what you're in the mood for, and I'll help you explore today's menu.",
+    "ur": "{salutation} میں ARIA ہوں، آپ کا مینو معاون۔ بتائیں آپ کیا کھانا پسند کریں گے، میں آپ کو مینو دیکھنے میں مدد کروں گا۔",
+}
+
+GREETING_PERSONALIZED = {
+    "en": "{salutation} Welcome back — I'm ARIA. Based on your previous visits, I can help you explore {prefs} today.",
+    "ur": "{salutation} دوبارہ خوش آمدید — میں ARIA ہوں۔ آپ کے پچھلے وزٹس کی بنیاد پر میں آج آپ کو {prefs} دیکھنے میں مدد کر سکتا ہوں۔",
+}
+
+PREF_CUISINE = {
+    "en": {
+        "Pakistani Food": "Pakistani food",
+        "Fast Food": "fast food",
+        "Desserts": "desserts",
+    },
+    "ur": {
+        "Pakistani Food": "پاکستانی کھانے",
+        "Fast Food": "فاسٹ فوڈ",
+        "Desserts": "میٹھے پکوان",
+    },
+}
+
+PREF_SPICE = {
+    "en": {
+        "mild": "mild flavors",
+        "medium": "medium-spiced dishes",
+        "spicy": "spicy dishes",
+    },
+    "ur": {
+        "mild": "ہلکے مصالحے",
+        "medium": "درمیانے مصالحے",
+        "spicy": "مصالحے دار کھانے",
+    },
+}
+
+PREF_PORTION = {
+    "en": {
+        "small": "lighter portions",
+        "medium": "regular portions",
+        "large": "heartier portions",
+    },
+    "ur": {
+        "small": "ہلکے پورشن",
+        "medium": "درمیانے پورشن",
+        "large": "بھرپور پورشن",
+    },
+}
+
+PREF_JOIN = {
+    "en": " and ",
+    "ur": " اور ",
+}

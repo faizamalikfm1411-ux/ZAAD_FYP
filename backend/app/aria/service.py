@@ -11,14 +11,17 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import re
 from datetime import datetime
+from typing import Any
 
 from app import llm
 from app.api import deps
 from app.api.allergy import guardian_result
 from app.health import IntakeError, evaluate_dish_budget, new_session
 from app.recommend import daypart, reasons_text, recommend, with_text
+from app.recommend.ranking import SPICE_MAX
 
 from . import agent as agent_mod
 from . import templates as T
@@ -195,6 +198,82 @@ def _local_hour(now: datetime, hour: int | None) -> int:
     return now.astimezone(deps.DAY_TZ).hour if now.tzinfo is not None else now.hour
 
 
+def _spice_bucket(spice: Any) -> str | None:
+    if not isinstance(spice, dict):
+        return None
+    lvl = spice.get("level")
+    samples = spice.get("samples")
+    if isinstance(lvl, bool) or not isinstance(lvl, (int, float)) or not math.isfinite(float(lvl)):
+        return None
+    if not (0.0 <= float(lvl) <= float(SPICE_MAX)):
+        return None
+    if isinstance(samples, bool) or not isinstance(samples, int) or samples < 1:
+        return None
+    if float(lvl) < 1.0:
+        return "mild"
+    if float(lvl) < 2.0:
+        return "medium"
+    return "spicy"
+
+
+def _extract_greeting_preferences(fingerprint: Any, lang: str) -> list[str]:
+    """Extract up to two localized preference phrases from a validated returning-customer fingerprint.
+
+    Requires eventCount >= 1 AND at least one meaningful stored preference signal (topCuisine, spice, or portion).
+    Never reads or infers preferences from rejectedDishIds.
+    """
+    if not isinstance(fingerprint, dict):
+        return []
+    event_count = fingerprint.get("eventCount")
+    if isinstance(event_count, bool) or not isinstance(event_count, int) or event_count < 1:
+        return []
+    phrases: list[str] = []
+    top_cuisine = fingerprint.get("topCuisine")
+    if isinstance(top_cuisine, str) and top_cuisine in T.PREF_CUISINE[lang]:
+        phrases.append(T.PREF_CUISINE[lang][top_cuisine])
+    bucket = _spice_bucket(fingerprint.get("spice"))
+    if bucket is not None:
+        phrases.append(T.PREF_SPICE[lang][bucket])
+    portion = fingerprint.get("portion")
+    if len(phrases) < 2 and isinstance(portion, str) and portion in T.PREF_PORTION[lang]:
+        phrases.append(T.PREF_PORTION[lang][portion])
+    return phrases[:2]
+
+
+def build_greeting(
+    fingerprint: dict | None,
+    language: str,
+    now: datetime | None = None,
+    hour: int | None = None,
+) -> dict:
+    """Deterministic bilingual ARIA greeting (FR-PROF-08, FR-PROF-09, FR-MEM-06, FR-ALG-09).
+
+    Returns {"mode": "personalized" | "generic", "daypart": str, "greeting": str}.
+    Uses Asia/Karachi (deps.DAY_TZ) when deriving daypart from a timezone-aware `now`.
+    Falls back to a generic greeting when fingerprint is missing, empty, malformed, unavailable,
+    or lacks meaningful preference signals (nonzero eventCount alone is not sufficient).
+    Never mentions rejectedDishIds, blocked dishes, or allergen-safety claims.
+    """
+    lang = "ur" if language == "ur" else "en"
+    if hour is not None:
+        eff_hour = hour
+    elif now is not None:
+        eff_hour = _local_hour(now, None)
+    else:
+        eff_hour = datetime.now(deps.DAY_TZ).hour
+    part = daypart(eff_hour)
+    salutation = T.GREETING_SALUTATION[lang][part]
+    prefs = _extract_greeting_preferences(fingerprint, lang)
+    if prefs:
+        joined = T.PREF_JOIN[lang].join(prefs)
+        text = T.GREETING_PERSONALIZED[lang].format(salutation=salutation, prefs=joined)
+        mode = "personalized"
+    else:
+        text = T.GREETING_GENERIC[lang].format(salutation=salutation)
+        mode = "generic"
+    return {"mode": mode, "daypart": part, "greeting": text}
+
+
 def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict | None, rules: dict,
             now: datetime, language: str, fingerprint: dict | None = None, hour: int | None = None,
             query: dict | None = None, hunger: int | None = None) -> dict:
@@ -315,10 +394,13 @@ def proactive_recommend(
         message = T.SUGGEST[language].format(name=top_name)
     else:
         message = rendered["message"]
+    greeting_info = build_greeting(fingerprint, language, now=now, hour=eff_hour)
     return {
         "status": rendered["status"],
         "daypart": part,
         "hunger": hunger,
+        "greeting": greeting_info["greeting"],
+        "greetingMode": greeting_info["mode"],
         "dishCards": cards,
         "message": message,
     }
