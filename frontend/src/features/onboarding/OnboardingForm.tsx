@@ -1,29 +1,24 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { emptyDraft, parseOnboardingDraft, validateOnboardingStep, type OnboardingDraft } from './onboardingUtils'
 
-type Draft = { language: 'en' | 'ur'; allergens: string[]; calorieGoal: string; dietType: string }
-type Props = { onComplete: () => void }
+type Props = { onComplete: (draft: OnboardingDraft) => Promise<void> }
 
-const allergens = ['peanuts', 'nuts', 'dairy', 'eggs', 'gluten']
-const diets = ['halal', 'vegetarian', 'no-restriction']
-const emptyDraft: Draft = { language: 'en', allergens: [], calorieGoal: '', dietType: '' }
+const allergens = ['gluten', 'nuts', 'dairy', 'eggs', 'shellfish', 'soy', 'sesame', 'fish', 'sulfites', 'mustard']
+const diets = ['weight_loss', 'muscle_gain', 'maintenance', 'diabetic_friendly', 'heart_healthy']
 
-function readDraft(): Draft {
-  try {
-    const saved = localStorage.getItem('zaad-onboarding-draft')
-    return saved ? { ...emptyDraft, ...(JSON.parse(saved) as Partial<Draft>) } : emptyDraft
-  } catch {
-    return emptyDraft
-  }
+function readDraft(): OnboardingDraft {
+  try { return parseOnboardingDraft(localStorage.getItem('zaad-onboarding-draft')) } catch { return emptyDraft }
 }
 
 export default function OnboardingForm({ onComplete }: Props) {
   const { t, i18n } = useTranslation()
   const [step, setStep] = useState(0)
-  const [draft, setDraft] = useState<Draft>(readDraft)
+  const [draft, setDraft] = useState<OnboardingDraft>(readDraft)
   const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  function updateDraft(next: Partial<Draft>) {
+  function updateDraft(next: Partial<OnboardingDraft>) {
     const updated = { ...draft, ...next }
     setDraft(updated)
     try { localStorage.setItem('zaad-onboarding-draft', JSON.stringify(updated)) } catch { /* storage unavailable */ }
@@ -31,20 +26,27 @@ export default function OnboardingForm({ onComplete }: Props) {
 
   function next() {
     setError('')
-    if (step === 0 && !draft.language) return setError(t('onboardingLanguageRequired'))
-    if (step === 1 && draft.allergens.length === 0) return setError(t('onboardingAllergenRequired'))
-    if (step === 2 && (!draft.calorieGoal || Number(draft.calorieGoal) <= 0)) return setError(t('onboardingCaloriesRequired'))
-    if (step === 3 && !draft.dietType) return setError(t('onboardingDietRequired'))
+    const validationError = validateOnboardingStep(draft, step)
+    if (validationError) return setError(t(validationError))
     if (step < 3) setStep(step + 1)
-    else {
+    else void submit()
+  }
+
+  async function submit() {
+    setSaving(true)
+    try {
+      await onComplete(draft)
       try { localStorage.removeItem('zaad-onboarding-draft') } catch { /* storage unavailable */ }
-      onComplete()
+    } catch {
+      setError(t('onboardingSaveFailed'))
+    } finally {
+      setSaving(false)
     }
   }
 
   function toggleAllergen(allergen: string) {
     const nextAllergens = draft.allergens.includes(allergen) ? draft.allergens.filter((item) => item !== allergen) : [...draft.allergens, allergen]
-    updateDraft({ allergens: nextAllergens })
+    updateDraft({ allergens: nextAllergens, noKnownAllergy: false })
   }
 
   return (
@@ -56,11 +58,14 @@ export default function OnboardingForm({ onComplete }: Props) {
           {(['en', 'ur'] as const).map((language) => <button type="button" className={draft.language === language ? 'choice selected' : 'choice'} key={language} onClick={() => { updateDraft({ language }); void i18n.changeLanguage(language) }}>{t(`languages.${language}`)}</button>)}
         </div>
       )}
-      {step === 1 && <div className="choice-list">{allergens.map((allergen) => <label className="check-choice" key={allergen}><input type="checkbox" checked={draft.allergens.includes(allergen)} onChange={() => toggleAllergen(allergen)} />{t(`allergens.${allergen}`)}</label>)}</div>}
-      {step === 2 && <label className="onboarding-field">{t('calorieGoalLabel')}<input type="number" min="1" value={draft.calorieGoal} onChange={(event) => updateDraft({ calorieGoal: event.target.value })} placeholder="2000" /></label>}
+      {step === 1 && <div className="choice-list">
+        <label className="check-choice"><input type="checkbox" checked={draft.noKnownAllergy} onChange={(event) => updateDraft({ noKnownAllergy: event.target.checked, allergens: event.target.checked ? [] : draft.allergens })} />{t('noKnownAllergy')}</label>
+        {allergens.map((allergen) => <label className="check-choice" key={allergen}><input type="checkbox" checked={draft.allergens.includes(allergen)} onChange={() => toggleAllergen(allergen)} />{t(`allergens.${allergen}`)}</label>)}
+      </div>}
+      {step === 2 && <label className="onboarding-field">{t('calorieGoalLabel')}<input type="number" min="1" step="1" value={draft.calorieGoal} onChange={(event) => updateDraft({ calorieGoal: event.target.value })} placeholder="2000" /></label>}
       {step === 3 && <div className="choice-list">{diets.map((diet) => <button type="button" className={draft.dietType === diet ? 'choice selected' : 'choice'} key={diet} onClick={() => updateDraft({ dietType: diet })}>{t(`diets.${diet}`)}</button>)}</div>}
       {error && <p className="api-state error" role="alert">{error}</p>}
-      <div className="onboarding-actions"><button type="button" className="device-button" disabled={step === 0} onClick={() => setStep(step - 1)}>{t('back')}</button><button type="button" className="onboarding-next" onClick={next}>{step === 3 ? t('finish') : t('next')}</button></div>
+      <div className="onboarding-actions"><button type="button" className="device-button" disabled={step === 0 || saving} onClick={() => setStep(step - 1)}>{t('back')}</button><button type="button" className="onboarding-next" disabled={saving} onClick={next}>{saving ? t('saving') : step === 3 ? t('finish') : t('next')}</button></div>
     </section>
   )
 }

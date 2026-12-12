@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     llm_model: str = ""
     gemini_api_key: str = ""
     cors_origins: str = "http://localhost:5173"
+    # Public static assets use the existing S2-FM-08 storage, outside the API.
+    model_storage_url: str = ""
+    ar_marker_target_url: str = ""
+    ar_marker_card_url: str = ""
 
     model_config = SettingsConfigDict(env_file=".env")
 

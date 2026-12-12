@@ -7,6 +7,7 @@ import UrduVoiceCheck from '../ui/UrduVoiceCheck'
 import DishDetailShell from '../features/dish-ar/DishDetailShell'
 import QrMenuEntry from '../ui/QrMenuEntry'
 import OnboardingForm from '../features/onboarding/OnboardingForm'
+import type { OnboardingDraft } from '../features/onboarding/onboardingUtils'
 import { requestedDishAfterProfile } from './guards/dishGuard'
 
 export default function App() {
@@ -38,15 +39,21 @@ export default function App() {
     setSelectedDish(dish)
   }
 
-  async function completeProfile() {
+  async function completeProfile(draft: OnboardingDraft) {
     if (!profile || !requestedDish) return
     try {
-      const completedProfile = await api.completeProfile()
+      const completedProfile = await api.completeProfile({
+        language: draft.language,
+        allergens: draft.allergens,
+        dietType: draft.dietType,
+        calorieGoal: Number(draft.calorieGoal),
+      })
       setProfile(completedProfile)
       setProfileGateOpen(false)
       setSelectedDish(requestedDishAfterProfile(completedProfile, requestedDish))
     } catch {
       setError(true)
+      throw new Error('Profile save failed')
     }
   }
 
@@ -81,11 +88,11 @@ export default function App() {
             <div className="profile-gate" role="dialog" aria-labelledby="profile-gate-title">
               <h2 id="profile-gate-title">{t('profileRequired')}</h2>
               <p>{t('profileRequiredHelp', { name: isUrdu ? requestedDish.nameUr : requestedDish.name })}</p>
-              <OnboardingForm onComplete={() => void completeProfile()} />
+            <OnboardingForm onComplete={completeProfile} />
             </div>
           )}
           {selectedDish && (
-            profile && <DishDetailShell dish={selectedDish} profile={profile} dishes={dishes} />
+            profile && <DishDetailShell key={selectedDish.id} dish={selectedDish} profile={profile} dishes={dishes} />
           )}
           <DeviceCapabilityCheck />
           <UrduVoiceCheck />
