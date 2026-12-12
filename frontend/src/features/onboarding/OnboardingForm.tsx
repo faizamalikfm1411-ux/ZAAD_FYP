@@ -1,3 +1,4 @@
+import { live } from '../../lib/live'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { emptyDraft, parseOnboardingDraft, validateOnboardingStep, type OnboardingDraft } from './onboardingUtils'
@@ -8,6 +9,7 @@ const allergens = ['gluten', 'nuts', 'dairy', 'eggs', 'shellfish', 'soy', 'sesam
 const diets = ['weight_loss', 'muscle_gain', 'maintenance', 'diabetic_friendly', 'heart_healthy']
 
 function readDraft(): OnboardingDraft {
+  if (live) return emptyDraft
   try { return parseOnboardingDraft(localStorage.getItem('zaad-onboarding-draft')) } catch { return emptyDraft }
 }
 
@@ -21,7 +23,7 @@ export default function OnboardingForm({ onComplete }: Props) {
   function updateDraft(next: Partial<OnboardingDraft>) {
     const updated = { ...draft, ...next }
     setDraft(updated)
-    try { localStorage.setItem('zaad-onboarding-draft', JSON.stringify(updated)) } catch { /* storage unavailable */ }
+    try { if (!live) localStorage.setItem('zaad-onboarding-draft', JSON.stringify(updated)) } catch { /* storage unavailable */ }
   }
 
   function next() {
@@ -36,7 +38,7 @@ export default function OnboardingForm({ onComplete }: Props) {
     setSaving(true)
     try {
       await onComplete(draft)
-      try { localStorage.removeItem('zaad-onboarding-draft') } catch { /* storage unavailable */ }
+      try { if (!live) localStorage.removeItem('zaad-onboarding-draft') } catch { /* storage unavailable */ }
     } catch {
       setError(t('onboardingSaveFailed'))
     } finally {

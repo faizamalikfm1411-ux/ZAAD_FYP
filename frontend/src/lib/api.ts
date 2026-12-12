@@ -1,3 +1,5 @@
+import { live, liveApi } from './live'
+
 export type Dish = {
   id: string
   name: string
@@ -32,7 +34,7 @@ async function getJson<T>(url: string): Promise<T> {
   return response.json() as Promise<T>
 }
 
-export const api = {
+export const api = live ? liveApi : {
   profile: () => getJson<Profile>('/api/v1/profile/me'),
   completeProfile: (profile: ProfileInput) => fetch('/api/v1/profile/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(profile) }).then((response) => {
     if (!response.ok) throw new Error(`Request failed: ${response.status}`)
