@@ -4,8 +4,8 @@ export const mockUser = {
   email: 'hamna@example.com',
   profileComplete: false,
   language: 'en',
-  allergens: ['peanuts'],
-  dietType: 'halal',
+  allergens: ['dairy'],
+  dietType: 'maintenance',
   calorieGoal: 2000,
 }
 
@@ -19,8 +19,10 @@ export const mockDishes = [
     category: 'Pakistani',
     calories: 640,
     allergens: [],
+    ingredients: ['basmati rice', 'chicken', 'spices'],
+    traceFlags: [],
     thumbnail: '/icons/icon-192.png',
-    modelUrl: '/models/chicken-biryani.glb',
+    modelUrl: '',
   },
   {
     id: 'dish-kebab',
@@ -31,8 +33,10 @@ export const mockDishes = [
     category: 'Pakistani',
     calories: 420,
     allergens: [],
+    ingredients: ['beef', 'herbs', 'spices'],
+    traceFlags: [],
     thumbnail: '/icons/icon-192.png',
-    modelUrl: '/models/seekh-kebab.glb',
+    modelUrl: '',
   },
   {
     id: 'dish-peanut-dessert',
@@ -42,14 +46,19 @@ export const mockDishes = [
     descriptionUr: 'مونگ پھلی سے بنی میٹھی مٹھائی۔',
     category: 'Desserts',
     calories: 380,
-    allergens: ['peanuts'],
+    allergens: ['nuts'],
+    ingredients: ['peanut', 'sugar', 'milk'],
+    traceFlags: [],
     thumbnail: '/icons/icon-192.png',
-    modelUrl: '/models/peanut-dessert.glb',
+    modelUrl: '',
   },
   {
-    id: 'dish-burger', name: 'Classic Burger', nameUr: 'کلاسک برگر', description: 'Grilled beef burger.', descriptionUr: 'گرل کیا ہوا بیف برگر۔', category: 'Fast Food', calories: 570, allergens: ['gluten'], thumbnail: '/icons/icon-192.png', modelUrl: '/models/classic-burger.glb',
+    id: 'dish-burger', name: 'Classic Burger', nameUr: 'کلاسک برگر', description: 'Grilled beef burger.', descriptionUr: 'گرل کیا ہوا بیف برگر۔', category: 'Fast Food', calories: 570, allergens: ['gluten'], ingredients: ['beef', 'wheat bun', 'lettuce'], traceFlags: [{ allergenId: 'dairy', flag: 'shared_kitchen' }], thumbnail: '/icons/icon-192.png', modelUrl: '/models/burger_classic.glb',
   },
   {
-    id: 'dish-kheer', name: 'Rice Kheer', nameUr: 'چاول کی کھیر', description: 'Creamy rice pudding.', descriptionUr: 'ملائی دار چاول کی کھیر۔', category: 'Desserts', calories: 290, allergens: ['dairy'], thumbnail: '/icons/icon-192.png', modelUrl: '/models/rice-kheer.glb',
+    id: 'dish-pizza', name: 'Pepperoni Pizza', nameUr: 'پیپرونی پیزا', description: 'Pepperoni, tomato and mozzarella on wheat dough.', descriptionUr: 'گندم کے آٹے پر پیپرونی، ٹماٹر اور موزریلا۔', category: 'Fast Food', calories: 720, allergens: ['gluten', 'dairy'], ingredients: ['wheat dough', 'pepperoni', 'tomato', 'mozzarella'], traceFlags: [], thumbnail: '/icons/icon-192.png', modelUrl: '/models/pizza_pepperoni.glb',
+  },
+  {
+    id: 'dish-kheer', name: 'Rice Kheer', nameUr: 'چاول کی کھیر', description: 'Creamy rice pudding.', descriptionUr: 'ملائی دار چاول کی کھیر۔', category: 'Desserts', calories: 290, allergens: ['dairy'], ingredients: ['rice', 'milk', 'sugar'], traceFlags: [], thumbnail: '/icons/icon-192.png', modelUrl: '',
   },
 ]

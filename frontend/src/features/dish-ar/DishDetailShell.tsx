@@ -1,55 +1,70 @@
-import { lazy, Suspense, useState } from 'react'
+import { guardian, live } from '../../lib/live'
+import type { SafetyResult } from '../../safety/dishSafety'
+import { useEffect, lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Dish, Profile } from '../../lib/api'
-import { getDishSafety } from '../../safety/dishSafety'
+import { api, type Dish, type Profile } from '../../lib/api'
+import { findAlternative, liveDishSafety, getDishSafety, shouldMountViewer } from '../../safety/dishSafety'
 import SafetyBanner from '../../ui/SafetyBanner'
-import { api } from '../../lib/api'
+import IntakePanel from './IntakePanel'
 
 const ModelViewerPanel = lazy(() => import('./ModelViewerPanel'))
-
+const MarkerArViewer = lazy(() => import('./MarkerArViewer'))
 type Props = { dish: Dish; profile: Profile; dishes: Dish[] }
 
 export default function DishDetailShell({ dish, profile, dishes }: Props) {
   const { t, i18n } = useTranslation()
   const isUrdu = (i18n.resolvedLanguage ?? i18n.language).startsWith('ur')
-  const safety = getDishSafety(dish, profile)
-  const [cautionAcknowledged, setCautionAcknowledged] = useState(false)
-  const [intakeMessage, setIntakeMessage] = useState('')
-  const dishName = isUrdu ? dish.nameUr : dish.name
-  const alternative = dishes.find((candidate) => candidate.id !== dish.id && getDishSafety(candidate, profile) === 'SAFE')
-  const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : t('noSafeAlternative')
+  const [verdict, setVerdict] = useState<SafetyResult>()
+  useEffect(() => {
+    if (!live) return
+    let current = true
+    guardian(dish.id).then(result => {
+      if (current) setVerdict(result)
+    }).catch(() => { if (current) setVerdict('DATA_UNAVAILABLE') })
+    return () => { current = false }
+  }, [dish.id])
+  const safety = live ? liveDishSafety(dish, verdict ?? 'DATA_UNAVAILABLE') : getDishSafety(dish, profile)
 
+  const [cautionAcknowledged, setCautionAcknowledged] = useState(false)
+
+  const dishName = isUrdu ? dish.nameUr : dish.name
+  const [remaining, setRemaining] = useState<number>()
+  useEffect(() => {
+    if (live || safety !== 'DANGER') return
+    let active = true
+    api.today().then(summary => {
+      if (active) setRemaining(summary.remaining)
+    }).catch(() => { if (active) setRemaining(undefined) })
+    return () => { active = false }
+  }, [safety])
+  const alternative = remaining === undefined ? undefined : findAlternative(dishes, dish.id, profile, remaining)
+  const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : undefined
+  const canUseDish = shouldMountViewer(safety, cautionAcknowledged)
+
+  if (live && !verdict) return <progress aria-label="Guardian" />
   return (
     <section className={`dish-detail-shell safety-${safety.toLowerCase()}`} aria-labelledby="dish-detail-title">
-      <div className="dish-detail-heading">
-        <h2 id="dish-detail-title">{dishName}</h2>
-        <span className="safety-badge">{t(`safety.${safety}`)}</span>
+      <p className="section-kicker">{t('design.dishAbout')} / {t('calories', { count: dish.calories })}</p>
+      <div className="dish-detail-heading"><h1 id="dish-detail-title">{dishName}</h1><span className="safety-badge">{t(`safety.${safety}`)}</span></div>
+      <p className="dish-detail-description">{isUrdu ? dish.descriptionUr : dish.description}</p>
+      <div className="dish-detail-grid">
+        <div className="dish-preview">
+          <h2>{t('design.dishExperience')}</h2>
+          {canUseDish && !dish.modelUrl ? <p>{t('previewUnavailable')}</p> : canUseDish ? <>
+            <p>{t('design.dishExperienceHelp')}</p>
+            <Suspense fallback={<p className="model-viewer-loading" role="status">{t('loadingViewer')}</p>}><ModelViewerPanel modelUrl={dish.modelUrl} poster={dish.thumbnail} alt={dishName} /></Suspense>
+            <Suspense fallback={<p className="api-state">{t('arStarting')}</p>}><MarkerArViewer modelUrl={dish.modelUrl} /></Suspense>
+          </> : <div className="preview-blocked"><span className="callout-symbol" aria-hidden="true">!</span><p>{safety === 'CAUTION' ? t('viewerNeedsAcknowledgement') : t(`safetyMessage.${safety}`, { name: dishName })}</p></div>}
+        </div>
+        <div className="dish-info-panel">
+          <h2>{t('design.dishIngredients')}</h2>
+          <ul className="ingredients-list">{(Array.isArray(dish.ingredients) ? dish.ingredients : []).map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul>
+          <h2>{t('design.dishSafety')}</h2>
+          <SafetyBanner result={safety} dishName={dishName} alternative={alternativeName} acknowledged={cautionAcknowledged} onAcknowledge={() => setCautionAcknowledged(true)} />
+          {safety === 'DANGER' && remaining !== undefined && !alternative && <p role="status">{t('noSafeAlternative')}</p>}
+          {canUseDish && <IntakePanel dishId={dish.id} />}
+        </div>
       </div>
-      <SafetyBanner
-        result={safety}
-        dishName={dishName}
-        alternative={alternativeName}
-        acknowledged={cautionAcknowledged}
-        onAcknowledge={() => setCautionAcknowledged(true)}
-      />
-      {safety !== 'DANGER' && (
-        <button type="button" className="device-button" onClick={() => void api.evaluateIntake(dish.id).then((result) => setIntakeMessage(`Calorie check: ${result.status}. ${result.remainingAfter} kcal would remain.`)).catch(() => setIntakeMessage('Calorie check unavailable. Confirming intake is still a separate action.'))}>
-          Check calorie budget
-        </button>
-      )}
-      {intakeMessage && <p role="status" className="api-state">{intakeMessage}</p>}
-      {safety !== 'DANGER' && (
-        <button type="button" className="onboarding-next" onClick={() => void api.confirmIntake(dish.id, crypto.randomUUID()).then((result) => setIntakeMessage(result.applied ? `Intake confirmed. ${result.remaining} kcal remain today.` : `Already recorded. ${result.remaining} kcal remain today.`)).catch(() => setIntakeMessage('Could not confirm intake. Make sure your profile and backend are ready.'))}>
-          I ate this
-        </button>
-      )}
-      {safety === 'DANGER' ? null : safety === 'CAUTION' && !cautionAcknowledged ? null : (
-        <>
-          <Suspense fallback={<p className="api-state">{t('loadingViewer')}</p>}>
-            <ModelViewerPanel modelUrl={dish.modelUrl} poster={dish.thumbnail} alt={dishName} />
-          </Suspense>
-        </>
-      )}
     </section>
   )
 }

@@ -4,6 +4,20 @@ import { VitePWA } from 'vite-plugin-pwa'
 import tailwindcss from '@tailwindcss/vite'
 
 export default defineConfig({
+  // Use Three's modular entry so the lazy viewer can cache shaders separately.
+  resolve: { alias: [{ find: /^three$/, replacement: 'three/src/Three.js' }] },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: 'three-shaders', test: /three[\\/]src[\\/]renderers[\\/]shaders[\\/]ShaderChunk[\\/]/ },
+            { name: 'three-engine', test: /three[\\/]src[\\/]/ },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     tailwindcss(),
