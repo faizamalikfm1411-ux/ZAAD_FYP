@@ -1,7 +1,13 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 type Props = { modelUrl: string }
+type ArScene = HTMLElement & { systems?: Record<string, { start?: () => Promise<void> | void; stop?: () => void }> }
+
+function releaseScene(scene: ArScene | undefined) {
+  scene?.systems?.['mindar-image-system']?.stop?.()
+  scene?.remove()
+}
 
 declare global {
   interface Window {
@@ -32,26 +38,38 @@ export default function MarkerArViewer({ modelUrl }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState('')
   const [starting, setStarting] = useState(false)
-  const [activeScene, setActiveScene] = useState<HTMLElement>()
+  const [activeScene, setActiveScene] = useState<ArScene>()
+  const ownedScene = useRef<ArScene | undefined>(undefined)
+  const attempt = useRef(0)
+
+  useEffect(() => () => {
+    attempt.current++
+    releaseScene(ownedScene.current)
+    ownedScene.current = undefined
+  }, [])
 
   async function start() {
     if (!host.current || starting || activeScene) return
     setStarting(true)
+    const id = ++attempt.current
     try {
       if (!markerTargetUrl) {
         setStatus(t('arTargetMissing'))
         return
       }
       const target = await fetch(markerTargetUrl, { method: 'HEAD', cache: 'no-store' })
+      if (id !== attempt.current) return
       if (!target.ok) {
         setStatus(t('arTargetMissing'))
         return
       }
       await loadScript(aframeUrl)
       await loadScript(mindArUrl)
+      if (id !== attempt.current) return
       if (!window.AFRAME) throw new Error('A-Frame did not initialize')
 
-      const scene = document.createElement('a-scene')
+      const scene = document.createElement('a-scene') as ArScene
+      ownedScene.current = scene
       scene.setAttribute('embedded', '')
       scene.setAttribute('vr-mode-ui', 'enabled: false')
       scene.setAttribute('device-orientation-permission-ui', 'enabled: false')
@@ -86,22 +104,29 @@ export default function MarkerArViewer({ modelUrl }: Props) {
       host.current.replaceChildren(scene)
       setActiveScene(scene)
       await loaded
-      const system = window.AFRAME.scenes?.at(-1)?.systems['mindar-image-system']
+      if (id !== attempt.current) { releaseScene(scene); return }
+      const system = scene.systems?.['mindar-image-system']
       if (!system?.start) throw new Error('Marker tracking is not available')
       await system.start()
+      if (id !== attempt.current) { releaseScene(scene); return }
       setStatus(t('arCameraStarted'))
     } catch {
+      if (id !== attempt.current) return
+      releaseScene(ownedScene.current)
+      ownedScene.current = undefined
       host.current?.replaceChildren()
       setActiveScene(undefined)
       setStatus(t('arStartFailed'))
     } finally {
-      setStarting(false)
+      if (id === attempt.current) setStarting(false)
     }
   }
 
   function stop() {
-    const system = window.AFRAME?.scenes?.find((scene) => scene.systems['mindar-image-system'])?.systems['mindar-image-system']
-    system?.stop?.()
+    attempt.current++
+    releaseScene(ownedScene.current)
+    ownedScene.current = undefined
+    setStarting(false)
     host.current?.replaceChildren()
     setActiveScene(undefined)
     setStatus(t('arStopped'))
@@ -109,6 +134,7 @@ export default function MarkerArViewer({ modelUrl }: Props) {
 
   return (
     <section className="marker-ar" aria-label={t('markerArTitle')}>
+      <p>{t('design.arHelp')}</p>
       <div className="marker-ar-actions">
         <button type="button" className="device-button" disabled={starting || Boolean(activeScene)} onClick={() => void start()}>
           {starting ? t('arStarting') : t('startMarkerAr')}

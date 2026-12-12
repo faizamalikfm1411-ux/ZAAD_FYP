@@ -10,58 +10,76 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
   const [status, setStatus] = useState<'idle' | 'scanning' | 'error'>('idle')
   const [qrImage, setQrImage] = useState('')
   const video = useRef<HTMLVideoElement>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const scanId = useRef(0)
 
   useEffect(() => {
-    void QRCode.toDataURL('ZAAD-TABLE-01', { width: 220, margin: 2 }).then(setQrImage)
+    let active = true
+    void QRCode.toDataURL('ZAAD-TABLE-01', { width: 220, margin: 2 }).then((image) => { if (active) setQrImage(image) })
+    return () => { active = false; scanId.current++; streamRef.current?.getTracks().forEach((track) => track.stop()) }
   }, [])
+
+  function cancelScan() {
+    scanId.current++
+    streamRef.current?.getTracks().forEach((track) => track.stop())
+    streamRef.current = null
+    setStatus('idle')
+  }
 
   function submitCode(event: React.FormEvent) {
     event.preventDefault()
     if (code.trim().toUpperCase() === 'ZAAD-TABLE-01') {
+      cancelScan()
       onMenuOpen(code.trim().toUpperCase())
-      return
-    }
-    setStatus('error')
+    } else setStatus('error')
   }
 
   async function scanQr() {
+    if (status === 'scanning') return
+    const id = ++scanId.current
     setStatus('scanning')
+    let stream: MediaStream | undefined
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: true })
-      if (!('BarcodeDetector' in window)) {
-        stream.getTracks().forEach((track) => track.stop())
-        setStatus('error')
-        return
-      }
-      if (video.current) {
-        video.current.srcObject = stream
-        await video.current.play()
-      }
+      if (!('BarcodeDetector' in window)) throw new Error('QR detection is unavailable')
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
+      if (id !== scanId.current) return
+      streamRef.current = stream
+      if (!video.current) return
+      video.current.srcObject = stream
+      await video.current.play()
       const Detector = (window as Window & { BarcodeDetector: new (options?: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector
-      const result = await new Detector({ formats: ['qr_code'] }).detect(video.current!)
-      const value = result[0]?.rawValue?.trim().toUpperCase()
-      stream.getTracks().forEach((track) => track.stop())
-      if (value === 'ZAAD-TABLE-01') onMenuOpen(value)
-      else setStatus('error')
+      const detector = new Detector({ formats: ['qr_code'] })
+      const deadline = Date.now() + 15000
+      while (id === scanId.current && Date.now() < deadline && video.current) {
+        const result = await detector.detect(video.current)
+        if (id !== scanId.current) return
+        if (result.some((item) => item.rawValue.trim().toUpperCase() === 'ZAAD-TABLE-01')) {
+          stream.getTracks().forEach((track) => track.stop())
+          setStatus('idle')
+          onMenuOpen('ZAAD-TABLE-01')
+          return
+        }
+        await new Promise((resolve) => window.setTimeout(resolve, 180))
+      }
+      if (id === scanId.current) setStatus('error')
     } catch {
-      setStatus('error')
+      if (id === scanId.current) setStatus('error')
+    } finally {
+      stream?.getTracks().forEach((track) => track.stop())
+      if (id === scanId.current) streamRef.current = null
     }
   }
 
   return (
     <section className="qr-entry" aria-labelledby="qr-entry-title">
-      <h2 id="qr-entry-title">{t('qrEntryTitle')}</h2>
-      <p>{t('qrEntryHelp')}</p>
+      <h2 id="qr-entry-title">{t('qrEntryTitle')}</h2><p>{t('qrEntryHelp')}</p>
       {qrImage && <img className="table-qr" src={qrImage} alt={t('tableQrAlt')} />}
-      <p className="qr-code-label">ZAAD-TABLE-01</p>
-      <button type="button" className="device-button" onClick={() => void scanQr()}>{t('scanQr')} <span>{status === 'scanning' ? t('scanning') : ''}</span></button>
-      <form className="manual-code" onSubmit={submitCode}>
-        <label htmlFor="table-code">{t('manualCode')}</label>
-        <input id="table-code" value={code} onChange={(event) => setCode(event.target.value)} placeholder="ZAAD-TABLE-01" />
-        <button type="submit">{t('openMenu')}</button>
-      </form>
+      <p className="qr-code-label" dir="ltr">ZAAD-TABLE-01</p>
+      <button type="button" className="device-button" disabled={status === 'scanning'} onClick={() => void scanQr()}>{status === 'scanning' ? t('scanning') : t('scanQr')}</button>
+      <video ref={video} className="qr-video" hidden={status !== 'scanning'} muted playsInline aria-label={t('design.scanHelp')} />
+      {status === 'scanning' && <div className="scan-controls"><p role="status">{t('design.scanHelp')}</p><button className="secondary-button" onClick={cancelScan}>{t('design.cancelScan')}</button></div>}
+      <form className="manual-code" onSubmit={submitCode}><label htmlFor="table-code">{t('manualCode')}</label><input id="table-code" value={code} onChange={(event) => setCode(event.target.value)} placeholder="ZAAD-TABLE-01" dir="ltr" autoCapitalize="characters" autoComplete="off" /><button type="submit">{t('openMenu')}</button></form>
       {status === 'error' && <p className="api-state error" role="alert">{t('invalidTableCode')}</p>}
-      <video ref={video} className="qr-video" muted playsInline aria-hidden="true" />
     </section>
   )
 }
