@@ -27,18 +27,8 @@ def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
     return out
 
 
-@router.post("/allergy/check")
-def allergy_check(body: AllergyCheckRequest,
-                  user_id: str = Depends(deps.get_user_id),
-                  dishes=Depends(deps.get_dish_store),
-                  profiles=Depends(deps.get_profile_store),
-                  rules: dict = Depends(deps.get_rules),
-                  now: datetime = Depends(deps.get_now)):
-    dish = dishes.get(body.dishId)
-    if dish is None:
-        raise HTTPException(status_code=404, detail="dish_not_found")
-    profile = profiles.get(user_id)
-    engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
+def guardian_result(dish: dict, engine_profile: dict | None, rules: dict, now: datetime) -> dict:
+    """The Guardian verdict for one dish and one profile. Shared by /allergy/check and ARIA's dish selection."""
     traces = list(dish.get("traces", []))
     # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
     # so a known flag applies to every allergen the customer declared (conservative; register #37),
@@ -56,5 +46,20 @@ def allergy_check(body: AllergyCheckRequest,
             ]
     engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
                    "traces": traces, "dataStatus": deps.data_status(dish, now)}
-    result = evaluate_dish(engine_dish, engine_profile, rules)
+    return evaluate_dish(engine_dish, engine_profile, rules)
+
+
+@router.post("/allergy/check")
+def allergy_check(body: AllergyCheckRequest,
+                  user_id: str = Depends(deps.get_user_id),
+                  dishes=Depends(deps.get_dish_store),
+                  profiles=Depends(deps.get_profile_store),
+                  rules: dict = Depends(deps.get_rules),
+                  now: datetime = Depends(deps.get_now)):
+    dish = dishes.get(body.dishId)
+    if dish is None:
+        raise HTTPException(status_code=404, detail="dish_not_found")
+    profile = profiles.get(user_id)
+    engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
+    result = guardian_result(dish, engine_profile, rules, now)
     return {"dishId": body.dishId, **result, "ingredients": _ingredient_risks(dish, result["matches"])}
