@@ -2,8 +2,8 @@ import { guardian, live } from '../../lib/live'
 import type { SafetyResult } from '../../safety/dishSafety'
 import { useEffect, lazy, Suspense, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Dish, Profile } from '../../lib/api'
-import { getDishSafety, shouldMountViewer } from '../../safety/dishSafety'
+import { api, type Dish, type Profile } from '../../lib/api'
+import { findAlternative, liveDishSafety, getDishSafety, shouldMountViewer } from '../../safety/dishSafety'
 import SafetyBanner from '../../ui/SafetyBanner'
 import IntakePanel from './IntakePanel'
 
@@ -23,13 +23,22 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
     }).catch(() => { if (current) setVerdict('DATA_UNAVAILABLE') })
     return () => { current = false }
   }, [dish.id])
-  const safety = live ? verdict ?? 'DATA_UNAVAILABLE' : getDishSafety(dish, profile)
+  const safety = live ? liveDishSafety(dish, verdict ?? 'DATA_UNAVAILABLE') : getDishSafety(dish, profile)
 
   const [cautionAcknowledged, setCautionAcknowledged] = useState(false)
 
   const dishName = isUrdu ? dish.nameUr : dish.name
-  const alternative = live ? undefined : dishes.find((candidate) => candidate.id !== dish.id && getDishSafety(candidate, profile) === 'SAFE')
-  const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : t('noSafeAlternative')
+  const [remaining, setRemaining] = useState<number>()
+  useEffect(() => {
+    if (live || safety !== 'DANGER') return
+    let active = true
+    api.today().then(summary => {
+      if (active) setRemaining(summary.remaining)
+    }).catch(() => { if (active) setRemaining(undefined) })
+    return () => { active = false }
+  }, [safety])
+  const alternative = remaining === undefined ? undefined : findAlternative(dishes, dish.id, profile, remaining)
+  const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : undefined
   const canUseDish = shouldMountViewer(safety, cautionAcknowledged)
 
   if (live && !verdict) return <progress aria-label="Guardian" />
@@ -41,7 +50,7 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
       <div className="dish-detail-grid">
         <div className="dish-preview">
           <h2>{t('design.dishExperience')}</h2>
-          {canUseDish && !dish.modelUrl ? <p>{t('unavailable')}</p> : canUseDish ? <>
+          {canUseDish && !dish.modelUrl ? <p>{t('previewUnavailable')}</p> : canUseDish ? <>
             <p>{t('design.dishExperienceHelp')}</p>
             <Suspense fallback={<p className="model-viewer-loading" role="status">{t('loadingViewer')}</p>}><ModelViewerPanel modelUrl={dish.modelUrl} poster={dish.thumbnail} alt={dishName} /></Suspense>
             <Suspense fallback={<p className="api-state">{t('arStarting')}</p>}><MarkerArViewer modelUrl={dish.modelUrl} /></Suspense>
@@ -49,9 +58,10 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
         </div>
         <div className="dish-info-panel">
           <h2>{t('design.dishIngredients')}</h2>
-          <ul className="ingredients-list">{dish.ingredients.map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul>
+          <ul className="ingredients-list">{(Array.isArray(dish.ingredients) ? dish.ingredients : []).map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul>
           <h2>{t('design.dishSafety')}</h2>
-          <SafetyBanner result={safety} dishName={dishName} alternative={live ? undefined : alternativeName} acknowledged={cautionAcknowledged} onAcknowledge={() => setCautionAcknowledged(true)} />
+          <SafetyBanner result={safety} dishName={dishName} alternative={alternativeName} acknowledged={cautionAcknowledged} onAcknowledge={() => setCautionAcknowledged(true)} />
+          {safety === 'DANGER' && remaining !== undefined && !alternative && <p role="status">{t('noSafeAlternative')}</p>}
           {canUseDish && <IntakePanel dishId={dish.id} />}
         </div>
       </div>

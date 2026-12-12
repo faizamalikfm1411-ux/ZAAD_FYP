@@ -22,7 +22,7 @@ export const mockDishes = [
     ingredients: ['basmati rice', 'chicken', 'spices'],
     traceFlags: [],
     thumbnail: '/icons/icon-192.png',
-    modelUrl: '/models/chicken-biryani.glb',
+    modelUrl: '',
   },
   {
     id: 'dish-kebab',
@@ -36,7 +36,7 @@ export const mockDishes = [
     ingredients: ['beef', 'herbs', 'spices'],
     traceFlags: [],
     thumbnail: '/icons/icon-192.png',
-    modelUrl: '/models/seekh-kebab.glb',
+    modelUrl: '',
   },
   {
     id: 'dish-peanut-dessert',
@@ -50,7 +50,7 @@ export const mockDishes = [
     ingredients: ['peanut', 'sugar', 'milk'],
     traceFlags: [],
     thumbnail: '/icons/icon-192.png',
-    modelUrl: '/models/peanut-dessert.glb',
+    modelUrl: '',
   },
   {
     id: 'dish-burger', name: 'Classic Burger', nameUr: 'کلاسک برگر', description: 'Grilled beef burger.', descriptionUr: 'گرل کیا ہوا بیف برگر۔', category: 'Fast Food', calories: 570, allergens: ['gluten'], ingredients: ['beef', 'wheat bun', 'lettuce'], traceFlags: [{ allergenId: 'dairy', flag: 'shared_kitchen' }], thumbnail: '/icons/icon-192.png', modelUrl: '/models/burger_classic.glb',
@@ -59,6 +59,6 @@ export const mockDishes = [
     id: 'dish-pizza', name: 'Pepperoni Pizza', nameUr: 'پیپرونی پیزا', description: 'Pepperoni, tomato and mozzarella on wheat dough.', descriptionUr: 'گندم کے آٹے پر پیپرونی، ٹماٹر اور موزریلا۔', category: 'Fast Food', calories: 720, allergens: ['gluten', 'dairy'], ingredients: ['wheat dough', 'pepperoni', 'tomato', 'mozzarella'], traceFlags: [], thumbnail: '/icons/icon-192.png', modelUrl: '/models/pizza_pepperoni.glb',
   },
   {
-    id: 'dish-kheer', name: 'Rice Kheer', nameUr: 'چاول کی کھیر', description: 'Creamy rice pudding.', descriptionUr: 'ملائی دار چاول کی کھیر۔', category: 'Desserts', calories: 290, allergens: ['dairy'], ingredients: ['rice', 'milk', 'sugar'], traceFlags: [], thumbnail: '/icons/icon-192.png', modelUrl: '/models/rice-kheer.glb',
+    id: 'dish-kheer', name: 'Rice Kheer', nameUr: 'چاول کی کھیر', description: 'Creamy rice pudding.', descriptionUr: 'ملائی دار چاول کی کھیر۔', category: 'Desserts', calories: 290, allergens: ['dairy'], ingredients: ['rice', 'milk', 'sugar'], traceFlags: [], thumbnail: '/icons/icon-192.png', modelUrl: '',
   },
 ]

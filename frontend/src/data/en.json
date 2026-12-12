@@ -32,8 +32,9 @@
   },
   "cautionWarning": "Caution: this dish contains an allergen that needs review.",
   "dangerBlocked": "This dish is blocked because {{name}} matches your allergen profile.",
-  "safeAlternative": "Try this safe alternative: {{name}}.",
-  "noSafeAlternative": "No safe alternative is available.",
+  "safeAlternative": "Within your remaining calories, {{name}} has no listed match for your allergens. Confirm with staff.",
+  "noSafeAlternative": "No alternative matches both your allergen profile and remaining calories.",
+  "previewUnavailable": "No 3D or AR preview is available for this dish.",
   "safetyMessage": {
     "SAFE": "{{name}} has no known match with your saved allergen profile.",
     "CAUTION": "{{name}} may have cross-contact with an allergen in your profile.",
