@@ -10,12 +10,12 @@
         "dish_name"
       ],
       "en": "You could try {dish_name}. No match was found with your saved allergens. Please confirm ingredients and cross-contact risks with restaurant staff.",
-      "ur": "آپ {dish_name} آزما سکتے ہیں۔ آپ کی محفوظ شدہ الرجیز سے کوئی مطابقت نہیں ملی۔ براہ کرم اجزاء اور الرجین کی آمیزش کے خطرے کی تصدیق ریسٹورنٹ کے عملے سے کریں۔"
+      "ur": "آپ {dish_name} آزما سکتے ہیں۔ آپ کے پروفائل میں درج الرجیز سے کوئی مطابقت نہیں ملی۔ براہِ کرم اجزاء اور الرجین کی آمیزش کے خطرے کی تصدیق ریستوران کے عملے سے کریں۔"
     },
     "no_safe_dish": {
       "parameters": [],
       "en": "I cannot suggest a suitable dish from the available information. Please ask restaurant staff to check the ingredients against your allergies.",
-      "ur": "دستیاب معلومات کی بنیاد پر میں مناسب ڈش تجویز نہیں کر سکتا۔ براہ کرم ریسٹورنٹ کے عملے سے اپنی الرجیز کے مطابق اجزاء کی جانچ کروائیں۔"
+      "ur": "دستیاب معلومات کی بنیاد پر میں مناسب ڈش تجویز نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے اپنی الرجیز کے مطابق اجزاء کی جانچ کروائیں۔"
     },
     "allergen_alert": {
       "parameters": [
@@ -23,7 +23,7 @@
         "allergen_name"
       ],
       "en": "Do not choose {dish_name}: it contains an ingredient matching your saved allergy to {allergen_name}. Ask restaurant staff about an alternative.",
-      "ur": "{dish_name} منتخب نہ کریں: اس میں ایسا جزو ہے جو {allergen_name} سے آپ کی محفوظ شدہ الرجی سے مطابقت رکھتا ہے۔ متبادل کے لیے ریسٹورنٹ کے عملے سے پوچھیں۔"
+      "ur": "{dish_name} منتخب نہ کریں۔ اس میں {allergen_name} شامل ہے اور آپ کے پروفائل میں درج معلومات کے مطابق آپ کو اس سے الرجی ہے۔ متبادل کے لیے ریستوران کے عملے سے پوچھیں۔"
     },
     "cross_contact_caution": {
       "parameters": [
@@ -31,7 +31,7 @@
         "allergen_name"
       ],
       "en": "{dish_name} may have cross-contact with {allergen_name}. Review this caution and confirm with restaurant staff before continuing.",
-      "ur": "{dish_name} میں {allergen_name} کی آمیزش کا امکان ہے۔ آگے بڑھنے سے پہلے اس احتیاط کا جائزہ لیں اور ریسٹورنٹ کے عملے سے تصدیق کریں۔"
+      "ur": "{dish_name} میں {allergen_name} کی آمیزش کا امکان ہے۔ آگے بڑھنے سے پہلے اس احتیاط کا جائزہ لیں اور ریستوران کے عملے سے تصدیق کریں۔"
     },
     "calorie_reply": {
       "parameters": [
@@ -49,7 +49,7 @@
         "remaining_calories"
       ],
       "en": "{dish_name} has {dish_calories} kcal, which exceeds your remaining budget of {remaining_calories} kcal. Consider a smaller portion or another dish. Nothing has been recorded as eaten.",
-      "ur": "{dish_name} میں {dish_calories} کیلوریز ہیں، جو آپ کے باقی {remaining_calories} کیلوری ہدف سے زیادہ ہیں۔ کم مقدار یا دوسری ڈش پر غور کریں۔ ابھی کسی کھانے کا استعمال درج نہیں ہوا۔"
+      "ur": "آپ کے روزانہ کیلوریز کے ہدف میں {remaining_calories} کیلوریز باقی ہیں۔ {dish_name} میں {dish_calories} کیلوریز ہیں، جو اس حد سے زیادہ ہیں۔ کم مقدار یا دوسری ڈش پر غور کریں۔ ابھی کسی کھانے کا استعمال درج نہیں ہوا۔"
     },
     "safe_within_budget": {
       "parameters": [
@@ -57,22 +57,22 @@
         "remaining_after"
       ],
       "en": "No match was found between {dish_name} and your saved allergens, and it fits your calorie budget. You would have {remaining_after} kcal left. Confirm cross-contact risks with restaurant staff. This check does not record consumption.",
-      "ur": "{dish_name} اور آپ کی محفوظ شدہ الرجیز میں کوئی مطابقت نہیں ملی، اور یہ آپ کے کیلوری ہدف کے اندر ہے۔ آپ کی {remaining_after} کیلوریز باقی رہیں گی۔ الرجین کی آمیزش کے خطرے کی تصدیق عملے سے کریں۔ اس جانچ سے کھانے کا استعمال درج نہیں ہوتا۔"
+      "ur": "{dish_name} اور آپ کے پروفائل میں درج الرجیز میں کوئی مطابقت نہیں ملی، اور یہ آپ کے کیلوریز کے ہدف کے اندر ہے۔ آپ کی {remaining_after} کیلوریز باقی رہیں گی۔ الرجین کی آمیزش کے خطرے کی تصدیق ریستوران کے عملے سے کریں۔ اس جانچ سے کھانے کا استعمال درج نہیں ہوتا۔"
     },
     "calorie_data_unavailable": {
       "parameters": [],
       "en": "I cannot check your calorie budget from the available information. Please check your profile and the dish nutrition details. Nothing has been recorded as eaten.",
-      "ur": "دستیاب معلومات سے آپ کے کیلوری ہدف کی جانچ نہیں ہو سکتی۔ براہ کرم اپنا پروفائل اور ڈش کی غذائی معلومات دیکھیں۔ ابھی کسی کھانے کا استعمال درج نہیں ہوا۔"
+      "ur": "دستیاب معلومات سے آپ کے کیلوریز کے ہدف کی جانچ نہیں ہو سکتی۔ براہِ کرم اپنا پروفائل اور ڈش کی غذائی معلومات دیکھیں۔ ابھی کسی کھانے کا استعمال درج نہیں ہوا۔"
     },
     "safety_data_unavailable": {
       "parameters": [],
       "en": "I cannot confirm a suitable dish because allergy or ingredient information is incomplete. Please complete your profile and ask restaurant staff to verify the ingredients.",
-      "ur": "الرجی یا اجزاء کی معلومات نامکمل ہونے کی وجہ سے مناسب ڈش کی تصدیق نہیں ہو سکتی۔ براہ کرم اپنا پروفائل مکمل کریں اور عملے سے اجزاء کی تصدیق کروائیں۔"
+      "ur": "الرجی یا اجزاء کی معلومات نامکمل ہونے کی وجہ سے مناسب ڈش کی تصدیق نہیں ہو سکتی۔ براہِ کرم اپنا پروفائل مکمل کریں اور ریستوران کے عملے سے اجزاء کی تصدیق کروائیں۔"
     },
     "unknown_question": {
       "parameters": [],
       "en": "I can help with menu dishes, ingredient information and your calorie budget. Please ask about one of these, or ask restaurant staff for other help.",
-      "ur": "میں مینو کی ڈشز، اجزاء کی معلومات اور آپ کے کیلوری ہدف کے بارے میں مدد کر سکتا ہوں۔ براہ کرم ان میں سے کسی موضوع پر سوال کریں، یا دوسری مدد کے لیے عملے سے پوچھیں۔"
+      "ur": "میں مینو کی ڈشز، اجزاء کی معلومات اور آپ کے کیلوریز کے ہدف کے بارے میں مدد کر سکتا ہوں۔ براہِ کرم ان میں سے کسی موضوع پر سوال کریں، یا دوسری مدد کے لیے ریستوران کے عملے سے پوچھیں۔"
     }
   }
 }

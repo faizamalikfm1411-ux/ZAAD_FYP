@@ -5,6 +5,13 @@ from pathlib import Path
 from string import Formatter
 
 
+# Mirror ARIA templates.SAFETY_CLAIMS without requiring the backend at test time.
+SAFETY_CLAIMS = (
+    'safe', 'allergen-free', 'allergen free', 'allergy-free', 'allergy free',
+    'hypoallergenic', 'no allergens', 'محفوظ', 'الرجی سے پاک',
+)
+
+
 def unique_object(pairs):
     result = {}
     for key, value in pairs:
@@ -34,5 +41,7 @@ def test_fallback_messages_contract():
                     fields.add(field)
             assert fields == set(parameters), (key, language)
             rendered = text.format(**{name: '123' for name in parameters})
+            for claim in SAFETY_CLAIMS:
+                assert claim not in rendered.casefold(), (key, language, claim)
             assert '{' not in rendered and '}' not in rendered
         assert re.search(r'[\u0600-\u06ff]', message['ur']), key

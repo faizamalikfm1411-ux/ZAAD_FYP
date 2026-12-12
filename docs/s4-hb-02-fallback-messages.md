@@ -13,7 +13,7 @@
 
 ## SRS and review
 
-The task card calls this FR-FBK-10. The supplied `SRS(new) (3).docx` lists FR-FBK-01 through FR-FBK-09 in section 4.11, with no explicit FR-FBK-10 entry. These texts support that fallback flow without asserting that the entire fallback engine is implemented.
+ZAAD SRS v1.2, FR-FBK-10 covers the bilingual fallback messages. The contract test checks both languages against ARIA's prohibited safety claims (FR-ALG-09). Use پروفائل میں درج for information recorded in a profile to avoid implying a safety guarantee.
 
 Reviewer: Khansa Farooq. Urdu wording and consumer-contract compatibility still require team review. No original shared rules or teammate engine code was modified.
 
