@@ -5,7 +5,7 @@
     "loading": "Loading…", "retry": "Try again", "and": " and "
   },
   "nav": { "label": "Main", "home": "Home", "favourites": "Favourites", "scan": "Scan", "profile": "Profile", "settings": "Settings" },
-  "web": {"headline": "Eat out without the worry.", "tagline": "ZAAD checks every dish against your allergies, shows it to you in AR, and helps you stay on your calorie goal.", "point1Title": "Allergy-safe menus", "point1Body": "Dishes with your allergens are flagged or hidden before you order.", "point2Title": "See it before you order", "point2Body": "Scan the table QR and view your dish in 3D, right on the table.", "point3Title": "Ask ARIA", "point3Body": "Your food assistant suggests dishes that fit your goal, in English or Urdu."},
+  "web": {"headline": "Know what's in your food before you order.", "tagline": "ZAAD checks each dish's listed ingredients against your allergen profile, shows it to you in AR, and helps you stay on your calorie goal. Allergen checks are advisory, so always confirm with restaurant staff.", "point1Title": "Allergen checks on every dish", "point1Body": "Dishes that list your allergens are flagged or hidden before you order.", "point2Title": "See it before you order", "point2Body": "Scan the table QR and view your dish in 3D, right on the table.", "point3Title": "Ask ARIA", "point3Body": "Your food assistant suggests dishes that fit your goal, in English or Urdu."},
   "language": { "title": "Choose your language", "note": "You can change this any time in Settings." },
   "onboarding": {
     "progress": "Step {{step}} of {{total}}",
@@ -31,7 +31,8 @@
     "diabetic": { "title": "Diabetic-Friendly", "desc": "Flags high-sugar dishes" },
     "heart-healthy": { "title": "Heart-Healthy", "desc": "Flags high-fat, high-salt dishes" }
   },
-  "category": { "all": "All", "pakistani": "Pakistani", "fast-food": "Fast Food", "desserts": "Desserts", "healthy": "Healthy" },
+  "category": { "all": "All", "pakistani": "Pakistani Food", "fast-food": "Fast Food", "desserts": "Desserts" },
+  "filters": { "light": "Light (under 500 kcal)" },
   "auth": {
     "signInTitle": "Login to your account", "signInBody": "Welcome back — your next meal is a tap away",
     "signUpTitle": "Create your account", "signUpBody": "Sign up to order your favourite food from ZAAD",
@@ -39,10 +40,7 @@
     "email": "Email address", "emailPlaceholder": "Enter email address",
     "password": "Password", "passwordPlaceholder": "Enter password",
     "remember": "Remember me", "forgot": "Forgot password?",
-    "signIn": "Sign in", "signUp": "Sign up", "createAccount": "Create an account", "or": "OR",
-    "signInWith": "Sign in with {{provider}}", "signUpWith": "Sign up with {{provider}}",
-    "provider": { "google": "Google", "facebook": "Facebook", "apple": "Apple" },
-    "socialSoon": "Social sign-in is coming soon. Please use your email for now.",
+    "signIn": "Sign in", "signUp": "Sign up", "createAccount": "Create an account",
     "noAccount": "Don't have an account?", "haveAccount": "Already have an account?",
     "forgotTitle": "Forgot password?", "forgotBody": "Enter the email linked to your account and we'll send you a one-time code.",
     "sendCode": "Send code", "noCode": "Didn't receive a code?", "resend": "Resend", "codeSent": "We sent a code to {{email}}.",
@@ -58,9 +56,12 @@
   },
   "greeting": {
     "title": "Welcome back, {{name}}!",
-    "body": "I've kept your profile ready. You have {{kcal}} kcal for today, and I'll keep {{allergens}} out of your way.",
+    "body": "I've kept your profile ready. You have {{kcal}} kcal for today, and I'll flag dishes that list {{allergens}}. Please still confirm with restaurant staff.",
     "bodyNoAllergens": "I've kept your profile ready. You have {{kcal}} kcal for today.",
-    "yourProfile": "Your profile", "dailyGoal": "Daily goal", "lastLoved": "Last time you loved", "askAria": "Ask ARIA for a pick"
+    "yourProfile": "Your profile", "dailyGoal": "Daily goal", "lastLoved": "Last time you loved", "askAria": "Ask ARIA for a pick",
+    "firstTitle": "Welcome to ZAAD, {{name}}!",
+    "firstBody": "Your profile is ready. You have {{kcal}} kcal for today. Save or eat a few dishes and ARIA will learn what you like.",
+    "firstBodyAllergens": "Your profile is ready. You have {{kcal}} kcal for today, and I'll flag dishes that list {{allergens}}. Please still confirm with restaurant staff."
   },
   "home": {
     "kcalLeft": "{{kcal}} kcal left", "kcalOver": "{{kcal}} kcal over",
@@ -82,7 +83,9 @@
     "emptyTitle": "No favourites yet", "emptyBody": "Tap the heart on any dish to save it here.", "browse": "Browse the menu"
   },
   "safety": {
-    "SAFE": "SAFE", "CAUTION": "CAUTION", "DANGER": "DANGER",
+    "SAFE": "SAFE", "CAUTION": "CAUTION", "DANGER": "DANGER", "UNAVAILABLE": "UNAVAILABLE",
+    "unavailableMessage": "We can't check this dish because the restaurant hasn't shared its ingredient list. Ask staff about allergens before you order.",
+    "menuAdvisory": "Allergen results are advisory and based on the ingredients each restaurant lists. Always confirm allergens and cross-contact with restaurant staff.",
     "advisory": "Advisory only. Confirm allergens and cross-contact with restaurant staff.",
     "safeMessage": "No declared allergens found in this dish.",
     "cautionMessage": "{{detail}}. Ask staff to confirm.",
@@ -95,7 +98,7 @@
     "fits": "Fits your goal · {{share}}% of {{goal}} kcal", "over": "Goes {{kcal}} kcal over your goal",
     "budgetLabel": "Today's calories against your goal",
     "legendEaten": "{{eaten}} eaten + {{dish}} this dish", "legendGoal": "{{goal}} kcal goal",
-    "ingredients": "Ingredients", "ate": "I ate this",
+    "ingredients": "Ingredients", "noIngredients": "The restaurant hasn't shared the ingredients for this dish yet.", "ate": "I ate this",
     "hiddenBody": "This dish is hidden from your menu and can't be viewed in AR.",
     "alternative": "ARIA suggests a safe alternative", "understand": "I understand", "viewAlternative": "View safe alternative"
   },
@@ -105,7 +108,7 @@
     "yes": "Yes, I ate this", "no": "Not yet", "added": "{{name}} added to today.", "undo": "Undo"
   },
   "ar": {
-    "mode": "Marker AR", "voice": "Read dish aloud", "safe": "SAFE for your allergens", "caution": "CAUTION — ask staff to confirm",
+    "mode": "Marker AR", "voice": "Read dish aloud", "safe": "SAFE — none of your allergens listed", "caution": "CAUTION — ask staff to confirm", "unavailable": "UNAVAILABLE — ask staff about allergens",
     "nutrition": "Nutrition", "modelAlt": "3D model of {{name}}",
     "fallback": "3D model not available yet — showing the dish photo."
   },
@@ -126,18 +129,30 @@
     "about": {
       "SAFE": "{{name}} has none of your allergens in its ingredients.",
       "CAUTION": "{{name}} has none of your allergens in its ingredients, but there is a cross-contact risk.",
-      "DANGER": "{{name}} contains one of your allergens, so I've kept it off your menu."
+      "DANGER": "{{name}} contains one of your allergens, so I've kept it off your menu.",
+      "UNAVAILABLE": "I can't check {{name}} because the restaurant hasn't shared its ingredients. Please ask staff before ordering."
     },
     "dangerShort": "{{name}} contains an allergen in your profile.",
     "placeholder": "Ask ARIA about your food…", "send": "Send", "thinking": "ARIA is thinking",
     "error": "Sorry, I couldn't answer that. Please try again.",
+    "fallback": "I couldn't reach the ARIA service, so these picks come from the menu on your phone. They still skip your allergens and fit what you have left today.",
+    "reasonTitle": "Why ARIA picked this",
+    "picksIntro": "These dishes don't list your allergens and fit what you have left today:",
+    "reason": {
+      "protein": "High in protein ({{g}} g), which suits your muscle-gain goal.",
+      "light": "Light at {{kcal}} kcal, leaving {{left}} kcal for the rest of today.",
+      "fits": "Fits your goal: {{kcal}} kcal of the {{left}} kcal you have left.",
+      "liked": "You liked {{category}} dishes before.",
+      "spicy": "Has green or red chilli, for something spicy.",
+      "noAllergens": "No allergens from your profile in its listed ingredients."
+    },
     "advisory": "Advisory only. Confirm allergens with restaurant staff."
   },
   "profile": {
     "edit": "Edit profile", "todayIntake": "Today's intake",
     "confirmed_one": "{{count}} dish confirmed", "confirmed_other": "{{count}} dishes confirmed",
     "myAllergens": "My allergens", "allergens": "Allergens", "noAllergens": "No allergies saved.", "none": "None",
-    "taste": "Taste fingerprint", "tasteEmpty": "Save or eat a few dishes and ARIA will learn what you like.",
+    "taste": "Taste fingerprint", "tasteEmpty": "Save or eat a few dishes and ARIA will learn what you like.", "tasteDishes": "Dishes you liked", "tasteCategories": "Categories you pick most",
     "goalLabel": "Daily calorie goal (kcal)", "goalHelper": "Between {{min}} and {{max}} kcal.",
     "dietType": "Diet type", "save": "Save changes"
   },

@@ -79,9 +79,9 @@ export default function ArViewScreen() {
         <span className="ar-mode t-label"><Icon src={icons.cube} size={16} />{t('ar.mode')}</span>
         <button type="button" className="icon-btn icon-btn-float" aria-label={t('ar.voice')} disabled={!prefs.voiceGuidance} onClick={say}><Icon src={icons.volume} size={20} /></button>
       </div>
-      <p className={`ar-safe t-label ${safety.result === 'SAFE' ? 'is-safe' : 'is-caution'}`} role="status">
-        <Icon src={safety.result === 'SAFE' ? icons.shieldCheck : icons.alert} size={18} />
-        {safety.result === 'SAFE' ? t('ar.safe') : t('ar.caution')}
+      <p className={`ar-safe t-label ${safety.result === 'SAFE' ? 'is-safe' : safety.result === 'UNAVAILABLE' ? 'is-unavailable' : 'is-caution'}`} role="status">
+        <Icon src={safety.result === 'SAFE' ? icons.shieldCheck : safety.result === 'UNAVAILABLE' ? icons.info : icons.alert} size={18} />
+        {safety.result === 'SAFE' ? t('ar.safe') : safety.result === 'UNAVAILABLE' ? t('ar.unavailable') : t('ar.caution')}
       </p>
       {modelFailed && <p className="ar-note t-caption">{t('ar.fallback')}</p>}
 

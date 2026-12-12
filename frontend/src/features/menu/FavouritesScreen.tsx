@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
+import AdvisoryNote from '../../ui/AdvisoryNote'
 import Chip from '../../ui/Chip'
 import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
@@ -9,8 +10,9 @@ import { useApp, useUser } from '../../app/AppState'
 import { dishName, formatPrice } from '../../lib/format'
 import { getDishSafety } from '../../safety/dishSafety'
 import type { Category } from '../../lib/api'
+import { CATEGORIES } from '../../lib/options'
 
-const tone: Record<string, TagTone> = { SAFE: 'success', CAUTION: 'warning', DANGER: 'error' }
+const tone: Record<string, TagTone> = { SAFE: 'success', CAUTION: 'warning', DANGER: 'error', UNAVAILABLE: 'neutral' }
 type Filter = 'all' | 'safe' | Category
 
 /** 11 Favourites — every saved dish with its live safety tag. */
@@ -34,7 +36,7 @@ export default function FavouritesScreen() {
         <span className="t-body text-secondary">{t('home.dishCount', { count: saved.length })}</span>
       </div>
       <div className="chip-scroll">
-        {(['all', 'safe', 'pakistani', 'desserts', 'fast-food', 'healthy'] as Filter[]).map((f) => (
+        {(['all', 'safe', ...CATEGORIES] as Filter[]).map((f) => (
           <Chip key={f} selected={filter === f} onClick={() => setFilter(f)}>{f === 'safe' ? t('favourites.safe') : t(`category.${f}`)}</Chip>
         ))}
       </div>
@@ -72,6 +74,7 @@ export default function FavouritesScreen() {
           )
         })}
       </ul>
+      {saved.length > 0 && <AdvisoryNote />}
     </div>
   )
 }

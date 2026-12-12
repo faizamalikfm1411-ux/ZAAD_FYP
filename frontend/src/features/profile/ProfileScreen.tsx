@@ -4,21 +4,17 @@ import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { BudgetBar, Tag } from '../../ui/Controls'
 import { useApp, useUser } from '../../app/AppState'
+import { useTasteMemory } from '../../app/useTasteMemory'
 import { dishName, formatNumber, initials } from '../../lib/format'
 
 /** 12 Profile — today's intake, allergens and taste fingerprint. */
 export default function ProfileScreen() {
   const { t, i18n } = useTranslation()
   const user = useUser()
-  const { intake, consumed, remaining, menu, favourites } = useApp()
+  const { intake, consumed, remaining, menu } = useApp()
+  const taste = useTasteMemory()
   const lang = i18n.language
 
-  // Taste fingerprint: categories the user saves or eats most.
-  const liked = [...favourites, ...intake.entries.map((e) => e.dishId)]
-    .map((id) => menu.find((d) => d.id === id)?.category)
-    .filter(Boolean) as string[]
-  const counts = liked.reduce<Record<string, number>>((acc, c) => ({ ...acc, [c]: (acc[c] ?? 0) + 1 }), {})
-  const taste = Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([c]) => c)
 
   return (
     <div className="screen-pad stack-4">
@@ -67,9 +63,14 @@ export default function ProfileScreen() {
 
       <section className="card stack-2">
         <h2 className="t-h4">{t('profile.taste')}</h2>
-        <div className="tag-row">
-          {taste.length ? taste.map((c) => <Tag key={c}>{t(`category.${c}`)}</Tag>) : <p className="t-body-sm text-secondary">{t('profile.tasteEmpty')}</p>}
-        </div>
+        {taste.isEmpty ? <p className="t-body-sm text-secondary">{t('profile.tasteEmpty')}</p> : (
+          <>
+            <p className="t-label-sm text-secondary">{t('profile.tasteCategories')}</p>
+            <div className="tag-row">{taste.categories.map((c) => <Tag key={c}>{t(`category.${c}`)}</Tag>)}</div>
+            <p className="t-label-sm text-secondary">{t('profile.tasteDishes')}</p>
+            <div className="tag-row">{taste.dishes.slice(0, 6).map((d) => <Tag key={d.id}>{dishName(d, lang)}</Tag>)}</div>
+          </>
+        )}
       </section>
     </div>
   )

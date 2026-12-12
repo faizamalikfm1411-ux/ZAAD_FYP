@@ -29,7 +29,7 @@ export default function GoalScreen() {
     setSaving(true)
     try {
       await updateProfile({ calorieGoal: parseGoal(goal), dietType: diet, language: i18n.language, profileComplete: true })
-      navigate('/home', { replace: true })
+      navigate('/greeting', { replace: true })
     } finally {
       setSaving(false)
     }

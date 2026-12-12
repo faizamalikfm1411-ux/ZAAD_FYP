@@ -1,4 +1,4 @@
-export type Category = 'pakistani' | 'fast-food' | 'desserts' | 'healthy'
+export type Category = 'pakistani' | 'fast-food' | 'desserts'
 export type DietType = 'weight-loss' | 'muscle-gain' | 'maintenance' | 'diabetic' | 'heart-healthy'
 
 export type Dish = {
@@ -31,6 +31,8 @@ export type Profile = {
   allergens: string[]
   dietType: DietType
   calorieGoal: number
+  /** Dishes the account liked before (taste memory, FR-MEM-04..06). Empty for a new user. */
+  tasteHistory?: string[]
 }
 
 async function request<T>(url: string, init?: RequestInit): Promise<T> {

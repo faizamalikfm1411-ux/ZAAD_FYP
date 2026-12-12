@@ -87,6 +87,8 @@ export default function DishDetailScreen() {
 
   const bannerMessage = result === 'SAFE'
     ? t('safety.safeMessage')
+    : result === 'UNAVAILABLE'
+    ? t('safety.unavailableMessage')
     : t('safety.cautionMessage', { detail: capitalise(dish.ingredients.find((i) => /may contain|traces|shared/i.test(i)) ?? t('safety.cautionGeneric')) })
 
   return (
@@ -132,7 +134,7 @@ export default function DishDetailScreen() {
 
         <section className="card stack-2">
           <h2 className="t-h4">{t('dish.ingredients')}</h2>
-          <p className="t-body text-secondary">{dish.ingredients.map(capitalise).join(', ')}</p>
+          <p className="t-body text-secondary">{dish.ingredients.length ? dish.ingredients.map(capitalise).join(', ') : t('dish.noIngredients')}</p>
         </section>
       </div>
       <div className="action-bar">

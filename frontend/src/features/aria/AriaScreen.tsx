@@ -8,12 +8,16 @@ import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { BackButton } from '../../ui/Controls'
 import { useApp, useUser } from '../../app/AppState'
+import { useTasteMemory } from '../../app/useTasteMemory'
+import AdvisoryNote from '../../ui/AdvisoryNote'
+import { localPicks, recommendationReason } from '../../lib/recommend'
 import { api, type Dish } from '../../lib/api'
 import { capitalise, dishName, formatNumber } from '../../lib/format'
 import { getDishSafety } from '../../safety/dishSafety'
 import { speak, useVoiceInput } from '../voice/useVoiceInput'
 
-type Msg = { id: number; from: 'aria' | 'user'; text: string; dishIds?: string[] }
+/** picks = recommendation cards (each shows a reason); answer = a reply about one named dish. */
+type Msg = { id: number; from: 'aria' | 'user'; text: string; dishIds?: string[]; kind?: 'picks' | 'answer'; question?: string; fallback?: boolean }
 
 /** 10 ARIA assistant. Every dish ARIA shows is re-checked on the device against the allergen profile. */
 export default function AriaScreen() {
@@ -22,6 +26,7 @@ export default function AriaScreen() {
   const location = useLocation()
   const user = useUser()
   const { menu, remaining, favourites, toggleFavourite, prefs } = useApp()
+  const taste = useTasteMemory()
   const lang = i18n.language
   const first = user.name.split(' ')[0]
   const [messages, setMessages] = useState<Msg[]>(() => [
@@ -47,10 +52,17 @@ export default function AriaScreen() {
       let reply: Msg
       if (named) {
         const s = getDishSafety(named, user)
-        reply = { id: 0, from: 'aria', text: t(`aria.about.${s.result}`, { name: dishName(named, lang) }), dishIds: [named.id] }
+        reply = { id: 0, from: 'aria', text: t(`aria.about.${s.result}`, { name: dishName(named, lang) }), dishIds: [named.id], kind: 'answer' }
       } else {
-        const res = await api.ariaMessage(q, lang)
-        reply = { id: 0, from: 'aria', text: res.reply, dishIds: res.dishIds }
+        try {
+          const res = await api.ariaMessage(q, lang)
+          reply = { id: 0, from: 'aria', text: res.reply, dishIds: res.dishIds, kind: 'picks', question: q }
+        } catch {
+          // Fallback: the ARIA service is down, so pick on the device with the same safety engine.
+          const picks = localPicks(menu, { user, remaining, likedCategories: taste.categories, question: q })
+          if (!picks.length) throw new Error('no picks')
+          reply = { id: 0, from: 'aria', text: t('aria.fallback'), dishIds: picks.map((d) => d.id), kind: 'picks', question: q, fallback: true }
+        }
       }
       setMessages((m) => [...m, { ...reply, id: m.length }])
       if (prefs.voiceGuidance && voice.supported) speak(reply.text, lang)
@@ -70,15 +82,33 @@ export default function AriaScreen() {
   const submit = (e: FormEvent) => { e.preventDefault(); void send(draft) }
   const otherLang = lang === 'ur' ? 'en' : 'ur'
 
-  const renderDish = (d: Dish) => {
+  const bannerText = (d: Dish, result: string) => {
+    if (result === 'DANGER') return t('aria.dangerShort', { name: dishName(d, lang) })
+    if (result === 'UNAVAILABLE') return t('safety.unavailableMessage')
+    return t('safety.cautionMessage', { detail: capitalise(d.ingredients.find((i) => /may contain|traces/i.test(i)) ?? t('safety.cautionGeneric')) })
+  }
+
+  const reasonText = (d: Dish, question?: string) => {
+    const r = recommendationReason(d, { user, remaining, likedCategories: taste.categories, question })
+    const values = r.key === 'liked' ? { category: t(`category.${r.values.category}`) } : { ...r.values, kcal: formatNumber(Number(r.values.kcal ?? 0), lang), left: formatNumber(Number(r.values.left ?? 0), lang) }
+    return t(`aria.reason.${r.key}`, values)
+  }
+
+  const renderDish = (m: Msg) => (d: Dish) => {
     const s = getDishSafety(d, user)
     return (
       <div key={d.id} className="stack-2">
-        {s.result !== 'SAFE' && (
-          <AllergenBanner result={s.result} message={s.result === 'DANGER' ? t('aria.dangerShort', { name: dishName(d, lang) }) : t('safety.cautionMessage', { detail: capitalise(d.ingredients.find((i) => /may contain|traces/i.test(i)) ?? t('safety.cautionGeneric')) })} />
-        )}
+        {s.result !== 'SAFE' && <AllergenBanner result={s.result} message={bannerText(d, s.result)} />}
         {s.result !== 'DANGER' && (
-          <DishCard dish={d} layout="horizontal" favourite={favourites.includes(d.id)} onToggleFavourite={() => toggleFavourite(d.id)} onOpen={() => navigate(`/dish/${d.id}`)} />
+          <DishCard
+            dish={d}
+            layout="horizontal"
+            status={s.result}
+            reason={m.kind === 'picks' && s.result === 'SAFE' ? reasonText(d, m.question) : undefined}
+            favourite={favourites.includes(d.id)}
+            onToggleFavourite={() => toggleFavourite(d.id)}
+            onOpen={() => navigate(`/dish/${d.id}`)}
+          />
         )}
       </div>
     )
@@ -104,9 +134,10 @@ export default function AriaScreen() {
       <div className="thread" ref={thread} aria-live="polite">
         {messages.map((m, i) => (
           <div key={m.id} className={`msg msg-${m.from}`}>
-            <div className="bubble">
+            <div className={`bubble ${m.fallback ? 'is-fallback' : ''}`}>
               <p className="t-body">{m.text}</p>
-              {m.dishIds?.map((id) => menu.find((d) => d.id === id)).filter((d): d is Dish => Boolean(d)).map(renderDish)}
+              {m.dishIds?.map((id) => menu.find((d) => d.id === id)).filter((d): d is Dish => Boolean(d)).map(renderDish(m))}
+              {m.kind === 'picks' && <AdvisoryNote />}
             </div>
             {i === 0 && messages.length === 1 && (
               <div className="chip-wrap quick-replies">

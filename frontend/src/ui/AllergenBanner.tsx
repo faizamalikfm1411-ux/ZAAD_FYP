@@ -2,12 +2,13 @@ import { useTranslation } from 'react-i18next'
 import Icon from './Icon'
 import { icons } from './icons'
 
-export type BannerResult = 'SAFE' | 'CAUTION' | 'DANGER'
+export type BannerResult = 'SAFE' | 'CAUTION' | 'DANGER' | 'UNAVAILABLE'
 
 const look = {
   SAFE: { tone: 'success', icon: icons.shieldCheck },
   CAUTION: { tone: 'warning', icon: icons.alert },
   DANGER: { tone: 'error', icon: icons.danger },
+  UNAVAILABLE: { tone: 'neutral', icon: icons.info },
 } as const
 
 type Props = { result: BannerResult; message: string; className?: string }

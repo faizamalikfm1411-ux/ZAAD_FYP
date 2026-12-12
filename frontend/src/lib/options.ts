@@ -5,7 +5,11 @@ export const ALLERGENS = ['gluten', 'nuts', 'dairy', 'eggs', 'shellfish', 'soy',
 
 export const DIETS: DietType[] = ['weight-loss', 'muscle-gain', 'maintenance', 'diabetic', 'heart-healthy']
 
-export const CATEGORIES: Category[] = ['pakistani', 'fast-food', 'desserts', 'healthy']
+/** SRS menu categories (FR-MENU-05). */
+export const CATEGORIES: Category[] = ['pakistani', 'fast-food', 'desserts']
+
+/** "Light" filter on Home: dishes at or under this many kcal. */
+export const LIGHT_KCAL = 500
 
 export const CALORIE_PRESETS = [1800, 2000, 2400, 2800]
 

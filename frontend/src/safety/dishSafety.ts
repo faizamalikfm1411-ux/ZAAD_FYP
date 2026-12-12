@@ -1,7 +1,8 @@
 import { evaluateAllergens } from './allergen-engine'
 import type { Dish, Profile } from '../lib/api'
 
-export type SafetyResult = 'SAFE' | 'CAUTION' | 'DANGER'
+/** The four Guardian states the UI shows. UNAVAILABLE means "we can't check this dish" and is never SAFE. */
+export type SafetyResult = 'SAFE' | 'CAUTION' | 'DANGER' | 'UNAVAILABLE'
 
 export type DishSafety = {
   result: SafetyResult
@@ -11,17 +12,20 @@ export type DishSafety = {
 
 /**
  * Checks a dish against the user's allergen profile with the shared rules engine.
- * DATA_UNAVAILABLE is treated as CAUTION (never SAFE) so missing data is never shown as safe.
+ * Order: DANGER beats everything, then UNAVAILABLE (missing ingredient data), then CAUTION, then SAFE.
  */
 export function getDishSafety(dish: Dish, profile: Pick<Profile, 'allergens'>): DishSafety {
   const profileAllergens = profile.allergens
+  const tagged = profileAllergens.filter((allergen) => (dish.allergens ?? []).includes(allergen))
   const matched = profileAllergens.filter((allergen) =>
+    tagged.includes(allergen) ||
     evaluateAllergens({ ingredients: dish.ingredients, allergens: dish.allergens, profileAllergens: [allergen] }) === 'DANGER',
   )
   if (matched.length > 0) return { result: 'DANGER', matched }
 
   // A user with no allergies still sees trace warnings; the engine needs a non-empty profile.
   const verdict = evaluateAllergens({ ingredients: dish.ingredients, allergens: dish.allergens, profileAllergens: profileAllergens.length ? profileAllergens : ['__none__'] })
+  if (verdict === 'DATA_UNAVAILABLE') return { result: 'UNAVAILABLE', matched }
   if (verdict === 'SAFE') return { result: 'SAFE', matched }
   return { result: 'CAUTION', matched }
 }

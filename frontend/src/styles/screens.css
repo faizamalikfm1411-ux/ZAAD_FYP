@@ -35,6 +35,7 @@
 .chip-scroll { display: flex; gap: var(--space-2); overflow-x: auto; margin-inline: calc(-1 * var(--grid-margin)); padding-inline: var(--grid-margin); scrollbar-width: none; }
 .chip-scroll::-webkit-scrollbar { display: none; }
 .chip-scroll .chip { flex-shrink: 0; }
+.chip-divider { flex: none; align-self: center; width: 1px; height: 20px; background: var(--border-default); }
 .tag-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 
 /* ---------- Small controls ---------- */
@@ -189,6 +190,7 @@
 .ar-mode { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: var(--radius-full); background: var(--surface-base); color: var(--text-primary); }
 .ar-safe { position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid; border-radius: var(--radius-full); white-space: nowrap; }
 .ar-safe.is-safe { background: var(--status-success-bg); border-color: var(--status-success-border); color: var(--status-success-text); }
+.ar-safe.is-unavailable { background: var(--status-neutral-bg); border-color: var(--border-default); color: var(--status-neutral-text); }
 .ar-safe.is-caution { background: var(--status-warning-bg); border-color: var(--status-warning-border); color: var(--status-warning-text); }
 .ar-note { position: absolute; top: calc(112px + env(safe-area-inset-top)); inset-inline: var(--grid-margin); text-align: center; color: #fff; opacity: .85; }
 .ar-panel { position: absolute; bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); inset-inline: var(--grid-margin); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--elevation-3); }
@@ -235,6 +237,7 @@
 .msg-user .bubble { background: var(--brand-primary); color: var(--text-on-primary); border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg); }
 [dir='rtl'] .msg-user .bubble { border-radius: var(--radius-lg) var(--radius-lg) var(--radius-lg) var(--radius-xs); }
 .bubble .dish-card-horizontal { width: 100%; }
+.bubble.is-fallback { border: 1px dashed var(--border-default); }
 .typing { flex-direction: row; gap: 4px; }
 .typing span { width: 6px; height: 6px; border-radius: 50%; background: var(--text-tertiary); animation: blink 1s infinite; }
 .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
