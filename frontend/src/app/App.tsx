@@ -1,96 +1,87 @@
-import { useEffect, useState } from 'react'
-import { useTranslation } from 'react-i18next'
-import { api, type Dish, type Profile } from '../lib/api'
-import LanguageSwitch from '../ui/LanguageSwitch'
-import DeviceCapabilityCheck from '../ui/DeviceCapabilityCheck'
-import UrduVoiceCheck from '../ui/UrduVoiceCheck'
-import DishDetailShell from '../features/dish-ar/DishDetailShell'
-import QrMenuEntry from '../ui/QrMenuEntry'
-import OnboardingForm from '../features/onboarding/OnboardingForm'
-import { requestedDishAfterProfile } from './guards/dishGuard'
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from 'react-router'
+import { AppStateProvider, useApp } from './AppState'
+import TabLayout from './TabLayout'
+import WelcomeLayout from './WelcomeLayout'
+import LanguageScreen from '../features/onboarding/LanguageScreen'
+import AllergensScreen from '../features/onboarding/AllergensScreen'
+import GoalScreen from '../features/onboarding/GoalScreen'
+import GreetingScreen from '../features/onboarding/GreetingScreen'
+import SignInScreen from '../features/auth/SignInScreen'
+import SignUpScreen from '../features/auth/SignUpScreen'
+import ForgotPasswordScreen from '../features/auth/ForgotPasswordScreen'
+import ChangePasswordScreen from '../features/auth/ChangePasswordScreen'
+import HomeScreen from '../features/menu/HomeScreen'
+import DishDetailScreen from '../features/dish-ar/DishDetailScreen'
+import ArViewScreen from '../features/dish-ar/ArViewScreen'
+import ScanScreen from '../features/menu/ScanScreen'
+import AriaScreen from '../features/aria/AriaScreen'
+import FavouritesScreen from '../features/menu/FavouritesScreen'
+import ProfileScreen from '../features/profile/ProfileScreen'
+import ProfileEditScreen from '../features/profile/ProfileEditScreen'
+import SettingsScreen from '../features/profile/SettingsScreen'
+
+/** Signed-in users only; unfinished profiles go to onboarding first. */
+function RequireAuth({ allowIncomplete = false }: { allowIncomplete?: boolean }) {
+  const { user } = useApp()
+  const location = useLocation()
+  if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname }} />
+  if (!allowIncomplete && !user.profileComplete) return <Navigate to="/onboarding/allergens" replace />
+  return <Outlet />
+}
+
+/** Signed-out screens bounce signed-in users to the menu. */
+function PublicOnly() {
+  const { user } = useApp()
+  return user ? <Navigate to={user.profileComplete ? '/greeting' : '/onboarding/allergens'} replace /> : <Outlet />
+}
+
+function FirstRun() {
+  const { user } = useApp()
+  if (user) return <Navigate to={user.profileComplete ? '/home' : '/onboarding/allergens'} replace />
+  return <Navigate to="/welcome" replace />
+}
 
 export default function App() {
-  const { t, i18n } = useTranslation()
-  const isUrdu = (i18n.resolvedLanguage ?? i18n.language).startsWith('ur')
-  const [profile, setProfile] = useState<Profile>()
-  const [dishes, setDishes] = useState<Dish[]>([])
-  const [selectedDish, setSelectedDish] = useState<Dish>()
-  const [requestedDish, setRequestedDish] = useState<Dish>()
-  const [profileGateOpen, setProfileGateOpen] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [error, setError] = useState(false)
-
-  useEffect(() => {
-    Promise.all([api.profile(), api.menu()])
-      .then(([nextProfile, menu]) => {
-        setProfile(nextProfile)
-        setDishes(menu.dishes)
-      })
-      .catch(() => setError(true))
-  }, [])
-
-  function requestDish(dish: Dish) {
-    setRequestedDish(dish)
-    if (!profile?.profileComplete) {
-      setProfileGateOpen(true)
-      return
-    }
-    setSelectedDish(dish)
-  }
-
-  async function completeProfile() {
-    if (!profile || !requestedDish) return
-    try {
-      const completedProfile = await api.completeProfile()
-      setProfile(completedProfile)
-      setProfileGateOpen(false)
-      setSelectedDish(requestedDishAfterProfile(completedProfile, requestedDish))
-    } catch {
-      setError(true)
-    }
-  }
-
   return (
-    <main className="app-shell">
-      <section className="welcome-card" aria-labelledby="app-title">
-        <div className="card-header">
-          <div>
-            <p className="eyebrow">AR MENU</p>
-            <h1 id="app-title">ZAAD</h1>
-          </div>
-          <LanguageSwitch />
+    <AppStateProvider>
+      <BrowserRouter>
+        <div className="app-frame">
+          <Routes>
+            <Route index element={<FirstRun />} />
+            <Route element={<WelcomeLayout />}>
+              <Route path="welcome" element={<LanguageScreen />} />
+              <Route element={<PublicOnly />}>
+                <Route path="signin" element={<SignInScreen />} />
+                <Route path="signup" element={<SignUpScreen />} />
+                <Route path="forgot-password" element={<ForgotPasswordScreen />} />
+              </Route>
+              <Route element={<RequireAuth allowIncomplete />}>
+                <Route path="onboarding/allergens" element={<AllergensScreen />} />
+                <Route path="onboarding/goal" element={<GoalScreen />} />
+              </Route>
+              <Route element={<RequireAuth />}>
+                <Route path="greeting" element={<GreetingScreen />} />
+              </Route>
+            </Route>
+            <Route element={<RequireAuth />}>
+              {/* Main nav: bottom bar on phone (tabs only), sidebar on desktop (all of these). */}
+              <Route element={<TabLayout />}>
+                <Route path="home" element={<HomeScreen />} />
+                <Route path="favourites" element={<FavouritesScreen />} />
+                <Route path="scan" element={<ScanScreen />} />
+                <Route path="profile" element={<ProfileScreen />} />
+                <Route path="settings" element={<SettingsScreen />} />
+                <Route path="dish/:dishId" element={<DishDetailScreen />} />
+                <Route path="aria" element={<AriaScreen />} />
+                <Route path="profile/edit" element={<ProfileEditScreen />} />
+                <Route path="settings/password" element={<ChangePasswordScreen />} />
+              </Route>
+              <Route path="dish/:dishId/ar" element={<ArViewScreen />} />
+            </Route>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
         </div>
-        <div className="welcome-copy">
-          <p className="welcome-title">{t('welcome')}</p>
-          <p className="tagline">{t('tagline')}</p>
-          {!menuOpen && <QrMenuEntry onMenuOpen={() => setMenuOpen(true)} />}
-          {menuOpen && <p className="api-state">{t('menuLoaded', { count: dishes.length })}</p>}
-          {error && <p role="alert" className="api-state error">Unable to load the mock menu.</p>}
-          {profile && <p className="api-state">{t('signedInAs', { name: profile.name })}</p>}
-          {menuOpen && dishes.length > 0 && (
-            <div className="dish-list" aria-label="Mock menu">
-              {dishes.map((dish) => (
-                <article className="dish-card" key={dish.id}>
-                  <strong>{isUrdu ? dish.nameUr : dish.name}</strong>
-                  <button type="button" onClick={() => requestDish(dish)}>{t('viewDish')}</button>
-                </article>
-              ))}
-            </div>
-          )}
-          {profileGateOpen && requestedDish && (
-            <div className="profile-gate" role="dialog" aria-labelledby="profile-gate-title">
-              <h2 id="profile-gate-title">{t('profileRequired')}</h2>
-              <p>{t('profileRequiredHelp', { name: isUrdu ? requestedDish.nameUr : requestedDish.name })}</p>
-              <OnboardingForm onComplete={() => void completeProfile()} />
-            </div>
-          )}
-          {selectedDish && (
-            profile && <DishDetailShell dish={selectedDish} profile={profile} dishes={dishes} />
-          )}
-          <DeviceCapabilityCheck />
-          <UrduVoiceCheck />
-        </div>
-      </section>
-    </main>
+      </BrowserRouter>
+    </AppStateProvider>
   )
 }

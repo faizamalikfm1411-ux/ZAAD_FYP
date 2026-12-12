@@ -1,46 +1,61 @@
+export type Category = 'pakistani' | 'fast-food' | 'desserts' | 'healthy'
+export type DietType = 'weight-loss' | 'muscle-gain' | 'maintenance' | 'diabetic' | 'heart-healthy'
+
 export type Dish = {
   id: string
   name: string
   nameUr: string
   description: string
   descriptionUr: string
-  category: string
+  category: Category
+  price: number
   calories: number
+  protein: number
+  carbs: number
+  fat: number
+  prepMinutes: number
+  ingredients: string[]
   allergens: string[]
-  thumbnail: string
+  image: string
   modelUrl: string
+  hasAR: boolean
 }
 
 export type Profile = {
   id: string
   name: string
   email: string
+  phone?: string
   profileComplete: boolean
   language: string
   allergens: string[]
-  dietType: string
+  dietType: DietType
   calorieGoal: number
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const response = await fetch(url)
-  if (!response.ok) throw new Error(`Request failed: ${response.status}`)
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    ...init,
+    headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+  })
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}))
+    throw new Error((body as { message?: string }).message ?? `Request failed: ${response.status}`)
+  }
   return response.json() as Promise<T>
 }
 
+const post = <T>(url: string, body: unknown) => request<T>(url, { method: 'POST', body: JSON.stringify(body) })
+
+export type AuthResponse = { accessToken: string; user: Profile }
+
 export const api = {
-  profile: () => getJson<Profile>('/api/v1/profile/me'),
-  completeProfile: () => fetch('/api/v1/profile/complete', { method: 'POST' }).then((response) => {
-    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
-    return response.json() as Promise<Profile>
-  }),
-  menu: () => getJson<{ dishes: Dish[]; total: number }>('/api/v1/menu'),
-  evaluateIntake: (dishId: string) => fetch('/intake/evaluate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dishId }) }).then(async (response) => {
-    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
-    return response.json() as Promise<{ status: string; remainingAfter: number; remainingBefore: number }>
-  }),
-  confirmIntake: (dishId: string, idempotencyKey: string) => fetch('/intake/confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ dishId, idempotencyKey }) }).then(async (response) => {
-    if (!response.ok) throw new Error(`Request failed: ${response.status}`)
-    return response.json() as Promise<{ applied: boolean; remaining: number; consumedTotal: number }>
-  }),
+  login: (email: string, password: string) => post<AuthResponse>('/api/v1/auth/login', { email, password }),
+  register: (name: string, email: string, password: string) => post<AuthResponse>('/api/v1/auth/register', { name, email, password }),
+  forgotPassword: (email: string) => post<{ sent: boolean }>('/api/v1/auth/forgot-password', { email }),
+  changePassword: (current: string, next: string) => post<{ changed: boolean }>('/api/v1/auth/change-password', { current, next }),
+  profile: () => request<Profile>('/api/v1/profile/me'),
+  updateProfile: (patch: Partial<Profile>) => request<Profile>('/api/v1/profile/me', { method: 'PUT', body: JSON.stringify(patch) }),
+  menu: () => request<{ dishes: Dish[]; total: number }>('/api/v1/menu'),
+  ariaMessage: (message: string, language: string) => post<{ reply: string; dishIds: string[] }>('/api/v1/aria/message', { message, language }),
 }

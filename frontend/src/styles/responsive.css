@@ -1,0 +1,170 @@
+/*
+ * Responsive layer. The Figma file only has phone frames (390px), so:
+ *   < 768px   phone   — exactly the Figma design (bottom nav, full-width sheets)
+ *   768–1023  tablet  — wider canvas, centred content, dialogs instead of bottom sheets
+ *   ≥ 1024    desktop — web-app layout: split brand panel + form for sign-in/setup
+ *                       screens; sidebar nav on every signed-in screen; multi-column
+ *                       grids; two-column dish page
+ * Everything uses the same tokens and components as the phone design.
+ */
+
+/* Desktop-only pieces are hidden on phones. */
+.nav-brand, .nav-aria, .welcome-aside { display: none; }
+.welcome-layout, .welcome-main { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+
+/* Detail screens (dish, ARIA, profile edit, change password) keep their own back bar on phone/tablet. */
+@media (max-width: 1023px) {
+  .tab-layout.is-detail > .bottom-nav { display: none; }
+}
+
+/* ======================= Tablet and up ======================= */
+@media (min-width: 768px) {
+  /* Sign-in and setup screens sit in a centred column (desktop turns this into a split layout). */
+  .welcome-main > .screen { width: min(100%, 560px); margin-inline: auto; }
+  .welcome-main:has(> .auth) { background: var(--surface-muted); }
+
+  /* Signed-in detail screens: readable centred columns. */
+  .tab-screen > .edit-screen, .tab-screen > .screen.auth { width: min(100%, 640px); margin-inline: auto; }
+
+  /* Tab screens: centred, roomier content. */
+  .tab-screen > .screen-pad { width: min(100%, 880px); margin-inline: auto; padding-inline: var(--space-6); }
+  .home-header, .home-body { width: min(100%, 1200px); margin-inline: auto; padding-inline: var(--space-6); }
+  .home-body { padding-bottom: 120px; }
+  .card-rail { margin-inline: calc(-1 * var(--space-6)); padding-inline: var(--space-6); scroll-padding-inline: var(--space-6); }
+  .chip-scroll { margin-inline: 0; padding-inline: 0; flex-wrap: wrap; overflow: visible; }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: var(--space-4); }
+  .card-grid .dish-card-vertical .dish-image { height: 150px; }
+  .fav-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* Profile: intake card full width, the other cards side by side. */
+  .tab-screen > .screen-pad:has(> .profile-header) { display: grid; grid-template-columns: 1fr 1fr; align-items: start; }
+  .tab-screen > .screen-pad:has(> .profile-header) > .profile-header,
+  .tab-screen > .screen-pad:has(> .profile-header) > .card:nth-of-type(1) { grid-column: 1 / -1; }
+
+  /* Dish page: wider hero, content in a readable column. */
+  .dish-hero { height: 420px; }
+  .dish-sheet, .dish-screen > .action-bar { width: min(100%, 760px); margin-inline: auto; }
+  .dish-sheet { padding-inline: var(--space-6); }
+
+  /* Bottom sheets become centred dialogs. */
+  .sheet-layer { align-items: center; padding: var(--space-6); }
+  .sheet { max-width: 480px; border-radius: var(--radius-xl); padding: var(--space-6); animation: dialog-in .2s ease; }
+  .sheet-grabber { display: none; }
+
+  /* ARIA chat: a centred conversation column. */
+  .aria-screen { width: min(100%, 820px); margin-inline: auto; border-inline: 1px solid var(--border-subtle); }
+
+  /* AR: the dish panel stays a compact card. */
+  .ar-panel { inset-inline: auto; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 440px); }
+
+  .aria-fab { inset-inline-end: var(--space-6); bottom: calc(64px + var(--space-6) + env(safe-area-inset-bottom)); }
+  .toast { bottom: var(--space-6); }
+
+  /* Auth screens: a card on a muted backdrop. */
+  .welcome-main > .screen.auth {
+    width: min(calc(100% - 48px), 480px); min-height: auto; margin: 48px auto; padding: var(--space-6) 40px;
+    border: 1px solid var(--border-subtle); border-radius: var(--radius-xl); background: var(--surface-base); box-shadow: var(--elevation-2);
+  }
+  .auth-footer { margin-top: var(--space-2); }
+}
+@keyframes dialog-in { from { opacity: 0; transform: scale(.96); } }
+@media (prefers-reduced-motion: reduce) { .sheet { animation: none; } }
+
+/* ======================= Desktop ======================= */
+@media (min-width: 1024px) {
+  /* Sidebar navigation */
+  .tab-layout { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100svh; }
+  .tab-screen { grid-column: 2; grid-row: 1; }
+  .bottom-nav {
+    grid-column: 1; grid-row: 1; position: sticky; top: 0; height: 100svh;
+    flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--space-1);
+    padding: var(--space-6) var(--space-4); border-top: 0; border-inline-end: 1px solid var(--border-subtle);
+  }
+  .nav-brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-3) var(--space-6); }
+  .nav-brand .brand-tile { width: 32px; height: 32px; }
+  .nav-tab { flex-direction: row; justify-content: flex-start; width: auto; height: 44px; padding-inline: var(--space-3); gap: var(--space-3); border-radius: var(--radius-md); }
+  .nav-tab:hover { background: var(--surface-muted); }
+  .nav-tab.is-active { background: var(--brand-primary-subtle); }
+  .nav-tab .nav-label { font-size: 14px; line-height: 20px; }
+  .nav-tab-scan { height: 44px; }
+  .nav-tab-scan .nav-scan-button { position: static; transform: none; width: 24px; height: 24px; border: 0; box-shadow: none; background: transparent; }
+  .nav-tab-scan .nav-scan-button .icon { color: var(--icon-default); }
+  .nav-tab-scan.is-active .nav-scan-button .icon { color: var(--icon-active); }
+  .nav-aria {
+    display: flex; align-items: center; gap: var(--space-2); margin-top: auto; height: 48px; padding-inline: 6px 16px;
+    border-radius: var(--radius-full); background: var(--surface-inverse); color: var(--text-inverse); text-decoration: none;
+  }
+  .nav-aria:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+  .aria-fab { display: none; }
+
+  /* Home: the sidebar already shows the logo. */
+  .home-header { padding-top: var(--space-6); padding-inline: 40px; }
+  .home-header .brand { visibility: hidden; }
+  .home-body { padding-inline: 40px; gap: var(--space-6); }
+  .home .search-row { max-width: 640px; }
+  .card-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .card-grid .dish-card-vertical .dish-image { height: 170px; }
+  .tab-screen > .screen-pad { padding: 40px; }
+
+  /* Dish page: photo on the left (sticky), details and actions on the right. */
+  .dish-screen {
+    display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: auto 1fr auto;
+    column-gap: 40px; width: min(100%, 1280px); margin-inline: auto; padding: var(--space-6) 40px 0;
+  }
+  .dish-hero, .dish-hero.is-blocked {
+    grid-column: 1; grid-row: 1 / span 3; position: sticky; top: var(--space-6); align-self: start;
+    height: calc(100svh - 48px); max-height: 760px; overflow: hidden; border-radius: var(--radius-xl);
+  }
+  .dish-sheet, .dish-sheet.is-blocked { grid-column: 2; grid-row: 1 / span 2; width: auto; margin: 0; padding: 0 0 var(--space-6); border-radius: 0; }
+  .dish-screen > .action-bar { grid-column: 2; grid-row: 3; width: auto; margin: 0; padding-inline: 0; }
+
+  /* Wider sheets for the intake confirm on big screens. */
+  .sheet { max-width: 520px; }
+
+  /* ---- Sign-in and setup: split layout (brand panel | form) ---- */
+  .welcome-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: 100svh; }
+  .welcome-aside {
+    display: block; position: sticky; top: 0; height: 100svh; overflow: hidden;
+    background: var(--surface-inverse); color: #fff;
+  }
+  .welcome-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .welcome-shade { position: absolute; inset: 0; background: linear-gradient(180deg, #0000004d 0%, #00000026 35%, #000000d9 100%); }
+  .welcome-content {
+    position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 40px;
+    height: 100%; padding: 40px clamp(32px, 4vw, 64px);
+  }
+  .welcome-brand { display: flex; align-items: center; gap: var(--space-2); }
+  .welcome-copy { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; max-width: 520px; }
+  .welcome-headline { margin: 0; font-size: clamp(32px, 3.2vw, 44px); line-height: 1.15; font-weight: 700; letter-spacing: -0.02em; }
+  .welcome-copy p { opacity: .9; }
+  .welcome-points { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; max-width: 520px; }
+  .welcome-points li { display: flex; align-items: flex-start; gap: var(--space-3); }
+  .welcome-points li > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+  .welcome-points .t-body-sm { opacity: .85; }
+  .welcome-point-icon {
+    display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: var(--radius-md);
+    background: #ffffff26; backdrop-filter: blur(6px); color: var(--brand-primary);
+  }
+  :root[dir='rtl'] .welcome-headline { font-family: var(--font-family-ur); line-height: 1.8; font-size: clamp(28px, 2.6vw, 36px); }
+
+  .welcome-main { justify-content: center; padding: 48px clamp(24px, 4vw, 64px); background: var(--surface-base); }
+  .welcome-main:has(> .auth) { background: var(--surface-base); }
+  .welcome-main > .screen, .welcome-main > .screen.auth {
+    flex: 0 0 auto; width: min(100%, 460px); min-height: auto; margin: 0 auto; padding: 0; border: 0; box-shadow: none; background: transparent;
+  }
+  .welcome-main .grow { flex: 0 0 var(--space-2); }
+  /* The brand panel already shows the logo and a food photo. */
+  .welcome-main .brand, .welcome-main .auth-brand, .welcome-main .lang-hero,
+  .welcome-main .auth-hero, .welcome-main .auth-topbar > .t-h3 { display: none; }
+  .welcome-main .auth-footer { margin-top: var(--space-2); }
+
+  /* Greeting in the form column. */
+  .welcome-main:has(> .greeting) { background: var(--surface-muted); }
+  .welcome-main > .greeting { width: min(100%, 520px); }
+  .welcome-main .greeting-hero { margin-inline: 0; }
+  .welcome-main .greeting-body { padding-inline: 0; }
+
+  /* Signed-in detail screens beside the sidebar. */
+  .tab-screen > .screen.auth { padding: 40px; }
+  .tab-screen > .screen.auth .auth-hero { height: 220px; }
+}

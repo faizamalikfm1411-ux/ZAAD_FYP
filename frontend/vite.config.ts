@@ -13,8 +13,8 @@ export default defineConfig({
       manifest: {
         name: 'ZAAD',
         short_name: 'ZAAD',
-        description: 'Vite, React and TypeScript PWA scaffold',
-        theme_color: '#4f46e5',
+        description: 'ZAAD — allergen-aware AR restaurant menu with the ARIA food assistant',
+        theme_color: '#ffb81c',
         background_color: '#ffffff',
         display: 'standalone',
         start_url: '/',
