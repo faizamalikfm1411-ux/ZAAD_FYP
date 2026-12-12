@@ -113,6 +113,8 @@
   "arTargetMissing": "The compiled marker target is missing. The screen-locked 3D viewer remains available.",
   "arStarting": "Loading marker AR...",
   "arCameraStarted": "Camera started. Point it at the printed marker.",
+  "arTracking": "Marker found. Keep the card in view.",
+  "arMarkerTimeout": "Marker not found. The camera has stopped. Use the 3D viewer above or try again.",
   "arStartFailed": "Marker AR could not start. Use the 3D viewer above.",
   "arStopped": "Marker AR stopped.",
   "markerArTitle": "Marker-anchored AR",
