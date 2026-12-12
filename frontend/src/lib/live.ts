@@ -1,4 +1,4 @@
-import type { Dish, Profile, ProfileInput } from './api'
+import type { DailyIntake, Dish, Profile, ProfileInput } from './api'
 import type { SafetyResult } from '../safety/dishSafety'
 
 export const live = import.meta.env.VITE_ENABLE_MOCKS === 'false'
@@ -60,9 +60,11 @@ export const liveApi = {
     }))
     return { dishes, total: dishes.length }
   },
+  today: () => request<DailyIntake>('/intake/today'),
+  undo: (idempotencyKey: string) => request<DailyIntake>('/intake/undo', {idempotencyKey}),
   evaluateIntake: (dishId: string) => request<{status: string; remainingAfter: number}>('/intake/evaluate', {dishId}),
   confirmIntake: (dishId: string, idempotencyKey: string) =>
-    request<{applied: boolean; remaining: number}>('/intake/confirm', {dishId, idempotencyKey}),
+    request<DailyIntake & {applied: boolean}>('/intake/confirm', {dishId, idempotencyKey}),
 }
 
 export async function guardian(dishId: string): Promise<SafetyResult> {

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "vite --mode hamna --port 5184 --strictPort",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",

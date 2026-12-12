@@ -101,6 +101,10 @@
   "calorieResult": "کیلوری کی جانچ: {{status}}۔ {{remaining}} کیلوریز باقی رہیں گی۔",
   "calorieUnavailable": "کیلوری کی جانچ دستیاب نہیں۔ استعمال میں تبدیلی نہیں ہوئی۔",
   "unavailable": "دستیاب نہیں",
+  "mealSummary": "آج {{dailyGoal}} میں سے {{consumedTotal}} کیلوریز استعمال ہوئیں۔ {{remaining}} کیلوریز باقی ہیں۔",
+  "undoMeal": "اس ڈش کا آخری اندراج ہٹائیں",
+  "mealRemoved": "آج کے حساب سے اندراج ہٹا دیا گیا ہے۔",
+  "mealUpdateFailed": "آج کا حساب تبدیل نہیں ہو سکا۔ دوبارہ کوشش کریں۔",
   "intakeStatus": {
     "FITS": "ہدف کے اندر",
     "OVER_BUDGET": "ہدف سے زیادہ",

@@ -100,6 +100,10 @@
   "calorieResult": "Calorie check: {{status}}. {{remaining}} kcal would remain.",
   "calorieUnavailable": "Calorie check is unavailable. Intake has not been changed.",
   "unavailable": "unavailable",
+  "mealSummary": "Today · {{consumedTotal}} of {{dailyGoal}} kcal consumed · {{remaining}} kcal remaining",
+  "undoMeal": "Undo last serving of this dish",
+  "mealRemoved": "Serving removed from today’s total.",
+  "mealUpdateFailed": "Could not update today’s total. Please try again.",
   "intakeStatus": {
     "FITS": "within budget",
     "OVER_BUDGET": "over budget",

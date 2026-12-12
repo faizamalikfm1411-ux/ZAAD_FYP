@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { Dish, Profile } from '../../lib/api'
 import { getDishSafety, shouldMountViewer } from '../../safety/dishSafety'
 import SafetyBanner from '../../ui/SafetyBanner'
-import { api } from '../../lib/api'
+import IntakePanel from './IntakePanel'
 
 const ModelViewerPanel = lazy(() => import('./ModelViewerPanel'))
 const MarkerArViewer = lazy(() => import('./MarkerArViewer'))
@@ -24,9 +24,9 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
     return () => { current = false }
   }, [dish.id])
   const safety = live ? verdict ?? 'DATA_UNAVAILABLE' : getDishSafety(dish, profile)
-  const [confirmationKey] = useState(() => crypto.randomUUID())
+
   const [cautionAcknowledged, setCautionAcknowledged] = useState(false)
-  const [intakeMessage, setIntakeMessage] = useState('')
+
   const dishName = isUrdu ? dish.nameUr : dish.name
   const alternative = live ? undefined : dishes.find((candidate) => candidate.id !== dish.id && getDishSafety(candidate, profile) === 'SAFE')
   const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : t('noSafeAlternative')
@@ -52,11 +52,7 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
           <ul className="ingredients-list">{dish.ingredients.map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul>
           <h2>{t('design.dishSafety')}</h2>
           <SafetyBanner result={safety} dishName={dishName} alternative={live ? undefined : alternativeName} acknowledged={cautionAcknowledged} onAcknowledge={() => setCautionAcknowledged(true)} />
-          {canUseDish && <section className="nutrition-section"><h2>{t('design.dishNutrition')}</h2><p>{t('design.dishNutritionHelp')}</p><div className="action-row">
-            <button type="button" className="device-button" onClick={() => void api.evaluateIntake(dish.id).then((result) => setIntakeMessage(t('calorieResult', { status: t(`intakeStatus.${result.status}`), remaining: result.remainingAfter ?? t('unavailable') }))).catch(() => setIntakeMessage(t('calorieUnavailable')))}>{t('checkCalories')}</button>
-            <button type="button" className="onboarding-next" onClick={() => void api.confirmIntake(dish.id, confirmationKey).then((result) => setIntakeMessage(t(result.applied ? 'intakeConfirmed' : 'intakeAlreadyRecorded', { remaining: result.remaining }))).catch(() => setIntakeMessage(t('intakeConfirmFailed')))}>{t('confirmConsumed')}</button>
-          </div></section>}
-          {intakeMessage && <p role="status" className="api-state">{intakeMessage}</p>}
+          {canUseDish && <IntakePanel dishId={dish.id} />}
         </div>
       </div>
     </section>

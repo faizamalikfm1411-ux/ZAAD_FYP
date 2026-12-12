@@ -45,7 +45,7 @@ Both still need handoff notes, [source and licence evidence](../frontend/public/
 
 ## Android USB option for local testing
 
-Start the [team demo](team-integration.md) on the laptop. On a trusted computer, connect an Android phone with USB debugging enabled and authorize the computer. In desktop Chrome open chrome://inspect/#devices, enable USB discovery and open Port forwarding. Forward device port 5173 to localhost:5173 and device port 8012 to 127.0.0.1:8012. Enable forwarding. Open http://localhost:5173 in Android Chrome, keeping the USB cable connected. Use synthetic data only. Follow steps 2 to 6 with the card from step 1. Disable forwarding and USB debugging after testing.
+Run `npm run demo` from frontend. Use Chrome USB port forwarding from device port 5184 to localhost:5184. Open http://localhost:5184 in Android Chrome. Use the synthetic menu, skip sign-in and follow steps 2 to 6. Refresh between profiles. No API server is required.
 
 ## Phone rehearsal
 
@@ -58,6 +58,6 @@ Start the [team demo](team-integration.md) on the laptop. On a trusted computer,
 
 ## Checks and limits
 
-From frontend run `npm test`, `npm run build -- --mode team` and `npm run lint`. 49 tests passed, including four viewer gate tests and three simulated marker-event tests. Build passed with a bundle-size warning. Lint reported one QR cleanup warning. These tests do not exercise camera hardware or prove network suppression.
+From frontend run `npm test`, `npm run build -- --mode hamna` and `npm run lint`. 49 tests passed, including four viewer gate tests and three simulated marker-event tests. Build passed with a bundle-size warning. Lint reported one QR cleanup warning. These tests do not exercise camera hardware or prove network suppression.
 
 The marker timer starts on tracker readiness. A stalled permission prompt or library load can still delay startup. Mode 1 has an error poster but no enforced three-second deadline. CDN access, camera support and physical tracking remain device dependencies.
