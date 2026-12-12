@@ -2,7 +2,7 @@
 
 Hamna Mushtaq · Reviewer Sara Amin · 12 December 2026 · Evidence pending
 
-**Demo candidate only.** Both files fail the delivery gate. No phone pass is claimed. S4-SA-25 requires the S4-SA-23 print findings and S4-SA-24 device findings to be fixed or accepted by Khansa for P1/P2. Those logs and sign-off were unavailable.
+**Demo candidate only.** Both files pass glTF validation. Formal handoff remains pending. No phone pass is claimed. S4-SA-25 requires the S4-SA-23 print findings and S4-SA-24 device findings to be fixed or accepted by Khansa for P1/P2. Those logs and sign-off were unavailable.
 
 ## Section 12 of the AR and 3D Working Agreement v2
 
@@ -34,14 +34,18 @@ Dates below record inspection, not team approval. Open rows identify decisions s
 
 ## Section 9 status ladder and evidence
 
-Khronos glTF Validator 2.0.0-dev.3.10, all issues enabled. Every error is ACCESSOR_VECTOR3_NON_UNIT on NORMAL. Re-export with corrected normals and rerun validation. Reports include hashes and accessor locations.
+Khronos glTF Validator 2.0.0-dev.3.10, all issues enabled. Both GLBs pass with zero errors and zero warnings. Repaired 131 burger and 34 pizza non-unit normals using normalized averages from coincident vertices or normalization of the original nonzero vector. A byte comparison against 8b8c6ae confirmed only invalid normals changed. The locally served files matched the SHA-256 hashes in the reports. Check lighting and seams on device.
 
 | Asset | Delivered | Mode 1 passed | Mode 2 passed | Model-complete |
 |---|---|---|---|---|
-| [Classic Burger](s4-sa-26-burger_classic.json), 268,984 bytes | Blocked, 131 errors | Unmeasured | Unmeasured | No |
-| [Pepperoni Pizza](s4-sa-26-pizza_pepperoni.json), 181,840 bytes | Blocked, 34 errors | Unmeasured | Unmeasured | No |
+| [Classic Burger](s4-sa-26-burger_classic.json), 268,984 bytes | Validator passed, handoff pending | Unmeasured | Unmeasured | No |
+| [Pepperoni Pizza](s4-sa-26-pizza_pepperoni.json), 181,840 bytes | Validator passed, handoff pending | Unmeasured | Unmeasured | No |
 
-Both need zero errors, handoff notes, [source and licence evidence](../frontend/public/models/README.md), posters, thumbnails, admin validation and manifest fields. Live menu approval is separate (FR-MENU-16).
+Both still need handoff notes, [source and licence evidence](../frontend/public/models/README.md), posters, thumbnails, admin validation and manifest fields. Live menu approval is separate (FR-MENU-16).
+
+## Android USB option for local testing
+
+Start the [team demo](team-integration.md) on the laptop. On a trusted computer, connect an Android phone with USB debugging enabled and authorize the computer. In desktop Chrome open chrome://inspect/#devices, enable USB discovery and open Port forwarding. Forward device port 5173 to localhost:5173 and device port 8012 to 127.0.0.1:8012. Enable forwarding. Open http://localhost:5173 in Android Chrome, keeping the USB cable connected. Use synthetic data only. Follow steps 2 to 6 with the card from step 1. Disable forwarding and USB debugging after testing.
 
 ## Phone rehearsal
 
