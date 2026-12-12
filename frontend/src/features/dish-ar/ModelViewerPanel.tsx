@@ -1,11 +1,13 @@
 import { createElement, useRef, useState } from 'react'
 import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 
 let modelViewerRegistration: Promise<unknown> | undefined
 
 type Props = { modelUrl: string; poster: string; alt: string }
 
 export default function ModelViewerPanel({ modelUrl, poster, alt }: Props) {
+  const { t } = useTranslation()
   const viewer = useRef<HTMLElement>(null)
   const [failed, setFailed] = useState(false)
   const [registered, setRegistered] = useState(false)
@@ -31,12 +33,12 @@ export default function ModelViewerPanel({ modelUrl, poster, alt }: Props) {
     return (
       <div className="model-fallback">
         <img src={poster} alt={alt} />
-        <p>3D model unavailable. Showing the 2D dish poster.</p>
+        <p>{t('design.modelFallback')}</p>
       </div>
     )
   }
 
-  if (!registered) return <div className="model-viewer-loading" role="status">Loading 3D viewer...</div>
+  if (!registered) return <div className="model-viewer-loading" role="status">{t('loadingViewer')}</div>
 
   return (
     <div className="model-viewer-panel">
@@ -50,10 +52,10 @@ export default function ModelViewerPanel({ modelUrl, poster, alt }: Props) {
         exposure: '1',
         onError: () => setFailed(true),
       })}
-      <div className="model-controls" aria-label="3D model controls">
-        <button type="button" onClick={() => zoom('out')}>−</button>
-        <span>Drag to rotate</span>
-        <button type="button" onClick={() => zoom('in')}>+</button>
+      <div className="model-controls" aria-label={t('design.modelControls')}>
+        <button type="button" aria-label={t('design.zoomOut')} onClick={() => zoom('out')}>−</button>
+        <span>{t('design.dragRotate')}</span>
+        <button type="button" aria-label={t('design.zoomIn')} onClick={() => zoom('in')}>+</button>
       </div>
     </div>
   )
