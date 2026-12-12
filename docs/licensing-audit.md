@@ -98,7 +98,7 @@ Per `docs/model-storage.md` and SRS Appendix B (`15-Dec-2026` target), every pub
 
 The PWA now includes the two supplied demo model files under `frontend/public/models/`. Their source is recorded as files supplied in the project workspace. No creator page, license, or attribution terms were provided, so both remain demo-only and are not cleared for public release or a live menu. See `frontend/public/models/README.md`.
 
-The marker card is reused from the committed S1-SA-01 artwork. The QR still contains the demo placeholder `https://zaad.app/m?t=01`, not an approved deployment URL. The compiled MindAR target `targets.mind` is not included, so marker tracking and phone evidence remain pending.
+The legacy local card is S1-SA-01 artwork. S4-HB-03 located Sara Amin's compiled S2-SA-04 v2 target and matching print card at source commit `4031fd15a8ed38abfcd8bbc139b16ead87af5d73` in `sara1amin/zaad-ar-test`. The user confirmed team permission to publish the pair; no broader third-party reuse license is claimed. The pair was published to the existing storage on 2026-12-12 in asset commit `e821770`; both hosted files returned HTTP 200 with matching source hashes. The QR remains a placeholder and physical phone evidence remains pending. See `docs/s4-hb-03-marker-config.md` for hashes and configuration.
 
 `@google/model-viewer` 4.0.0 is recorded above as Apache-2.0. The integrated marker view loads A-Frame 1.5.0 and MindAR 1.2.5 from pinned CDN URLs after the user requests marker AR. Their license metadata and artifact integrity still need verification before production use. Noto Nastaliq Urdu remains OFL-1.1.
 
