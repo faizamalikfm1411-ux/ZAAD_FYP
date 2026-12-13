@@ -45,11 +45,13 @@ def daypart(hour: int) -> str:
     return "snack"
 
 
-_UR_SPICY_RE = re.compile(r"(?<![\u0600-\u06FF])(?:مصالحے\s*دار|مرچ\s*دار|تیکھا|تیکھی|چٹپٹا|چٹپٹی)(?![\u0600-\u06FF])")
-_UR_LIGHT_RE = re.compile(r"(?<![\u0600-\u06FF])(?:ہلکا|ہلکی|کم\s*کیلوری(?:ز)?|صحت\s*بخش)(?![\u0600-\u06FF])")
-_UR_DESSERT_RE = re.compile(r"(?<![\u0600-\u06FF])(?:میٹھا|میٹھی|ڈیزرٹ)(?![\u0600-\u06FF])")
-_UR_FAST_FOOD_RE = re.compile(r"(?<![\u0600-\u06FF])(?:فاسٹ\s*فوڈ|برگر)(?![\u0600-\u06FF])")
-_UR_PAKISTANI_RE = re.compile(r"(?<![\u0600-\u06FF])(?:پاکستانی|دیسی)(?![\u0600-\u06FF])")
+# Urdu word characters (letters and marks only, excluding Urdu punctuation ، ؛ ؟ ۔ which live in \u0600-\u06FF).
+_UR_WORD = "\u0610-\u061A\u0620-\u065F\u066E-\u06D3\u06D5-\u06FF"
+_UR_SPICY_RE = re.compile(rf"(?<![{_UR_WORD}])(?:مصالحے\s*دار|مرچ\s*دار|تیکھا|تیکھی|چٹپٹا|چٹپٹی)(?![{_UR_WORD}])")
+_UR_LIGHT_RE = re.compile(rf"(?<![{_UR_WORD}])(?:ہلکا|ہلکی|کم\s*کیلوری(?:ز)?|صحت\s*بخش)(?![{_UR_WORD}])")
+_UR_DESSERT_RE = re.compile(rf"(?<![{_UR_WORD}])(?:میٹھا|میٹھی|ڈیزرٹ)(?![{_UR_WORD}])")
+_UR_FAST_FOOD_RE = re.compile(rf"(?<![{_UR_WORD}])(?:فاسٹ\s*فوڈ|برگر)(?![{_UR_WORD}])")
+_UR_PAKISTANI_RE = re.compile(rf"(?<![{_UR_WORD}])(?:پاکستانی|دیسی)(?![{_UR_WORD}])")
 
 
 def parse_query(text: str) -> dict[str, Any]:
@@ -57,7 +59,7 @@ def parse_query(text: str) -> dict[str, Any]:
     'کوئی ہلکی چیز بتائیں')."""
     t = text.replace("\u200c", " ").lower()
     q: dict[str, Any] = {}
-    if re.search(r"\bspic(y|ier)\b|\bhot\b|\bteekh[ai]\b|\bchatpat[ai]\b|\bmasaledar\b", t) or _UR_SPICY_RE.search(t):
+    if re.search(r"\bspic(y|ier)\b|\bhot\b|\bteekh[ai]\b|\bchatpat[ai]\b|\bmasal[ae]\s*dar\b", t) or _UR_SPICY_RE.search(t):
         q["spicy"] = True
     if re.search(r"\blight\b|low[- ]?cal|\blow calorie\b|\bhealthy\b|\bhalk[ai]\b|\bkam\s+calor(?:ie|ies)\b", t) or _UR_LIGHT_RE.search(t):
         q["light"] = True

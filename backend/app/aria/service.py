@@ -58,12 +58,25 @@ _UR_NEG_AFTER = re.compile(rf"^(?:\s+نہیں(?![{_UR_WORD}]))")
 # "کیا اس میں دودھ ہے؟" is not a claim. Negated with a following "نہیں".
 _UR_ALLERGEN_FREE_RE = re.compile(
     rf"(?<![{_UR_WORD}])(?:دودھ|ڈیری|گلوٹین|گندم|میدہ|میوے|میووں|مونگ\s+پھلی|انڈے|انڈا|انڈوں|تل|سویا|مچھلی|جھینگا|"
-    rf"جھینگے|سرسوں|سلفائٹس|الرجی|الرجن|الرجنز)\s+سے\s+(?:بالکل\s+)?پاک(?![{_UR_WORD}])"
+    rf"جھینگے|سرسوں|سلفائٹس|الرجی|الرجن|الرجنز)\s+سے\s+(?:(?:بالکل|مکمل)\s+)?پاک(?![{_UR_WORD}])"
 )
-# Roman Urdu: "mehfooz" (safe) and "<allergen> se paak" (free of). Negated by "ghair mehfooz" or a following "nahi(n)".
+# Shared Latin-script canonical allergen terms (English + Roman Urdu) for safety-claim patterns so
+# "<allergen> se paak" and "<allergen>-free" stay in sync across all 10 canonical allergens.
+_LATIN_ALLERGEN_TERMS = (
+    r"doodh|dudh|makhan|makhhan|dahi|paneer|ghee|dairy|milk|"
+    r"gluten|wheat|gandum|aa?tt?a|maida|"
+    r"nuts?|peanuts?|moong\s*phali|mung\s*phali|meway|mewe|badam|pista|akhrot|kaju|"
+    r"anday|anda|eggs?|"
+    r"fish|machh?li|"
+    r"shellfish|shrimp|prawns?|jh(?:ee|i)nga|"
+    r"soya?|sesame|til|mustard|sarso{1,2}n|sulfites?|"
+    r"allergy|allergens?"
+)
+# Roman Urdu & EN-UR code-switched: "mehfooz" (safe) and "<allergen> se paak" (free of) across all 10 canonical
+# allergens. Negated by "ghair/gair/not" before or "nahi(n)/nai" after.
 _ROMAN_SAFE_RE = re.compile(r"(?<![a-z0-9])m[ae]h?f(?:oo|u)z(?![a-z0-9])")
 _ROMAN_FREE_RE = re.compile(
-    r"(?<![a-z0-9])(?:doodh|dudh|dairy|gluten|nuts?|meway|mewe|anday|anda|allergy|allergen)\s+se\s+(?:bilkul\s+)?pa{1,2}k(?![a-z0-9])"
+    rf"(?<![a-z0-9])(?:{_LATIN_ALLERGEN_TERMS})\s+se\s+(?:(?:bilkul|mukammal)\s+)?pa{{1,2}}k(?![a-z0-9])"
 )
 _ROMAN_NEG_BEFORE = re.compile(r"(?:\b(?:ghair|gair|not)\s+)$")
 _ROMAN_NEG_AFTER = re.compile(r"^\s+(?:hai\s+)?(?:nahi|nahin|nahiin|nai)(?![a-z0-9])")
@@ -73,8 +86,7 @@ _NEGATABLE_EN_CLAIMS = frozenset({
 })
 _EXTRA_EN_SAFETY_CLAIMS = ("safely", "free of allergens", "free from allergens")
 _ALLERGEN_FREE_RE = re.compile(
-    r"(?<![a-z0-9])(?:nut|nuts|peanut|peanuts|dairy|milk|gluten|wheat|egg|eggs|soy|sesame|fish|"
-    r"shellfish|sulfite|sulfites|mustard|allergen|allergy)[\s-]+free(?![a-z0-9])"
+    rf"(?<![a-z0-9])(?:{_LATIN_ALLERGEN_TERMS})[\s-]+free(?![a-z0-9])"
 )
 
 
