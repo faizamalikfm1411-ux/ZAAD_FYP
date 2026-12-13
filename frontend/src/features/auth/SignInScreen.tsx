@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../ui/Button'
 import InputField from '../../ui/InputField'
 import Checkbox from '../../ui/Checkbox'
+import SocialButtons from './SocialButtons'
 import { useApp } from '../../app/AppState'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -51,6 +52,8 @@ export default function SignInScreen() {
         </div>
         {errors.form && <p className="form-error t-body-sm" role="alert">{errors.form}</p>}
         <Button type="submit" block disabled={busy}>{busy ? t('common.loading') : t('auth.signIn')}</Button>
+        <p className="or-divider t-overline">{t('auth.or')}</p>
+        <SocialButtons mode="signIn" />
       </form>
       <p className="auth-footer t-body text-secondary">
         {t('auth.noAccount')} <Link to="/signup" className="link t-label">{t('auth.signUp')}</Link>

@@ -5,7 +5,7 @@
     "loading": "Loading…", "retry": "Try again", "and": " and "
   },
   "nav": { "label": "Main", "home": "Home", "favourites": "Favourites", "scan": "Scan", "profile": "Profile", "settings": "Settings" },
-  "web": {"headline": "Know what's in your food before you order.", "tagline": "ZAAD checks each dish's listed ingredients against your allergen profile, shows it to you in AR, and helps you stay on your calorie goal. Allergen checks are advisory, so always confirm with restaurant staff.", "point1Title": "Allergen checks on every dish", "point1Body": "Dishes that list your allergens are flagged or hidden before you order.", "point2Title": "See it before you order", "point2Body": "Scan the table QR and view your dish in 3D, right on the table.", "point3Title": "Ask ARIA", "point3Body": "Your food assistant suggests dishes that fit your goal, in English or Urdu."},
+  "web": {"headline": "Eat out without the worry.", "tagline": "ZAAD checks every dish against your allergies, shows it to you in AR, and helps you stay on your calorie goal.", "point1Title": "Allergy-safe menus", "point1Body": "Dishes with your allergens are flagged or hidden before you order.", "point2Title": "See it before you order", "point2Body": "Scan the table QR and view your dish in 3D, right on the table.", "point3Title": "Ask ARIA", "point3Body": "Your food assistant suggests dishes that fit your goal, in English or Urdu."},
   "language": { "title": "Choose your language", "note": "You can change this any time in Settings." },
   "onboarding": {
     "progress": "Step {{step}} of {{total}}",
@@ -40,7 +40,10 @@
     "email": "Email address", "emailPlaceholder": "Enter email address",
     "password": "Password", "passwordPlaceholder": "Enter password",
     "remember": "Remember me", "forgot": "Forgot password?",
-    "signIn": "Sign in", "signUp": "Sign up", "createAccount": "Create an account",
+    "signIn": "Sign in", "signUp": "Sign up", "createAccount": "Create an account", "or": "OR",
+    "signInWith": "Sign in with {{provider}}", "signUpWith": "Sign up with {{provider}}",
+    "provider": { "google": "Google", "facebook": "Facebook", "apple": "Apple" },
+    "socialSoon": "Social sign-in is coming soon. Please use your email for now.",
     "noAccount": "Don't have an account?", "haveAccount": "Already have an account?",
     "forgotTitle": "Forgot password?", "forgotBody": "Enter the email linked to your account and we'll send you a one-time code.",
     "sendCode": "Send code", "noCode": "Didn't receive a code?", "resend": "Resend", "codeSent": "We sent a code to {{email}}.",
