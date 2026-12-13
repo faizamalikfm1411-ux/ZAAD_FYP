@@ -4,6 +4,7 @@ import Button from '../../ui/Button'
 import InputField from '../../ui/InputField'
 import AuthHero from './AuthHero'
 import { api } from '../../lib/api'
+import { asset } from '../../lib/asset'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -32,7 +33,7 @@ export default function ForgotPasswordScreen() {
 
   return (
     <main className="screen auth">
-      <AuthHero image="/dishes/pepperoni-pizza.png" back="/signin" />
+      <AuthHero image={asset('/dishes/pepperoni-pizza.png')} back="/signin" />
       <form className="auth-form" onSubmit={send} noValidate>
         <div className="stack-1">
           <h1 className="t-h1">{t('auth.forgotTitle')}</h1>

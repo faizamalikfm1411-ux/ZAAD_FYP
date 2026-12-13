@@ -38,7 +38,7 @@ export default function AllergensScreen() {
 
   return (
     <main className="screen screen-pad">
-      <StepBar step={1} back="/welcome" />
+      <StepBar step={1} back="/onboarding/language" />
       <div className="stack-2">
         <h1 className="t-h1">{t('onboarding.allergensTitle')}</h1>
         <p className="t-body text-secondary">{t('onboarding.allergensBody')}</p>

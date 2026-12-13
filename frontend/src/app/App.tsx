@@ -15,6 +15,7 @@ import DishDetailScreen from '../features/dish-ar/DishDetailScreen'
 import ArViewScreen from '../features/dish-ar/ArViewScreen'
 import ScanScreen from '../features/menu/ScanScreen'
 import AriaScreen from '../features/aria/AriaScreen'
+import PicksScreen from '../features/menu/PicksScreen'
 import FavouritesScreen from '../features/menu/FavouritesScreen'
 import ProfileScreen from '../features/profile/ProfileScreen'
 import ProfileEditScreen from '../features/profile/ProfileEditScreen'
@@ -25,26 +26,26 @@ function RequireAuth({ allowIncomplete = false }: { allowIncomplete?: boolean })
   const { user } = useApp()
   const location = useLocation()
   if (!user) return <Navigate to="/signin" replace state={{ from: location.pathname }} />
-  if (!allowIncomplete && !user.profileComplete) return <Navigate to="/onboarding/allergens" replace />
+  if (!allowIncomplete && !user.profileComplete) return <Navigate to="/onboarding/language" replace />
   return <Outlet />
 }
 
 /** Signed-out screens bounce signed-in users to the menu. */
 function PublicOnly() {
   const { user } = useApp()
-  return user ? <Navigate to={user.profileComplete ? '/greeting' : '/onboarding/allergens'} replace /> : <Outlet />
+  return user ? <Navigate to={user.profileComplete ? '/greeting' : '/onboarding/language'} replace /> : <Outlet />
 }
 
 function FirstRun() {
   const { user } = useApp()
-  if (user) return <Navigate to={user.profileComplete ? '/home' : '/onboarding/allergens'} replace />
+  if (user) return <Navigate to={user.profileComplete ? '/home' : '/onboarding/language'} replace />
   return <Navigate to="/welcome" replace />
 }
 
 export default function App() {
   return (
     <AppStateProvider>
-      <BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
         <div className="app-frame">
           <Routes>
             <Route index element={<FirstRun />} />
@@ -56,6 +57,8 @@ export default function App() {
                 <Route path="forgot-password" element={<ForgotPasswordScreen />} />
               </Route>
               <Route element={<RequireAuth allowIncomplete />}>
+                {/* After sign-up: choose language first, then allergens and goal. */}
+                <Route path="onboarding/language" element={<LanguageScreen />} />
                 <Route path="onboarding/allergens" element={<AllergensScreen />} />
                 <Route path="onboarding/goal" element={<GoalScreen />} />
               </Route>
@@ -68,6 +71,7 @@ export default function App() {
               <Route element={<TabLayout />}>
                 <Route path="home" element={<HomeScreen />} />
                 <Route path="favourites" element={<FavouritesScreen />} />
+                <Route path="picks" element={<PicksScreen />} />
                 <Route path="scan" element={<ScanScreen />} />
                 <Route path="profile" element={<ProfileScreen />} />
                 <Route path="settings" element={<SettingsScreen />} />

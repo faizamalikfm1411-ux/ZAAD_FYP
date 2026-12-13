@@ -1,4 +1,5 @@
 import type { Dish, Profile } from '../lib/api'
+import { asset } from '../lib/asset'
 
 /** Demo account used by the mock API (matches the Figma screens: Sara, Nuts + Dairy, 2,400 kcal). */
 export const mockUser: Profile = {
@@ -22,8 +23,9 @@ export const mockUser: Profile = {
  */
 const d = (dish: Omit<Dish, 'modelUrl' | 'hasAR'> & { hasAR?: boolean }): Dish => ({
   hasAR: true,
-  modelUrl: `/models/${dish.id}.glb`,
   ...dish,
+  modelUrl: asset(`models/${dish.id}.glb`),
+  image: asset(dish.image),
 })
 
 export const mockDishes: Dish[] = [

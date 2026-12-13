@@ -2,6 +2,7 @@ import { Outlet } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import Icon from '../ui/Icon'
 import { icons } from '../ui/icons'
+import { asset } from '../lib/asset'
 
 /**
  * Wraps the signed-out and setup screens (language, sign in/up, forgot password, onboarding, greeting).
@@ -18,7 +19,7 @@ export default function WelcomeLayout() {
   return (
     <div className="welcome-layout">
       <aside className="welcome-aside" aria-hidden="true">
-        <img className="welcome-photo" src="/dishes/chicken-biryani.png" alt="" />
+        <img className="welcome-photo" src={asset('/dishes/chicken-biryani.png')} alt="" />
         <div className="welcome-shade" />
         <div className="welcome-content">
           <div className="welcome-brand">

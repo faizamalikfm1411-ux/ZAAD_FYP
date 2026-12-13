@@ -5,6 +5,7 @@ import Button from '../../ui/Button'
 import InputField from '../../ui/InputField'
 import AuthHero from './AuthHero'
 import { api } from '../../lib/api'
+import { asset } from '../../lib/asset'
 
 /** Change password (from Settings). */
 export default function ChangePasswordScreen() {
@@ -40,7 +41,7 @@ export default function ChangePasswordScreen() {
 
   return (
     <main className="screen auth">
-      <AuthHero image="/dishes/cheeseburger-bacon.png" back="/settings" />
+      <AuthHero image={asset('/dishes/cheeseburger-bacon.png')} back="/settings" />
       <form className="auth-form grow" onSubmit={submit} noValidate>
         <div className="stack-1">
           <h1 className="t-h1">{t('auth.changeTitle')}</h1>

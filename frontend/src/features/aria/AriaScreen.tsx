@@ -7,10 +7,11 @@ import DishCard from '../../ui/DishCard'
 import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { BackButton } from '../../ui/Controls'
+import { useReasonText } from '../../app/usePicks'
 import { useApp, useUser } from '../../app/AppState'
 import { useTasteMemory } from '../../app/useTasteMemory'
 import AdvisoryNote from '../../ui/AdvisoryNote'
-import { localPicks, recommendationReason } from '../../lib/recommend'
+import { localPicks } from '../../lib/recommend'
 import { api, type Dish } from '../../lib/api'
 import { capitalise, dishName, formatNumber } from '../../lib/format'
 import { getDishSafety } from '../../safety/dishSafety'
@@ -88,11 +89,7 @@ export default function AriaScreen() {
     return t('safety.cautionMessage', { detail: capitalise(d.ingredients.find((i) => /may contain|traces/i.test(i)) ?? t('safety.cautionGeneric')) })
   }
 
-  const reasonText = (d: Dish, question?: string) => {
-    const r = recommendationReason(d, { user, remaining, likedCategories: taste.categories, question })
-    const values = r.key === 'liked' ? { category: t(`category.${r.values.category}`) } : { ...r.values, kcal: formatNumber(Number(r.values.kcal ?? 0), lang), left: formatNumber(Number(r.values.left ?? 0), lang) }
-    return t(`aria.reason.${r.key}`, values)
-  }
+  const reasonText = useReasonText()
 
   const renderDish = (m: Msg) => (d: Dish) => {
     const s = getDishSafety(d, user)

@@ -80,6 +80,7 @@
     "menuError": "We couldn't load the menu."
   },
   "voice": { "listening": "Listening…", "start": "Speak to ARIA", "stop": "Stop listening" },
+  "picks": {"emptyTitle": "No picks right now", "emptyBody": "No dish on the menu is free of your allergens and within today's calories. Ask ARIA for ideas.", "askAria": "Ask ARIA for something else"},
   "favourites": {
     "add": "Add {{name}} to favourites", "remove": "Remove {{name}} from favourites", "safe": "Safe for me",
     "insight": "You often pick {{category}} dishes. ARIA uses this to suggest what you'll like.",

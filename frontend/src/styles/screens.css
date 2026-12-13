@@ -31,6 +31,7 @@
 [dir='rtl'] .flip-rtl { transform: scaleX(-1); }
 .card { padding: var(--space-4); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-raised); }
 .title-row { min-height: 44px; display: flex; align-items: center; }
+.picks-head { gap: var(--space-3); }
 .chip-wrap { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .chip-scroll { display: flex; gap: var(--space-2); overflow-x: auto; margin-inline: calc(-1 * var(--grid-margin)); padding-inline: var(--grid-margin); scrollbar-width: none; }
 .chip-scroll::-webkit-scrollbar { display: none; }

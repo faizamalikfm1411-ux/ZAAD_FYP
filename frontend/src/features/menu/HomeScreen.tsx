@@ -8,6 +8,7 @@ import Icon from '../../ui/Icon'
 import SearchBar from '../../ui/SearchBar'
 import { icons } from '../../ui/icons'
 import { useApp, useUser } from '../../app/AppState'
+import { usePicks } from '../../app/usePicks'
 import { CATEGORIES, LIGHT_KCAL } from '../../lib/options'
 import { formatNumber } from '../../lib/format'
 import { getDishSafety } from '../../safety/dishSafety'
@@ -28,13 +29,8 @@ export default function HomeScreen() {
   const visible = useMemo(() => menu.filter((d) => getDishSafety(d, user).result !== 'DANGER'), [menu, user])
   const hiddenCount = menu.length - visible.length
 
-  const picks = useMemo(
-    () => visible
-      .filter((d) => getDishSafety(d, user).result === 'SAFE' && d.calories <= Math.max(remaining, 0))
-      .sort((a, b) => (user.dietType === 'muscle-gain' ? b.protein - a.protein : a.calories - b.calories))
-      .slice(0, 5),
-    [visible, user, remaining],
-  )
+  const allPicks = usePicks()
+  const picks = allPicks.slice(0, 5)
 
   const q = query.trim().toLowerCase()
   const explore = visible.filter((d) =>
@@ -103,7 +99,7 @@ export default function HomeScreen() {
           <section className="stack-3">
             <div className="row-between">
               <h2 className="t-h3 icon-heading"><Icon src={icons.sparkle} size={20} className="text-accent" />{t('home.picked')}</h2>
-              <Link to="/aria" className="link t-label">{t('home.seeAll')}</Link>
+              <Link to="/picks" className="link t-label">{t('home.seeAll')}</Link>
             </div>
             <div className="card-rail">{picks.map(card('vertical'))}</div>
           </section>

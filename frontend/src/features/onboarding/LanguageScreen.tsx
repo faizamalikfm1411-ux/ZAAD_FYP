@@ -6,14 +6,15 @@ import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { Brand, RadioMark } from '../../ui/Controls'
 import { useApp } from '../../app/AppState'
+import { asset } from '../../lib/asset'
 
 type Lang = 'en' | 'ur'
 
-/** 01 Language — first screen of a fresh install. */
+/** 01 Language — first screen of a fresh install, and the first step after sign-up. */
 export default function LanguageScreen() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const { user } = useApp()
+  const { user, updateProfile } = useApp()
   const [lang, setLang] = useState<Lang>(i18n.language === 'ur' ? 'ur' : 'en')
 
   const choose = (value: Lang) => {
@@ -29,7 +30,7 @@ export default function LanguageScreen() {
   return (
     <main className="screen screen-pad onboarding-lang">
       <Brand />
-      <img className="lang-hero" src="/dishes/chicken-biryani.png" alt="" />
+      <img className="lang-hero" src={asset('/dishes/chicken-biryani.png')} alt="" />
       <div className="stack-1">
         <h1 className="t-h1">{t('language.title')}</h1>
         <p className="lang-sub" lang="ur" dir="rtl">اپنی زبان منتخب کریں</p>
@@ -57,7 +58,11 @@ export default function LanguageScreen() {
       </div>
       <p className="t-body-sm text-tertiary">{t('language.note')}</p>
       <div className="grow" />
-      <Button block onClick={() => navigate(user ? '/home' : '/signin')}>{t('common.continue')}</Button>
+      <Button block onClick={() => {
+        if (!user) return navigate('/signin')
+        void updateProfile({ language: lang }).catch(() => undefined)
+        navigate(user.profileComplete ? '/home' : '/onboarding/allergens')
+      }}>{t('common.continue')}</Button>
     </main>
   )
 }
