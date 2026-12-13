@@ -39,6 +39,11 @@ export const handlers = [
     currentUser = { ...mockUser, id: 'user-new', name: body.name, email: body.email, allergens: [], profileComplete: false, tasteHistory: [] }
     return json({ accessToken: 'mock-token', user: currentUser })
   }),
+  http.post('/api/v1/auth/google', async () => {
+    await delay(300)
+    currentUser = { ...mockUser, id: 'user-google-01', name: 'Google Diner', email: 'google.diner@example.com', allergens: [], profileComplete: true }
+    return json({ accessToken: 'mock-google-token', user: currentUser })
+  }),
   http.post('/api/v1/auth/forgot-password', async () => { await delay(400); return json({ sent: true }) }),
   http.post('/api/v1/auth/change-password', async () => { await delay(400); return json({ changed: true }) }),
   http.get('/api/v1/profile/me', () => json(currentUser)),

@@ -18,7 +18,16 @@ import { getDishSafety } from '../../safety/dishSafety'
 import { speak, useVoiceInput } from '../voice/useVoiceInput'
 
 /** picks = recommendation cards (each shows a reason); answer = a reply about one named dish. */
-type Msg = { id: number; from: 'aria' | 'user'; text: string; dishIds?: string[]; kind?: 'picks' | 'answer'; question?: string; fallback?: boolean }
+type Msg = {
+  id: number
+  from: 'aria' | 'user'
+  text: string
+  dishIds?: string[]
+  cardReasons?: Record<string, string>
+  kind?: 'picks' | 'answer'
+  question?: string
+  fallback?: boolean
+}
 
 /** 10 ARIA assistant. Every dish ARIA shows is re-checked on the device against the allergen profile. */
 export default function AriaScreen() {
@@ -36,12 +45,12 @@ export default function AriaScreen() {
   const [draft, setDraft] = useState('')
   const [busy, setBusy] = useState(false)
   const thread = useRef<HTMLDivElement>(null)
-  const voice = useVoiceInput((text) => void send(text))
+  const voice = useVoiceInput((text) => void send(text, 'voice'))
   const asked = useRef(false)
 
   useEffect(() => { thread.current?.scrollTo({ top: thread.current.scrollHeight, behavior: 'smooth' }) }, [messages, busy])
 
-  async function send(text: string) {
+  async function send(text: string, inputMode: 'text' | 'voice' = 'text') {
     const q = text.trim()
     if (!q || busy) return
     setDraft('')
@@ -56,10 +65,11 @@ export default function AriaScreen() {
         reply = { id: 0, from: 'aria', text: t(`aria.about.${s.result}`, { name: dishName(named, lang) }), dishIds: [named.id], kind: 'answer' }
       } else {
         try {
-          const res = await api.ariaMessage(q, lang)
-          reply = { id: 0, from: 'aria', text: res.reply, dishIds: res.dishIds, kind: 'picks', question: q }
+          const res = await api.ariaMessage(q, lang, inputMode)
+          const cardReasons = Object.fromEntries((res.dishCards ?? []).map((c) => [c.dishId, c.reason]))
+          reply = { id: 0, from: 'aria', text: res.reply, dishIds: res.dishIds, cardReasons, kind: 'picks', question: q }
         } catch {
-          // Fallback: the ARIA service is down, so pick on the device with the same safety engine.
+          // Fallback: the ARIA service timed out (> 3s) or is down, so pick on the device with the same safety engine.
           const picks = localPicks(menu, { user, remaining, likedCategories: taste.categories, question: q })
           if (!picks.length) throw new Error('no picks')
           reply = { id: 0, from: 'aria', text: t('aria.fallback'), dishIds: picks.map((d) => d.id), kind: 'picks', question: q, fallback: true }
@@ -101,7 +111,7 @@ export default function AriaScreen() {
             dish={d}
             layout="horizontal"
             status={s.result}
-            reason={m.kind === 'picks' && s.result === 'SAFE' ? reasonText(d, m.question) : undefined}
+            reason={m.kind === 'picks' && s.result === 'SAFE' ? (m.cardReasons?.[d.id] || reasonText(d, m.question)) : undefined}
             favourite={favourites.includes(d.id)}
             onToggleFavourite={() => toggleFavourite(d.id)}
             onOpen={() => navigate(`/dish/${d.id}`)}

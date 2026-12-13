@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, type Dish, type Profile } from '../lib/api'
+import { api, isLiveApi, setAuthToken, type Dish, type Profile } from '../lib/api'
 
 export type Theme = 'light' | 'dark' | 'system'
 export type IntakeEntry = { id: string; dishId: string; calories: number; at: number }
@@ -38,6 +38,7 @@ type AppState = Persisted & {
   consumed: number
   remaining: number
   signIn: (email: string, password: string) => Promise<void>
+  signInWithGoogle: (credential: string) => Promise<boolean>
   register: (name: string, email: string, password: string) => Promise<void>
   signOut: () => void
   updateProfile: (patch: Partial<Profile>) => Promise<void>
@@ -52,9 +53,17 @@ type AppState = Persisted & {
 const Ctx = createContext<AppState | null>(null)
 
 export function AppStateProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Persisted>(load)
+  const [state, setState] = useState<Persisted>(() => {
+    const loaded = load()
+    if (loaded.token) setAuthToken(loaded.token, loaded.user ? { email: loaded.user.email, name: loaded.user.name } : undefined)
+    return loaded
+  })
   const [menu, setMenu] = useState<Dish[]>([])
-  const [menuStatus, setMenuStatus] = useState<AppState['menuStatus']>('loading')
+  const [menuStatus, setMenuStatus] = useState<AppState['menuStatus']>(isLiveApi && !state.token ? 'ready' : 'loading')
+
+  useEffect(() => {
+    setAuthToken(state.token, state.user ? { email: state.user.email, name: state.user.name } : undefined)
+  }, [state.token, state.user])
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)) } catch { /* storage unavailable */ }
@@ -74,27 +83,61 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [state.theme])
 
   const reloadMenu = useCallback(() => {
+    if (isLiveApi && !state.token) {
+      setMenu([])
+      setMenuStatus('ready')
+      return
+    }
     setMenuStatus('loading')
     api.menu().then((res) => { setMenu(res.dishes); setMenuStatus('ready') }).catch(() => setMenuStatus('error'))
-  }, [])
+  }, [state.token])
   useEffect(reloadMenu, [reloadMenu])
+
+  // In live mode, sync today's confirmed intake from the canonical backend when signed in.
+  useEffect(() => {
+    if (!isLiveApi || !state.token) return
+    let active = true
+    api.intakeToday().then((res) => {
+      if (!active || !res?.consumed) return
+      const entries: IntakeEntry[] = res.consumed.map((item) => ({
+        id: item.confirmationId,
+        dishId: item.dishId,
+        calories: item.calories,
+        at: Date.now(),
+      }))
+      setState((s) => ({ ...s, intake: { day: res.day ?? today(), entries } }))
+    }).catch(() => { /* backend may be on pre-PR-#66 staging without /intake/today */ })
+    return () => { active = false }
+  }, [state.token])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password)
+    setAuthToken(res.accessToken, { email: res.user.email, name: res.user.name })
     setState((s) => ({ ...s, token: res.accessToken, user: res.user }))
+  }, [])
+
+  const signInWithGoogle = useCallback(async (credential: string) => {
+    const res = await api.googleLogin(credential)
+    setAuthToken(res.accessToken, { email: res.user.email, name: res.user.name })
+    setState((s) => ({ ...s, token: res.accessToken, user: res.user }))
+    return res.user.profileComplete
   }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const res = await api.register(name, email, password)
+    setAuthToken(res.accessToken, { email: res.user.email, name: res.user.name })
     setState((s) => ({ ...s, token: res.accessToken, user: res.user, favourites: [], intake: { day: today(), entries: [] } }))
   }, [])
 
-  const signOut = useCallback(() => setState((s) => ({ ...initial, theme: s.theme, prefs: s.prefs })), [])
+  const signOut = useCallback(() => {
+    setAuthToken(null)
+    setState((s) => ({ ...initial, theme: s.theme, prefs: s.prefs }))
+  }, [])
 
   const updateProfile = useCallback(async (patch: Partial<Profile>) => {
-    const user = await api.updateProfile(patch)
+    const user = await api.updateProfile(patch, state.user)
     setState((s) => ({ ...s, user }))
-  }, [])
+  }, [state.user])
 
   const toggleFavourite = useCallback((dishId: string) => {
     setState((s) => ({
@@ -106,11 +149,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   const logIntake = useCallback((dish: Dish) => {
     const entry: IntakeEntry = { id: crypto.randomUUID(), dishId: dish.id, calories: dish.calories, at: Date.now() }
     setState((s) => ({ ...s, intake: { day: today(), entries: [...s.intake.entries, entry] } }))
+    if (isLiveApi) {
+      void api.confirmIntake(dish.id, entry.id).catch(() => { /* tolerate pre-PR-#66 staging */ })
+    }
     return entry
   }, [])
 
   const undoIntake = useCallback((entryId: string) => {
     setState((s) => ({ ...s, intake: { ...s.intake, entries: s.intake.entries.filter((e) => e.id !== entryId) } }))
+    if (isLiveApi) {
+      void api.undoIntake(entryId).catch(() => { /* tolerate pre-PR-#66 staging */ })
+    }
   }, [])
 
   const setTheme = useCallback((theme: Theme) => setState((s) => ({ ...s, theme })), [])
@@ -121,9 +170,9 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const goal = state.user?.calorieGoal ?? 2000
     return {
       ...state, menu, menuStatus, consumed, remaining: goal - consumed,
-      signIn, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu,
+      signIn, signInWithGoogle, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu,
     }
-  }, [state, menu, menuStatus, signIn, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu])
+  }, [state, menu, menuStatus, signIn, signInWithGoogle, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

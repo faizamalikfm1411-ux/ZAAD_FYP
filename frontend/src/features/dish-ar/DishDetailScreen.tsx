@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import AllergenBanner from '../../ui/AllergenBanner'
@@ -9,10 +9,11 @@ import { icons } from '../../ui/icons'
 import { BackButton, BudgetBar } from '../../ui/Controls'
 import IntakeSheet from './IntakeSheet'
 import { useApp, useUser } from '../../app/AppState'
-import { capitalise, dishName, formatList, formatNumber, formatPrice } from '../../lib/format'
-import { getDishSafety, matchingIngredients, safeAlternative } from '../../safety/dishSafety'
+import { api, isLiveApi } from '../../lib/api'
+import { capitalise, dishIngredients, dishName, formatIngredients, formatList, formatNumber, formatPrice } from '../../lib/format'
+import { getDishSafety, matchingIngredients, safeAlternative, type SafetyResult } from '../../safety/dishSafety'
 
-/** 05/06 Dish detail — SAFE and CAUTION show nutrition and actions; DANGER blocks the dish. */
+/** 05/06 Dish detail — SAFE and CAUTION show nutrition and actions; DANGER blocks the dish; CAUTION requires acknowledgement (NFR-UI-09). */
 export default function DishDetailScreen() {
   const { dishId } = useParams()
   const { t, i18n } = useTranslation()
@@ -20,13 +21,35 @@ export default function DishDetailScreen() {
   const user = useUser()
   const { menu, menuStatus, favourites, toggleFavourite, consumed } = useApp()
   const [sheet, setSheet] = useState(false)
+  const [ackDishId, setAckDishId] = useState<string | null>(null)
+  const [serverVerdict, setServerVerdict] = useState<{ dishId: string; status: SafetyResult; matched: string[] } | null>(null)
   const lang = i18n.language
+  const cautionAcknowledged = Boolean(dishId && ackDishId === dishId)
+
+  useEffect(() => {
+    if (!isLiveApi || !dishId) return
+    let active = true
+    api.checkAllergy(dishId).then((res) => {
+      if (!active || !res || res.dishId !== dishId) return
+      const matched = Array.from(new Set((res.matches ?? []).map((m) => m.allergenId)))
+      setServerVerdict({ dishId, status: res.status, matched })
+    }).catch(() => { /* fall back to local TS engine while staging is pre-PR-#66 */ })
+    return () => { active = false }
+  }, [dishId])
 
   if (menuStatus !== 'ready') return <p className="splash">{t('common.loading')}</p>
   const dish = menu.find((d) => d.id === dishId)
   if (!dish) return <Navigate to="/home" replace />
 
-  const { result, matched } = getDishSafety(dish, user)
+  const localSafety = getDishSafety(dish, user)
+  // Authoritative server verdict when live; never downgrade local DANGER to SAFE.
+  const activeServer = serverVerdict?.dishId === dish.id ? serverVerdict : null
+  const result: SafetyResult =
+    localSafety.result === 'DANGER' || activeServer?.status === 'DANGER'
+      ? 'DANGER'
+      : activeServer?.status ?? localSafety.result
+  const matched = activeServer?.matched.length ? activeServer.matched : localSafety.matched
+  const canOpenActions = result === 'SAFE' || (result === 'CAUTION' && cautionAcknowledged)
   const name = dishName(dish, lang)
   const fav = favourites.includes(dish.id)
   const goal = user.calorieGoal
@@ -85,21 +108,28 @@ export default function DishDetailScreen() {
     )
   }
 
+  const localizedIngredients = dishIngredients(dish, lang)
+  const cautionDetail = lang.startsWith('ur')
+    ? localizedIngredients.find((i) => /آثار|مشترکہ|آمیزش/.test(i)) ?? t('safety.cautionGeneric')
+    : capitalise(dish.ingredients.find((i) => /may contain|traces|shared/i.test(i)) ?? t('safety.cautionGeneric'))
   const bannerMessage = result === 'SAFE'
     ? t('safety.safeMessage')
     : result === 'UNAVAILABLE'
     ? t('safety.unavailableMessage')
-    : t('safety.cautionMessage', { detail: capitalise(dish.ingredients.find((i) => /may contain|traces|shared/i.test(i)) ?? t('safety.cautionGeneric')) })
+    : t('safety.cautionMessage', { detail: cautionDetail })
 
   return (
     <main className="dish-screen">
       <div className="dish-hero">
         <img src={dish.image} alt="" />
         <div className="dish-hero-controls"><BackButton className="icon-btn-float" />{favButton}</div>
-        {dish.hasAR && (
-          <button type="button" className="ar-pill t-label" onClick={() => navigate(`/dish/${dish.id}/ar`)}>
+        {dish.hasAR && canOpenActions && (
+          <button type="button" className="ar-pill t-label" onClick={() => navigate(`/dish/${dish.id}/ar`, { state: { cautionAcknowledged } })}>
             <Icon src={icons.cube} size={16} />{t('dish.viewAR')}
           </button>
+        )}
+        {dish.hasAR && !canOpenActions && (
+          <span className="ar-pill is-off t-label"><Icon src={icons.cube} size={16} />{t('dish.arUnavailable')}</span>
         )}
       </div>
       <div className="dish-sheet">
@@ -111,6 +141,12 @@ export default function DishDetailScreen() {
           {meta}
         </div>
         <AllergenBanner result={result} message={bannerMessage} />
+        {result === 'CAUTION' && !cautionAcknowledged && (
+          <div className="card stack-2" role="region" aria-label={t('safety.CAUTION')}>
+            <p className="t-body-sm text-secondary">{t('dish.cautionAckPrompt')}</p>
+            <Button variant="dark" onClick={() => setAckDishId(dish.id)}>{t('dish.understand')}</Button>
+          </div>
+        )}
 
         <section className="card stack-3">
           <h2 className="t-h4">{t('dish.nutrition')}</h2>
@@ -134,12 +170,22 @@ export default function DishDetailScreen() {
 
         <section className="card stack-2">
           <h2 className="t-h4">{t('dish.ingredients')}</h2>
-          <p className="t-body text-secondary">{dish.ingredients.length ? dish.ingredients.map(capitalise).join(', ') : t('dish.noIngredients')}</p>
+          <p className="t-body text-secondary">{localizedIngredients.length ? formatIngredients(dish, lang) : t('dish.noIngredients')}</p>
         </section>
       </div>
       <div className="action-bar">
-        <Button variant="secondary" className="grow" onClick={() => setSheet(true)}>{t('dish.ate')}</Button>
-        {dish.hasAR && <Button variant="dark" className="grow" leading={<Icon src={icons.cube} size={18} />} onClick={() => navigate(`/dish/${dish.id}/ar`)}>{t('dish.viewAR')}</Button>}
+        {result === 'UNAVAILABLE' ? (
+          <Button variant="dark" className="grow" onClick={() => navigate('/home')}>{t('dish.findAnother')}</Button>
+        ) : (
+          <>
+            <Button variant="secondary" className="grow" disabled={!canOpenActions} onClick={() => setSheet(true)}>{t('dish.ate')}</Button>
+            {dish.hasAR && (
+              <Button variant="dark" className="grow" disabled={!canOpenActions} leading={<Icon src={icons.cube} size={18} />} onClick={() => navigate(`/dish/${dish.id}/ar`, { state: { cautionAcknowledged } })}>
+                {t('dish.viewAR')}
+              </Button>
+            )}
+          </>
+        )}
       </div>
       <IntakeSheet dish={dish} open={sheet} onClose={() => setSheet(false)} />
     </main>

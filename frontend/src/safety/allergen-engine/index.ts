@@ -10,13 +10,25 @@ export type SafetyInput = {
 
 const normalize = (value: string) => value.trim().toLowerCase()
 
-const hiddenToAllergen = new Map(
-  Object.entries(rules.hiddenNames).flatMap(([allergen, aliases]) => aliases.map((alias) => [normalize(alias), allergen])),
+const aliasesByAllergen = new Map<string, string[]>(
+  Object.entries(rules.hiddenNames).map(([allergen, aliases]) => [
+    normalize(allergen),
+    aliases.map(normalize),
+  ]),
 )
+
+const traceWords = rules.traceWords.map(normalize)
+
+function isTraceStatement(ingredient: string) {
+  return traceWords.some((word) => ingredient.includes(word))
+}
 
 function matches(ingredient: string, allergen: string) {
   const value = normalize(ingredient)
-  return value === allergen || value.includes(allergen) || hiddenToAllergen.get(value) === allergen || Array.from(hiddenToAllergen.entries()).some(([alias, mapped]) => mapped === allergen && value.includes(alias))
+  if (isTraceStatement(value)) return false
+  if (value === allergen || value.includes(allergen)) return true
+  const aliases = aliasesByAllergen.get(allergen) ?? []
+  return aliases.some((alias) => value === alias || value.includes(alias))
 }
 
 export function evaluateAllergens(input: SafetyInput): SafetyVerdict {
@@ -31,6 +43,6 @@ export function evaluateAllergens(input: SafetyInput): SafetyVerdict {
   )
   if (hasDanger) return 'DANGER'
 
-  const hasTrace = ingredients.some((ingredient) => rules.traceWords.some((word) => ingredient.includes(normalize(word))))
+  const hasTrace = ingredients.some((ingredient) => isTraceStatement(ingredient))
   return hasTrace ? 'CAUTION' : 'SAFE'
 }

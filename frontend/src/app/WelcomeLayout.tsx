@@ -19,7 +19,7 @@ export default function WelcomeLayout() {
   return (
     <div className="welcome-layout">
       <aside className="welcome-aside" aria-hidden="true">
-        <img className="welcome-photo" src={asset('/dishes/chicken-biryani.png')} alt="" />
+        <img className="welcome-photo" src={asset('/dishes/zaad-hero.jpg')} alt="" decoding="async" />
         <div className="welcome-shade" />
         <div className="welcome-content">
           <div className="welcome-brand">
