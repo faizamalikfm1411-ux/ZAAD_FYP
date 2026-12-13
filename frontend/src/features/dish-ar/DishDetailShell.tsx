@@ -37,7 +37,9 @@ export default function DishDetailShell({ dish, profile, dishes }: Props) {
     }).catch(() => { if (active) setRemaining(undefined) })
     return () => { active = false }
   }, [safety])
-  const alternative = remaining === undefined ? undefined : findAlternative(dishes, dish.id, profile, remaining)
+  // Live Guardian verdicts are server-owned. Do not suggest a locally judged
+  // alternative until the server supplies its verdict as well.
+  const alternative = live || remaining === undefined ? undefined : findAlternative(dishes, dish.id, profile, remaining)
   const alternativeName = alternative ? (isUrdu ? alternative.nameUr : alternative.name) : undefined
   const canUseDish = shouldMountViewer(safety, cautionAcknowledged)
 

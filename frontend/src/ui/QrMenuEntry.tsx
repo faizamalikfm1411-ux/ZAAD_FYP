@@ -52,7 +52,10 @@ export default function QrMenuEntry({ onMenuOpen }: Props) {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } } })
       if (id !== scanId.current) return
       streamRef.current = stream
-      if (!video.current) return
+      if (!video.current) {
+        setStatus('idle')
+        return
+      }
       video.current.srcObject = stream
       await video.current.play()
       const Detector = (window as Window & { BarcodeDetector: new (options?: { formats: string[] }) => { detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> } }).BarcodeDetector
