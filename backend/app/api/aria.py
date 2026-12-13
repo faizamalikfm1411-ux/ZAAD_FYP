@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -48,6 +48,7 @@ def _prepare(user_id, dishes, profiles, intake, rules, now, language, memory=Non
 
 @router.post("/aria/message")
 async def aria_message(body: AriaRequest,
+                       background_tasks: BackgroundTasks,
                        user_id: str = Depends(deps.get_user_id),
                        dishes=Depends(deps.get_dish_store),
                        profiles=Depends(deps.get_profile_store),
@@ -55,6 +56,16 @@ async def aria_message(body: AriaRequest,
                        rules: dict = Depends(deps.get_rules),
                        now: datetime = Depends(deps.get_now),
                        provider=Depends(deps.get_llm_provider),
-                       memory=Depends(deps.get_fingerprint_store)):
+                       memory=Depends(deps.get_fingerprint_store),
+                       fallback_log=Depends(deps.get_fallback_log_store)):
     prepared = await run_in_threadpool(_prepare, user_id, dishes, profiles, intake, rules, now, body.language, memory, body.message)
-    return await service.answer(body.message, body.language, prepared, provider)
+    return await service.answer(
+        body.message,
+        body.language,
+        prepared,
+        provider,
+        fallback_log=fallback_log,
+        input_mode=body.inputMode,
+        now=now,
+        log_scheduler=background_tasks.add_task,
+    )
