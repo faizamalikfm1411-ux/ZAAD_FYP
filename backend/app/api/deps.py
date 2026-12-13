@@ -18,7 +18,9 @@ from zoneinfo import ZoneInfo
 from pymongo.errors import DuplicateKeyError
 
 from app import stores
+from app.aria.fallback_log import FallbackLogStore, MongoFallbackLogStore
 from app.auth import get_current_user_id
+from app.config import settings
 from app.guardian import load_default_rules
 
 # PLACEHOLDER: the plan says updatedAt "decides staleness" but gives no age limit.
@@ -153,6 +155,17 @@ def get_intake_store() -> IntakeStore:
 def get_fingerprint_store():
     """Taste-memory store placeholder (memory/ChromaDB is out of scope for PR #2; ARIA ranks without taste)."""
     return None
+
+
+def get_fallback_log_store() -> FallbackLogStore | None:
+    """Optional structured fallback-log store (FR-FBK-09).
+
+    Uses MongoDB when MONGODB_URI is configured and degrades cleanly to None when unconfigured,
+    so ARIA never attempts a live connection in offline environments or crashes on logging.
+    """
+    if not settings.mongodb_uri.strip():
+        return None
+    return MongoFallbackLogStore()
 
 
 def get_llm_provider():

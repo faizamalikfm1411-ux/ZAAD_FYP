@@ -21,6 +21,11 @@ from app.recommend import reasons_text, recommend
 
 from . import agent as agent_mod
 from . import templates as T
+from .fallback_log import (
+    FallbackLogStore,
+    build_fallback_record,
+    record_fallback_safely,
+)
 from .tools import dish_cards
 
 log = logging.getLogger("zaad.aria.fallback")
@@ -288,7 +293,11 @@ def _asked_about_blocked(message: str, prepared: dict) -> str | None:
     return None
 
 
-async def answer(message: str, language: str, prepared: dict, provider) -> dict:
+async def answer(message: str, language: str, prepared: dict, provider,
+                 *, fallback_log: FallbackLogStore | None = None,
+                 input_mode: str | None = None,
+                 now: datetime | None = None,
+                 log_scheduler=None) -> dict:
     cards = prepared["cards"]
     asked = _asked_about_blocked(message, prepared)
     if asked is not None:  # a fixed answer, no model call: it cannot be talked out of the refusal
@@ -334,5 +343,19 @@ async def answer(message: str, language: str, prepared: dict, provider) -> dict:
                 reason, reply = "filtered", None
     if reply is None:
         log.info("aria fallback reason=%s language=%s", reason, language)  # no message text, no user id
+        if fallback_log is not None:
+            entry = build_fallback_record(
+                reason,
+                language=language,
+                input_mode=input_mode,
+                now=now,
+            )
+            if log_scheduler is not None:
+                try:
+                    log_scheduler(record_fallback_safely, fallback_log, entry)
+                except Exception as exc:
+                    log.warning("aria fallback log schedule failed: %s", type(exc).__name__)
+            else:
+                record_fallback_safely(fallback_log, entry)
         reply = fallback_reply(language, cards)
     return {"reply": reply, "dishCards": cards}
