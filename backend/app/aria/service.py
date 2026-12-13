@@ -20,6 +20,7 @@ from app.health import IntakeError, evaluate_dish_budget, new_session
 from app.recommend import reasons_text, recommend
 
 from . import agent as agent_mod
+from . import fallback as fallback_mod
 from . import templates as T
 from .fallback_log import (
     FallbackLogStore,
@@ -246,11 +247,41 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
     cards = [{"dishId": i["dishId"], "reason": reasons_text(i, language)[0]} for i in res["items"]]
     names = [dish_names[i["dishId"]]["en"] or i["dishId"] for i in res["items"]]
     return {"cards": cards, "names": names, "hidden_names": hidden_names, "hidden_display": hidden_display,
-            "hidden_aliases": hidden_aliases, "dish_names": dish_names, "safe_names": safe_names}
+            "hidden_aliases": hidden_aliases, "dish_names": dish_names, "safe_names": safe_names,
+            "safety_unavailable": engine_profile is None}
 
 
-def fallback_reply(language: str, cards: list) -> str:
-    return T.REPLY[language]["with_dishes" if cards else "no_dishes"]
+def fallback_reply(
+    language: str,
+    cards: list,
+    prepared: dict | None = None,
+    *,
+    messages: dict | None = None,
+) -> str:
+    """Deterministic rule-based fallback reply (FR-FBK-10).
+
+    Uses validated shared fallback messages when available, and fails safe to built-in `templates.py`
+    wording when the shared file is absent or invalid.
+    """
+    lang = "ur" if language == "ur" else "en"
+    loaded = fallback_mod.load_default_fallback_messages(safety_checker=has_safety_claim) if messages is None else messages
+    if loaded is None:
+        return T.REPLY[lang]["with_dishes" if cards else "no_dishes"]
+    if not cards:
+        key = "safety_data_unavailable" if (prepared or {}).get("safety_unavailable") else "no_safe_dish"
+        return fallback_mod.render_fallback(key, lang, messages=loaded, safety_checker=has_safety_claim)
+    top_id = cards[0].get("dishId") if isinstance(cards[0], dict) else None
+    names = (prepared or {}).get("dish_names", {}).get(top_id, {}) if top_id else {}
+    top_name = (names.get("ur") if lang == "ur" and names.get("ur") else names.get("en")) or ""
+    if top_name:
+        return fallback_mod.render_fallback(
+            "suggest_safe_dish",
+            lang,
+            {"dish_name": top_name},
+            messages=loaded,
+            safety_checker=has_safety_claim,
+        )
+    return T.REPLY[lang]["with_dishes"]
 
 
 def _llm_reason(e: "llm.LLMError") -> str:
@@ -357,5 +388,5 @@ async def answer(message: str, language: str, prepared: dict, provider,
                     log.warning("aria fallback log schedule failed: %s", type(exc).__name__)
             else:
                 record_fallback_safely(fallback_log, entry)
-        reply = fallback_reply(language, cards)
+        reply = fallback_reply(language, cards, prepared)
     return {"reply": reply, "dishCards": cards}
