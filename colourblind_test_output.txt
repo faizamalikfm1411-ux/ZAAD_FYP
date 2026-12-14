@@ -1,0 +1,70 @@
+
+=== Light theme ===
+vision          state     label    msg   icon  result
+Normal vision   SAFE       5.89  12.96   5.89  PASS
+Normal vision   CAUTION    5.91  13.35   5.91  PASS
+Normal vision   DANGER     6.33  12.74   6.33  PASS
+Protanopia      SAFE        5.6   13.1    5.6  PASS
+Protanopia      CAUTION    6.62  13.13   6.62  PASS
+Protanopia      DANGER     8.42  12.55   8.42  PASS
+Deuteranopia    SAFE       6.13  12.86   6.13  PASS
+Deuteranopia    CAUTION     5.5  13.45    5.5  PASS
+Deuteranopia    DANGER     5.44  12.86   5.44  PASS
+Tritanopia      SAFE       5.89  12.96   5.89  PASS
+Tritanopia      CAUTION    5.88  13.13   5.88  PASS
+Tritanopia      DANGER     5.85  12.71   5.85  PASS
+Achromatopsia   SAFE       5.88   13.0   5.88  PASS
+Achromatopsia   CAUTION    5.95  13.34   5.95  PASS
+Achromatopsia   DANGER     6.34  12.77   6.34  PASS
+Colour separation (ΔE2000 of icon colours):
+  Normal vision   SAFE–CAUTION       37.9  distinct by colour
+  Normal vision   SAFE–DANGER        60.5  distinct by colour
+  Normal vision   CAUTION–DANGER     22.8  distinct by colour
+  Protanopia      SAFE–CAUTION        5.6  similar → relies on icon + word
+  Protanopia      SAFE–DANGER        10.8  distinct by colour
+  Protanopia      CAUTION–DANGER     10.0  similar → relies on icon + word
+  Deuteranopia    SAFE–CAUTION       10.2  distinct by colour
+  Deuteranopia    SAFE–DANGER         7.6  similar → relies on icon + word
+  Deuteranopia    CAUTION–DANGER      2.6  similar → relies on icon + word
+  Tritanopia      SAFE–CAUTION       48.5  distinct by colour
+  Tritanopia      SAFE–DANGER        56.7  distinct by colour
+  Tritanopia      CAUTION–DANGER     10.4  distinct by colour
+  Achromatopsia   SAFE–CAUTION        0.4  similar → relies on icon + word
+  Achromatopsia   SAFE–DANGER         2.1  similar → relies on icon + word
+  Achromatopsia   CAUTION–DANGER      2.5  similar → relies on icon + word
+
+=== Dark theme ===
+vision          state     label    msg   icon  result
+Normal vision   SAFE       6.85  13.94   6.85  PASS
+Normal vision   CAUTION    9.12  13.94   9.12  PASS
+Normal vision   DANGER     5.61  13.94   5.61  PASS
+Protanopia      SAFE       7.24  13.94   7.24  PASS
+Protanopia      CAUTION    8.32  13.94   8.32  PASS
+Protanopia      DANGER     4.72  13.94   4.72  PASS
+Deuteranopia    SAFE       6.54  13.94   6.54  PASS
+Deuteranopia    CAUTION    9.64  13.94   9.64  PASS
+Deuteranopia    DANGER     6.23  13.94   6.23  PASS
+Tritanopia      SAFE        6.8  13.94    6.8  PASS
+Tritanopia      CAUTION    8.47  13.94   8.47  PASS
+Tritanopia      DANGER     5.49  13.94   5.49  PASS
+Achromatopsia   SAFE       6.86  13.94   6.86  PASS
+Achromatopsia   CAUTION    9.15  13.94   9.15  PASS
+Achromatopsia   DANGER     5.63  13.94   5.63  PASS
+Colour separation (ΔE2000 of icon colours):
+  Normal vision   SAFE–CAUTION       35.6  distinct by colour
+  Normal vision   SAFE–DANGER        58.6  distinct by colour
+  Normal vision   CAUTION–DANGER     32.6  distinct by colour
+  Protanopia      SAFE–CAUTION        9.7  similar → relies on icon + word
+  Protanopia      SAFE–DANGER        13.9  distinct by colour
+  Protanopia      CAUTION–DANGER     22.2  distinct by colour
+  Deuteranopia    SAFE–CAUTION       16.5  distinct by colour
+  Deuteranopia    SAFE–DANGER         3.1  similar → relies on icon + word
+  Deuteranopia    CAUTION–DANGER     15.3  distinct by colour
+  Tritanopia      SAFE–CAUTION       47.0  distinct by colour
+  Tritanopia      SAFE–DANGER        59.2  distinct by colour
+  Tritanopia      CAUTION–DANGER     14.6  distinct by colour
+  Achromatopsia   SAFE–CAUTION        7.0  similar → relies on icon + word
+  Achromatopsia   SAFE–DANGER         4.9  similar → relies on icon + word
+  Achromatopsia   CAUTION–DANGER     11.9  distinct by colour
+
+VERDICT: PASS
