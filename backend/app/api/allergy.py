@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.guardian import evaluate_dish
+from app.guardian.engine import _norm
 
 from . import deps
 
@@ -20,8 +21,8 @@ class AllergyCheckRequest(BaseModel):
 def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
     out = []
     for raw in dish.get("ingredients") or []:
-        key = " ".join(str(raw).strip().lower().split())
-        ids = sorted({m["allergenId"] for m in matches if m["ingredient"] == key})
+        key = _norm(raw) if isinstance(raw, str) else ""
+        ids = sorted({m["allergenId"] for m in matches if key and m["ingredient"] == key})
         out.append({"ingredient": raw, "risk": "DANGER" if ids else "SAFE", "allergenIds": ids})
     return out
 
@@ -40,10 +41,19 @@ def allergy_check(body: AllergyCheckRequest,
     engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
     traces = list(dish.get("traces", []))
     # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
-    # so a flag applies to every allergen the customer declared (conservative; register #37).
+    # so a known flag applies to every allergen the customer declared (conservative; register #37),
+    # while an unknown flag fails closed to UNAVAILABLE in evaluate_dish.
     known = {a["id"] for a in rules["allergens"]}
+    known_flags = set(rules["traceFlags"])
     for flag in dish.get("traceFlags", []):
-        traces += [{"allergenId": a, "flag": flag} for a in (engine_profile or {}).get("allergens") or [] if a in known]
+        if flag not in known_flags:
+            traces.append({"allergenId": "", "flag": flag})
+        else:
+            traces += [
+                {"allergenId": a, "flag": flag}
+                for a in (engine_profile or {}).get("allergens") or []
+                if a in known
+            ]
     engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
                    "traces": traces, "dataStatus": deps.data_status(dish, now)}
     result = evaluate_dish(engine_dish, engine_profile, rules)
