@@ -1,26 +1,28 @@
-"""Run the full unified ZAAD FastAPI backend locally with an in-memory MongoDB (mongomock).
+"""Run the full unified ZAAD FastAPI backend locally (data-driven, .env-aware).
 
-Starts Faiza's canonical backend (PR #66: auth, profile, menu, Allergy Guardian v0.5.0,
-calorie intake, rules) + Events API + Khansa's Taste Memory + ARIA Chat + Proactive ARIA +
-Personalized Greetings + Google Auth on http://127.0.0.1:8000 with pre-seeded bilingual
-dishes and synthetic demo accounts — no external MongoDB credentials required.
+- Reads configuration from repo-root `.env` or `backend/.env` (GEMINI_API_KEY, LLM_PROVIDER,
+  LLM_MODEL, GOOGLE_CLIENT_ID, MONGODB_URI, CORS_ORIGINS).
+- If MONGODB_URI is set in `.env`, connects directly to your real MongoDB database.
+- Otherwise boots an in-memory MongoDB (`mongomock`) dynamically seeded from
+  `backend/seed/dishes.demo.json` (SRS NFR-ARCH-02: dish data stored as data, not hardcoded).
 
 Usage:
     python backend/scripts/run_local_demo.py
 """
 from __future__ import annotations
 
+import json
 import os
 import sys
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+REPO_ROOT = BACKEND_DIR.parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
-# Safe local-only dev secret and CORS defaults before importing app modules.
 os.environ.setdefault("JWT_SECRET", "zaad-local-demo-jwt-secret-key-at-least-32-bytes")
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:5173,https://localhost:5173,http://127.0.0.1:5173")
 os.environ.setdefault("MEMORY_STORE", "mongo")
@@ -29,140 +31,26 @@ import mongomock  # noqa: E402
 import uvicorn  # noqa: E402
 
 from app import auth, db, stores  # noqa: E402
+from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
-from app.schemas import Dish, LocalizedText, Nutrition, Profile, User  # noqa: E402
+from app.schemas import Dish, Profile, User  # noqa: E402
 
 
-def _seed_local_database() -> None:
+def _seed_in_memory_db() -> None:
     now = datetime.now(timezone.utc)
     client = mongomock.MongoClient()
-    local_db = client["zaad_local"]
-    # Point app.db at our in-memory mongomock database.
+    local_db = client[settings.mongodb_db or "zaad_local"]
     db._client = client  # type: ignore[attr-defined]
     db.get_db = lambda: local_db  # type: ignore[assignment]
     stores.get_db = lambda: local_db  # type: ignore[assignment]
     stores.ensure_indexes()
 
-    dishes = [
-        Dish(
-            id="classic-cheese-burger",
-            name=LocalizedText(en="Classic Cheese Burger", ur="کلاسک چیز برگر"),
-            description=LocalizedText(
-                en="Grilled beef patty, cheddar, lettuce and tomato.",
-                ur="گرل بیف، پنیر، سلاد پتہ اور ٹماٹر۔",
-            ),
-            ingredients=["bun", "wheat flour", "beef patty", "cheese", "lettuce", "tomato"],
-            ingredients_ur=["بن", "گندم کا آٹا", "بیف پیٹی", "پنیر", "سلاد پتہ", "ٹماٹر"],
-            allergen_ids=["gluten", "dairy"],
-            trace_flags=[],
-            nutrition=Nutrition(calories_kcal=610, protein_g=28, carbs_g=40, fat_g=30, fiber_g=3, sugar_g=6),
-            category="Fast Food",
-            thumbnail_url="/dishes/classic-cheese-burger.png",
-            poster_url="/dishes/classic-cheese-burger.png",
-            glb_url="/models/burger_classic.glb",
-            lifecycle_state="live",
-            updated_at=now,
-        ),
-        Dish(
-            id="pepperoni-pizza",
-            name=LocalizedText(en="Pepperoni Pizza", ur="پیپرونی پیزا"),
-            description=LocalizedText(
-                en="Thin crust with beef pepperoni and mozzarella.",
-                ur="بیف پیپرونی اور موزریلا کے ساتھ پتلا کرسٹ۔",
-            ),
-            ingredients=["wheat flour", "tomato sauce", "mozzarella", "beef pepperoni", "oregano"],
-            ingredients_ur=["گندم کا آٹا", "ٹماٹر ساس", "موزریلا پنیر", "بیف پیپرونی", "اوریگانو"],
-            allergen_ids=["gluten", "dairy"],
-            trace_flags=[],
-            nutrition=Nutrition(calories_kcal=520, protein_g=22, carbs_g=48, fat_g=16, fiber_g=3, sugar_g=5),
-            category="Fast Food",
-            thumbnail_url="/dishes/pepperoni-pizza.png",
-            poster_url="/dishes/pepperoni-pizza.png",
-            glb_url="/models/pizza_pepperoni.glb",
-            lifecycle_state="live",
-            updated_at=now,
-        ),
-        Dish(
-            id="chicken-karahi",
-            name=LocalizedText(en="Chicken Karahi", ur="چکن کڑاہی"),
-            description=LocalizedText(
-                en="Wok-cooked chicken with tomato, ginger and green chilli.",
-                ur="ٹماٹر، ادرک اور ہری مرچ کے ساتھ کڑاہی چکن۔",
-            ),
-            ingredients=["chicken", "tomato", "ginger", "garlic", "green chilli", "oil", "coriander"],
-            ingredients_ur=["چکن", "ٹماٹر", "ادرک", "لہسن", "ہری مرچ", "تیل", "دھنیا"],
-            allergen_ids=[],
-            trace_flags=[],
-            nutrition=Nutrition(calories_kcal=650, protein_g=46, carbs_g=18, fat_g=42, fiber_g=4, sugar_g=5),
-            category="Pakistani Food",
-            thumbnail_url="/dishes/chicken-karahi.jpg",
-            poster_url="/dishes/chicken-karahi.jpg",
-            glb_url="",
-            lifecycle_state="live",
-            updated_at=now,
-        ),
-        Dish(
-            id="chicken-biryani",
-            name=LocalizedText(en="Chicken Biryani", ur="چکن بریانی"),
-            description=LocalizedText(
-                en="Fragrant basmati rice layered with spiced chicken.",
-                ur="خوشبودار باسمتی چاول اور مصالحے دار چکن۔",
-            ),
-            ingredients=["basmati rice", "chicken", "onion", "tomato", "biryani spices", "mint"],
-            ingredients_ur=["باسمتی چاول", "چکن", "پیاز", "ٹماٹر", "بریانی مصالحہ", "پودینہ"],
-            allergen_ids=[],
-            trace_flags=["shared_kitchen"],
-            nutrition=Nutrition(calories_kcal=720, protein_g=38, carbs_g=86, fat_g=22, fiber_g=3, sugar_g=4),
-            category="Pakistani Food",
-            thumbnail_url="/dishes/chicken-biryani.png",
-            poster_url="/dishes/chicken-biryani.png",
-            glb_url="",
-            lifecycle_state="live",
-            updated_at=now,
-        ),
-        Dish(
-            id="green-salad-bowl",
-            name=LocalizedText(en="Green Salad Bowl", ur="گرین سلاد باؤل"),
-            description=LocalizedText(
-                en="Chicken breast, rice, greens and cherry tomatoes.",
-                ur="چکن بریسٹ، چاول، سبزیاں اور چیری ٹماٹر۔",
-            ),
-            ingredients=["chicken breast", "basmati rice", "cherry tomatoes", "broccoli", "olive oil", "garlic", "herbs"],
-            ingredients_ur=["چکن بریسٹ", "باسمتی چاول", "چیری ٹماٹر", "بروکولی", "زیتون کا تیل", "لہسن", "جڑی بوٹیاں"],
-            allergen_ids=[],
-            trace_flags=[],
-            nutrition=Nutrition(calories_kcal=420, protein_g=42, carbs_g=38, fat_g=12, fiber_g=6, sugar_g=4),
-            category="Fast Food",
-            thumbnail_url="/dishes/green-salad-bowl.png",
-            poster_url="/dishes/green-salad-bowl.png",
-            glb_url="",
-            lifecycle_state="live",
-            updated_at=now,
-        ),
-        Dish(
-            id="gulab-jamun",
-            name=LocalizedText(en="Gulab Jamun", ur="گلاب جامن"),
-            description=LocalizedText(
-                en="Warm milk dumplings in rose syrup.",
-                ur="گلاب کے شیرے میں گرم گلاب جامن۔",
-            ),
-            ingredients=["milk powder", "flour", "ghee", "sugar syrup", "cardamom"],
-            ingredients_ur=["خشک دودھ", "میدہ", "گھی", "چینی کا شیرہ", "الائچی"],
-            allergen_ids=["dairy", "gluten"],
-            trace_flags=["may_contain_traces"],
-            nutrition=Nutrition(calories_kcal=340, protein_g=5, carbs_g=52, fat_g=12, fiber_g=1, sugar_g=38),
-            category="Desserts",
-            thumbnail_url="/dishes/gulab-jamun.png",
-            poster_url="/dishes/gulab-jamun.png",
-            glb_url="",
-            lifecycle_state="live",
-            updated_at=now,
-        ),
-    ]
-    for dish in dishes:
-        stores.upsert_dish(dish)
+    seed_path = BACKEND_DIR / "seed" / "dishes.demo.json"
+    rows = json.loads(seed_path.read_text(encoding="utf-8"))
+    for row in rows:
+        row.setdefault("updated_at", now.isoformat())
+        stores.upsert_dish(Dish(**row))
 
-    # Synthetic staging/demo accounts matching Faiza's specification.
     accounts = [
         ("profile_a@example.com", "DemoPass123!", ["dairy", "gluten"], 1000, "weight_loss", "en"),
         ("profile_b@example.com", "DemoPass123!", ["nuts", "sesame"], 1500, "maintenance", "en"),
@@ -183,11 +71,23 @@ def _seed_local_database() -> None:
 
 
 if __name__ == "__main__":
-    _seed_local_database()
+    if settings.mongodb_uri.strip():
+        print("Using live MongoDB from MONGODB_URI in .env")
+    else:
+        _seed_in_memory_db()
+        print("No MONGODB_URI set -> running with in-memory mongomock seeded from backend/seed/dishes.demo.json")
+        print("Seeded demo accounts (password: DemoPass123!):")
+        print("  - demo.customer@example.com (no allergens, 2000 kcal)")
+        print("  - profile_a@example.com     (dairy + gluten, 1000 kcal, weight_loss)")
+        print("  - profile_b@example.com     (nuts + sesame, 1500 kcal, maintenance)")
+
+    llm_state = (
+        f"Gemini ({settings.llm_model})"
+        if settings.llm_provider.strip().lower() == "gemini" and settings.gemini_api_key.strip() and settings.llm_model.strip()
+        else "Rule-based deterministic fallback (set LLM_PROVIDER=gemini, LLM_MODEL, GEMINI_API_KEY in .env to enable Gemini)"
+    )
+    google_state = "Configured" if settings.google_client_id.strip() else "Not set (set GOOGLE_CLIENT_ID in .env)"
+    print(f"ARIA LLM:      {llm_state}")
+    print(f"Google OAuth:  {google_state}")
     port = int(os.environ.get("PORT", "8000"))
-    print(f"ZAAD unified canonical backend running on http://127.0.0.1:{port}")
-    print("Seeded accounts (password: DemoPass123!):")
-    print("  - demo.customer@example.com (no allergens, 2000 kcal — burger & pizza SAFE for Mode 1/2)")
-    print("  - profile_a@example.com     (dairy + gluten, 1000 kcal, weight_loss)")
-    print("  - profile_b@example.com     (nuts + sesame, 1500 kcal, maintenance)")
     uvicorn.run(app, host="127.0.0.1", port=port)

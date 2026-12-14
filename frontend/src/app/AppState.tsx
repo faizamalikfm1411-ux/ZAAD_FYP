@@ -97,7 +97,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       return
     }
     setMenuStatus('loading')
-    api.menu().then((res) => { setMenu(res.dishes); setMenuStatus('ready') }).catch(() => setMenuStatus('error'))
+    api.menu()
+      .then((res) => { setMenu(res.dishes); setMenuStatus('ready') })
+      .catch(() => {
+        // Retry once after 3s in case Render free-tier backend is waking from cold start.
+        if (!isLiveApi) { setMenuStatus('error'); return }
+        window.setTimeout(() => {
+          api.menu()
+            .then((res) => { setMenu(res.dishes); setMenuStatus('ready') })
+            .catch(() => setMenuStatus('error'))
+        }, 3000)
+      })
   }, [state.token])
   useEffect(reloadMenu, [reloadMenu])
 
