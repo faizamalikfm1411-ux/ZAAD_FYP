@@ -111,7 +111,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [state.token])
   useEffect(reloadMenu, [reloadMenu])
 
-  // In live mode, sync today's confirmed intake from the canonical backend when signed in.
+  // In live mode, sync today's confirmed intake (and re-push profile if an in-memory dev server restarted).
   useEffect(() => {
     if (!isLiveApi || !state.token) return
     let active = true
@@ -124,9 +124,13 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
         at: Date.now(),
       }))
       setState((s) => ({ ...s, intake: { day: res.day ?? today(), entries } }))
-    }).catch(() => { /* backend may be on pre-PR-#66 staging without /intake/today */ })
+    }).catch(() => {
+      if (active && state.user?.profileComplete) {
+        void api.updateProfile({}, state.user).catch(() => { /* backend may be pre-PR-#66 */ })
+      }
+    })
     return () => { active = false }
-  }, [state.token])
+  }, [state.token, state.user])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password)

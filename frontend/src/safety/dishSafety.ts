@@ -26,8 +26,8 @@ export function getDishSafety(dish: Dish, profile: Pick<Profile, 'allergens'>): 
   // A user with no allergies still sees trace warnings; the engine needs a non-empty profile.
   const verdict = evaluateAllergens({ ingredients: dish.ingredients, allergens: dish.allergens, profileAllergens: profileAllergens.length ? profileAllergens : ['__none__'] })
   if (verdict === 'DATA_UNAVAILABLE') return { result: 'UNAVAILABLE', matched }
-  if (verdict === 'SAFE') return { result: 'SAFE', matched }
-  return { result: 'CAUTION', matched }
+  if (verdict === 'CAUTION' || (dish.traceFlags && dish.traceFlags.length > 0)) return { result: 'CAUTION', matched }
+  return { result: 'SAFE', matched }
 }
 
 /** Ingredients that triggered a match, e.g. "ghee, cream" for dairy. */

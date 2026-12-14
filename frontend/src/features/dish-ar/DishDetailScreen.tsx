@@ -22,7 +22,7 @@ export default function DishDetailScreen() {
   const { menu, menuStatus, favourites, toggleFavourite, consumed } = useApp()
   const [sheet, setSheet] = useState(false)
   const [ackDishId, setAckDishId] = useState<string | null>(null)
-  const [serverVerdict, setServerVerdict] = useState<{ dishId: string; status: SafetyResult; matched: string[] } | null>(null)
+  const [serverVerdict, setServerVerdict] = useState<{ dishId: string; status: SafetyResult; matched: string[]; reasons: string[] } | null>(null)
   const lang = i18n.language
   const cautionAcknowledged = Boolean(dishId && ackDishId === dishId)
 
@@ -32,7 +32,7 @@ export default function DishDetailScreen() {
     api.checkAllergy(dishId).then((res) => {
       if (!active || !res || res.dishId !== dishId) return
       const matched = Array.from(new Set((res.matches ?? []).map((m) => m.allergenId)))
-      setServerVerdict({ dishId, status: res.status, matched })
+      setServerVerdict({ dishId, status: res.status, matched, reasons: res.reasons ?? [] })
     }).catch(() => { /* fall back to local TS engine while staging is pre-PR-#66 */ })
     return () => { active = false }
   }, [dishId])
@@ -42,11 +42,19 @@ export default function DishDetailScreen() {
   if (!dish) return <Navigate to="/home" replace />
 
   const localSafety = getDishSafety(dish, user)
-  // Authoritative server verdict when live; never downgrade local DANGER to SAFE.
+  // Authoritative server verdict when live; if server only lacked a synced profile (no_profile)
+  // while the user has a complete local profile and dish has ingredients, use the local v0.5.0 Guardian.
   const activeServer = serverVerdict?.dishId === dish.id ? serverVerdict : null
+  const ignoreNoProfile =
+    activeServer?.status === 'UNAVAILABLE' &&
+    activeServer.reasons.includes('no_profile') &&
+    dish.ingredients.length > 0 &&
+    user.profileComplete
   const result: SafetyResult =
     localSafety.result === 'DANGER' || activeServer?.status === 'DANGER'
       ? 'DANGER'
+      : ignoreNoProfile
+      ? localSafety.result
       : activeServer?.status ?? localSafety.result
   const matched = activeServer?.matched.length ? activeServer.matched : localSafety.matched
   const canOpenActions = result === 'SAFE' || (result === 'CAUTION' && cautionAcknowledged)
@@ -136,7 +144,7 @@ export default function DishDetailScreen() {
         <div className="stack-2">
           <div className="row-between align-start">
             <h1 className="t-h2">{name}</h1>
-            <p className="t-h3 nowrap">{formatPrice(dish.price, lang)}</p>
+            {dish.price > 0 && <p className="t-h3 nowrap">{formatPrice(dish.price, lang)}</p>}
           </div>
           {meta}
         </div>

@@ -43,7 +43,7 @@ export default function ArViewScreen() {
   const [sheet, setSheet] = useState(false)
   const [nutritionOpen, setNutritionOpen] = useState(false)
   const [ingredientsOpen, setIngredientsOpen] = useState(false)
-  const [serverStatus, setServerStatus] = useState<{ dishId: string; status: SafetyResult } | null>(null)
+  const [serverStatus, setServerStatus] = useState<{ dishId: string; status: SafetyResult; reasons: string[] } | null>(null)
   const viewer = useRef<HTMLElement>(null)
 
   const dish = menu.find((d) => d.id === dishId)
@@ -55,7 +55,7 @@ export default function ArViewScreen() {
     if (!isLiveApi || !dishId) return
     let active = true
     api.checkAllergy(dishId).then((res) => {
-      if (active && res && res.dishId === dishId) setServerStatus({ dishId, status: res.status })
+      if (active && res && res.dishId === dishId) setServerStatus({ dishId, status: res.status, reasons: res.reasons ?? [] })
     }).catch(() => { /* keep local TS safety engine verdict */ })
     return () => { active = false }
   }, [dishId])
@@ -91,11 +91,18 @@ export default function ArViewScreen() {
   if (!dish) return <Navigate to="/home" replace />
 
   const localSafety = getDishSafety(dish, user)
-  const activeServer = serverStatus?.dishId === dish.id ? serverStatus.status : null
+  const activeServer = serverStatus?.dishId === dish.id ? serverStatus : null
+  const ignoreNoProfile =
+    activeServer?.status === 'UNAVAILABLE' &&
+    activeServer.reasons.includes('no_profile') &&
+    dish.ingredients.length > 0 &&
+    user.profileComplete
   const result: SafetyResult =
-    localSafety.result === 'DANGER' || activeServer === 'DANGER'
+    localSafety.result === 'DANGER' || activeServer?.status === 'DANGER'
       ? 'DANGER'
-      : activeServer ?? localSafety.result
+      : ignoreNoProfile
+      ? localSafety.result
+      : activeServer?.status ?? localSafety.result
 
   // DANGER and UNAVAILABLE never open AR view (SRS FR-ALG-06, NFR-SAFE-02, S3-HM-15 Frame #25).
   if (result === 'DANGER' || result === 'UNAVAILABLE' || !dish.hasAR) {
