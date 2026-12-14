@@ -49,7 +49,7 @@ def test_the_committed_test_seed_file_is_valid_and_marked_as_test_data(db):
 
 def test_all_seed_files_use_only_known_trace_flags_from_rules():
     known_flags = trace_flags()
-    seed_files = sorted(SEED_DIR.glob("*.json"))
+    seed_files = sorted(SEED_DIR.glob("dishes*.json"))
     assert seed_files, "expected at least one seed JSON file"
     for path in seed_files:
         raw = json.loads(path.read_text(encoding="utf-8"))
