@@ -179,19 +179,34 @@ const FALLBACK_IMAGES: Record<Category, string> = {
   desserts: '/dishes/gulab-jamun.png',
 }
 
+function pickFallbackImage(id: string, category: Category): string {
+  const key = id.toLowerCase()
+  if (key.includes('pizza')) return asset('/dishes/pepperoni-pizza.png')
+  if (key.includes('burger')) return asset('/dishes/classic-cheese-burger.png')
+  if (key.includes('biryani')) return asset('/dishes/chicken-biryani.png')
+  if (key.includes('karahi') || key.includes('curry')) return asset('/dishes/chicken-karahi.jpg')
+  if (key.includes('salad') || key.includes('bowl')) return asset('/dishes/green-salad-bowl.png')
+  if (key.includes('gulab') || key.includes('jamun')) return asset('/dishes/gulab-jamun.png')
+  return asset(FALLBACK_IMAGES[category])
+}
+
 export function mapCanonicalDish(item: CanonicalDishOut): Dish {
   const category = fromCanonicalCategory(item.category)
   const rawImage = item.posterUrl || item.thumbnailUrl
-  const image = isPlaceholderUrl(rawImage) ? asset(FALLBACK_IMAGES[category]) : rawImage!
+  const image = isPlaceholderUrl(rawImage) ? pickFallbackImage(item.id, category) : rawImage!
   const modelUrl = isPlaceholderUrl(item.glbUrl) ? '' : item.glbUrl!.trim()
   const ingredients = Array.isArray(item.ingredients) ? item.ingredients : []
   const ingredientsUr = Array.isArray(item.ingredientsUr) && item.ingredientsUr.length ? item.ingredientsUr : undefined
+  const nameEn = item.name?.en?.trim() || item.id
+  const nameUr = item.name?.ur?.trim() || nameEn
+  const descEn = item.description?.en?.trim() || ''
+  const descUr = item.description?.ur?.trim() || descEn
   return {
     id: item.id,
-    name: item.name?.en ?? item.id,
-    nameUr: item.name?.ur ?? item.name?.en ?? item.id,
-    description: item.description?.en ?? '',
-    descriptionUr: item.description?.ur ?? item.description?.en ?? '',
+    name: nameEn,
+    nameUr,
+    description: descEn,
+    descriptionUr: descUr,
     category,
     price: item.price ?? 0,
     calories: item.nutrition?.caloriesKcal ?? 0,
@@ -333,7 +348,16 @@ export const api = {
   },
 
   async updateProfile(patch: Partial<Profile>, current?: Profile | null): Promise<Profile> {
-    if (!isLiveApi) return request<Profile>('/api/v1/profile/me', { method: 'PUT', body: JSON.stringify(patch) })
+    if (!isLiveApi) {
+      const saved = await request<Profile>('/api/v1/profile/me', { method: 'PUT', body: JSON.stringify(patch) })
+      return {
+        ...(current ?? {}),
+        ...saved,
+        ...patch,
+        id: current?.id ?? saved.id,
+        email: current?.email ?? saved.email,
+      }
+    }
     const merged = { ...(current ?? {}), ...patch }
     const payload = {
       allergenIds: merged.allergens ?? [],

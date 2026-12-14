@@ -9,10 +9,11 @@ import { icons } from '../../ui/icons'
 import IntakeSheet from './IntakeSheet'
 import { useApp, useUser } from '../../app/AppState'
 import { api, isLiveApi } from '../../lib/api'
-import { capitalise, dishIngredients, dishName, formatPrice } from '../../lib/format'
+import { capitalise, dishIngredients, dishName, formatNumber, formatPrice } from '../../lib/format'
 import { getDishSafety, type SafetyResult } from '../../safety/dishSafety'
 import { speak } from '../voice/useVoiceInput'
 import type { MarkerArPhase } from './MarkerArViewer'
+import { BudgetBar } from '../../ui/Controls'
 
 const MarkerArViewer = lazy(() => import('./MarkerArViewer'))
 
@@ -30,7 +31,7 @@ export default function ArViewScreen() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const user = useUser()
-  const { menu, menuStatus, prefs } = useApp()
+  const { menu, menuStatus, prefs, consumed } = useApp()
 
   const initialAck = Boolean((location.state as { cautionAcknowledged?: boolean } | null)?.cautionAcknowledged)
   const [cautionAcknowledged, setCautionAcknowledged] = useState(initialAck)
@@ -40,6 +41,7 @@ export default function ArViewScreen() {
   const [fallbackBanner, setFallbackBanner] = useState<string>('')
   const [markerPhase, setMarkerPhase] = useState<MarkerArPhase>('idle')
   const [sheet, setSheet] = useState(false)
+  const [nutritionOpen, setNutritionOpen] = useState(false)
   const [ingredientsOpen, setIngredientsOpen] = useState(false)
   const [serverStatus, setServerStatus] = useState<{ dishId: string; status: SafetyResult } | null>(null)
   const viewer = useRef<HTMLElement>(null)
@@ -101,6 +103,9 @@ export default function ArViewScreen() {
   }
 
   const name = dishName(dish, i18n.language)
+  const goal = user.calorieGoal
+  const after = consumed + dish.calories
+  const fits = after <= goal
 
   // Direct URL visit to a CAUTION dish still requires explicit acknowledgement (NFR-UI-09).
   if (result === 'CAUTION' && !cautionAcknowledged) {
@@ -255,11 +260,34 @@ export default function ArViewScreen() {
         </p>
 
         <div className="ar-actions-grid">
-          <Button variant="secondary" onClick={() => navigate(`/dish/${dish.id}`)}>{t('ar.nutrition')}</Button>
+          <Button variant="secondary" onClick={() => setNutritionOpen(true)}>{t('ar.nutrition')}</Button>
           <Button variant="secondary" onClick={() => setIngredientsOpen(true)}>{t('dish.ingredients')}</Button>
           <Button variant="dark" onClick={() => setSheet(true)}>{t('dish.ate')}</Button>
         </div>
       </div>
+
+      <BottomSheet open={nutritionOpen} onClose={() => setNutritionOpen(false)} labelledBy="ar-nutrition-title">
+        <h2 id="ar-nutrition-title" className="t-h3">{t('dish.nutrition')} — {name}</h2>
+        <div className="nutrition-grid">
+          <div><p className="t-h3">{formatNumber(dish.calories, i18n.language)}</p><p className="t-caption text-secondary">kcal</p></div>
+          <div><p className="t-h3">{t('dish.grams', { count: dish.protein })}</p><p className="t-caption text-secondary">{t('dish.protein')}</p></div>
+          <div><p className="t-h3">{t('dish.grams', { count: dish.carbs })}</p><p className="t-caption text-secondary">{t('dish.carbs')}</p></div>
+          <div><p className="t-h3">{t('dish.grams', { count: dish.fat })}</p><p className="t-caption text-secondary">{t('dish.fat')}</p></div>
+        </div>
+        <hr className="divider" />
+        <p className={`t-label ${fits ? '' : 'text-error'}`}>
+          {fits
+            ? t('dish.fits', { share: Math.round((dish.calories / goal) * 100), goal: formatNumber(goal, i18n.language) })
+            : t('dish.over', { kcal: formatNumber(after - goal, i18n.language) })}
+        </p>
+        <BudgetBar consumed={consumed} adding={dish.calories} goal={goal} label={t('dish.budgetLabel')} />
+        <div className="budget-legend t-caption text-secondary">
+          <span>{t('dish.legendEaten', { eaten: formatNumber(consumed, i18n.language), dish: formatNumber(dish.calories, i18n.language) })}</span>
+          <span>{t('dish.legendGoal', { goal: formatNumber(goal, i18n.language) })}</span>
+        </div>
+        <AdvisoryNote />
+        <Button block variant="dark" onClick={() => setNutritionOpen(false)}>{t('common.close')}</Button>
+      </BottomSheet>
 
       <BottomSheet open={ingredientsOpen} onClose={() => setIngredientsOpen(false)} labelledBy="ar-ingredients-title">
         <h2 id="ar-ingredients-title" className="t-h3">{t('dish.ingredients')} · {name}</h2>
