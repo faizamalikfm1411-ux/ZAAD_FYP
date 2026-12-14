@@ -1,0 +1,36 @@
+Task S1-SA-01 · Marker tracking proxy test (ORB + RANSAC homography)
+
+== A_brand: 3004 keypoints · grid coverage 54% · views tracked 8/8
+   near (card ≈ 85% of frame width)   inliers  903  corner error   0.14%  PASS
+   mid  (≈ 50%)                       inliers  313  corner error   0.79%  PASS
+   far  (≈ 30%)                       inliers  307  corner error   0.99%  PASS
+   mid + 20% tilt                     inliers   93  corner error   1.02%  PASS
+   mid + 30° rotation                 inliers  307  corner error   0.45%  PASS
+   mid + blur                         inliers  354  corner error   0.28%  PASS
+   mid + low light (45%)              inliers  308  corner error   0.60%  PASS
+   far + tilt + blur                  inliers  303  corner error   1.51%  PASS
+
+== B_framed: 3001 keypoints · grid coverage 69% · views tracked 8/8
+   near (card ≈ 85% of frame width)   inliers  724  corner error   0.13%  PASS
+   mid  (≈ 50%)                       inliers  352  corner error   0.22%  PASS
+   far  (≈ 30%)                       inliers  356  corner error   0.42%  PASS
+   mid + 20% tilt                     inliers   88  corner error   0.29%  PASS
+   mid + 30° rotation                 inliers  279  corner error   0.35%  PASS
+   mid + blur                         inliers  301  corner error   0.21%  PASS
+   mid + low light (45%)              inliers  345  corner error   0.23%  PASS
+   far + tilt + blur                  inliers  328  corner error   1.24%  PASS
+
+== baseline_plain: 2185 keypoints · grid coverage 33% · views tracked 8/8
+   near (card ≈ 85% of frame width)   inliers  318  corner error   0.09%  PASS
+   mid  (≈ 50%)                       inliers  200  corner error   0.29%  PASS
+   far  (≈ 30%)                       inliers  298  corner error   0.30%  PASS
+   mid + 20% tilt                     inliers  347  corner error   0.26%  PASS
+   mid + 30° rotation                 inliers  231  corner error   0.27%  PASS
+   mid + blur                         inliers  199  corner error   0.37%  PASS
+   mid + low light (45%)              inliers  200  corner error   0.30%  PASS
+   far + tilt + blur                  inliers  319  corner error   0.63%  PASS
+
+A_brand          coverage 54% · mean corner error 0.72%
+B_framed         coverage 69% · mean corner error 0.39%
+baseline_plain   coverage 33% · mean corner error 0.31%
+Recommended card for S1-SA-02 on-phone MindAR test: B_framed
