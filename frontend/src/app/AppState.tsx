@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, isLiveApi, setAuthToken, type Dish, type Profile } from '../lib/api'
+import { api, apiBaseUrl, isLiveApi, setAuthToken, setUnauthorizedHandler, type Dish, type Profile } from '../lib/api'
 
 export type Theme = 'light' | 'dark' | 'system'
 export type IntakeEntry = { id: string; dishId: string; calories: number; at: number }
@@ -15,15 +15,23 @@ type Persisted = {
 
 export type Prefs = { voiceGuidance: boolean; voiceCommands: boolean; proactive: boolean }
 
-const STORAGE_KEY = 'zaad-state-v1'
+// Isolate persisted sessions by mock vs live backend origin so mock tokens never leak to real APIs.
+const STORAGE_KEY = isLiveApi ? `zaad-state-v1:live:${apiBaseUrl || 'same-origin'}` : 'zaad-state-v1:mock'
 const today = () => new Date().toISOString().slice(0, 10)
 const initial: Persisted = { token: null, user: null, favourites: [], intake: { day: today(), entries: [] }, theme: 'system', prefs: { voiceGuidance: true, voiceCommands: true, proactive: true } }
+
+function isValidLiveJwt(token: string | null): boolean {
+  return Boolean(token && !token.startsWith('mock-') && token.split('.').length === 3)
+}
 
 function load(): Persisted {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initial
     const saved = { ...initial, ...(JSON.parse(raw) as Partial<Persisted>) }
+    if (isLiveApi && saved.token && !isValidLiveJwt(saved.token)) {
+      return { ...initial, theme: saved.theme, prefs: saved.prefs }
+    }
     // A new day starts a fresh intake log.
     if (saved.intake.day !== today()) saved.intake = { day: today(), entries: [] }
     return saved
@@ -133,6 +141,12 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     setAuthToken(null)
     setState((s) => ({ ...initial, theme: s.theme, prefs: s.prefs }))
   }, [])
+
+  // Auto-sign out on 401 (expired/invalid JWT) so the user gets a clean login screen instead of stuck errors.
+  useEffect(() => {
+    setUnauthorizedHandler(signOut)
+    return () => setUnauthorizedHandler(null)
+  }, [signOut])
 
   const updateProfile = useCallback(async (patch: Partial<Profile>) => {
     const user = await api.updateProfile(patch, state.user)

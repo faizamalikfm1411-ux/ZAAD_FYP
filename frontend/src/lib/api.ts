@@ -243,6 +243,11 @@ export function mapCanonicalProfile(raw: CanonicalProfileOut, identity: { email:
 
 let authToken: string | null = null
 let cachedIdentity: { email: string; name?: string } = { email: '' }
+let unauthorizedHandler: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null) {
+  unauthorizedHandler = handler
+}
 
 export function setAuthToken(token: string | null, identity?: { email?: string; name?: string }) {
   authToken = token
@@ -270,6 +275,10 @@ async function request<T>(url: string, init?: RequestInit & { timeoutMs?: number
       signal: controller?.signal ?? fetchInit.signal,
     })
     if (!response.ok) {
+      if (response.status === 401 && isLiveApi && authToken) {
+        authToken = null
+        unauthorizedHandler?.()
+      }
       const body = await response.json().catch(() => ({}))
       const parsed = body as { message?: string; detail?: string; code?: string }
       throw new Error(parsed.message ?? parsed.detail ?? `Request failed: ${response.status}`)
