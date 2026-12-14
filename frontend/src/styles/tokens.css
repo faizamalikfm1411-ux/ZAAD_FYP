@@ -1,0 +1,168 @@
+/*
+ * ZAAD design tokens — copied from the Figma file "Zaad_Design_File"
+ * (variables collection used by every screen). Light is the default;
+ * dark applies with [data-theme="dark"] or the system setting.
+ */
+:root {
+  /* Brand */
+  --brand-primary: #ffb81c;
+  --brand-primary-subtle: #fff4d6;
+  --surface-selected: #fff8e6;
+  --status-neutral-bg: #f0f0f0;
+  --status-neutral-text: #454545;
+  --camera-bg: #333333;
+  --camera-table: #454545;
+
+  /* Text */
+  --text-primary: #292929;
+  --text-secondary: #5c5c5c;
+  --text-tertiary: #767676;
+  --text-inverse: #ffffff;
+  --text-link: #b51016;
+  --text-heading-accent: #d7141a;
+  --text-on-primary: #292929;
+  --brand-accent: #d7141a;
+
+  /* Icons */
+  --icon-default: #292929;
+  --icon-muted: #767676;
+  --icon-active: #d7141a;
+  --icon-inverse: #ffffff;
+
+  /* Surfaces */
+  --surface-base: #ffffff;
+  --surface-muted: #f7f7f7;
+  --surface-raised: #ffffff;
+  --surface-inverse: #292929;
+
+  /* Borders */
+  --border-subtle: #ededed;
+  --border-default: #d6d6d6;
+  --border-focus: #292929;
+  --border-strong: #adadad;
+  --border-control: #8a8a8a;
+  --surface-sunken: #f0f0f0;
+  --overlay-image: #0c0c0c66;
+  --overlay-scrim: #00000080;
+  --status-error-solid: #c62828;
+  --text-on-accent: #ffffff;
+  --control-unchecked-border: #adadad;
+  --border-width-thin: 1px;
+
+  /* Status (allergen banners: SAFE / CAUTION / DANGER) */
+  --status-success-bg: #e8f5ec;
+  --status-success-border: #c7e6d0;
+  --status-success-icon: #166b2e;
+  --status-success-text: #166b2e;
+  --status-warning-bg: #fff4e0;
+  --status-warning-border: #ffe3b3;
+  --status-warning-icon: #8a5100;
+  --status-warning-text: #8a5100;
+  --status-error-bg: #fdecec;
+  --status-error-border: #f9cfcf;
+  --status-error-icon: #a91f1f;
+  --status-error-text: #a91f1f;
+
+  /* Spacing */
+  --space-1: 4px;
+  --space-1-5: 6px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --grid-margin: 16px;
+
+  /* Radius */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 999px;
+
+  /* Controls */
+  --control-height-sm: 32px;
+  --control-height-md: 48px;
+
+  /* Elevation */
+  --elevation-1: 0 0 10px #bcbcbc57;
+  --elevation-2: 0 2px 6px #0000001f;
+  --elevation-3: 0 -4px 16px #0000001a;
+
+  /* Typography */
+  --font-family: 'Figtree', ui-sans-serif, system-ui, sans-serif;
+  --font-family-ur: 'Noto Nastaliq Urdu', 'Figtree', serif;
+  --font-weight-regular: 400;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  --brand-primary: #ffb81c;
+  --brand-primary-subtle: #4d3600;
+  --surface-selected: #3a2c08;
+  --status-neutral-bg: #333333;
+  --status-neutral-text: #d6d6d6;
+
+  --text-primary: #fafafa;
+  --text-secondary: #d6d6d6;
+  --text-tertiary: #adadad;
+  --text-inverse: #292929;
+  --text-link: #ee6e72;
+  --text-heading-accent: #e43c42;
+  --text-on-primary: #292929;
+  --brand-accent: #e43c42;
+
+  --icon-default: #fafafa;
+  --icon-muted: #adadad;
+  --icon-active: #e43c42;
+  --icon-inverse: #292929;
+
+  --surface-base: #141414;
+  --surface-muted: #292929;
+  --surface-raised: #333333;
+  --surface-inverse: #fafafa;
+
+  --border-subtle: #333333;
+  --border-default: #454545;
+  --border-focus: #ffc83d;
+  --border-strong: #767676;
+  --border-control: #8a8a8a;
+  --surface-sunken: #141414;
+  --overlay-image: #0c0c0c66;
+  --overlay-scrim: #000000a6;
+  --status-error-solid: #c62828;
+  --text-on-accent: #ffffff;
+  --control-unchecked-border: #767676;
+
+  --status-success-bg: #292929;
+  --status-success-border: #166b2e;
+  --status-success-icon: #6cc488;
+  --status-success-text: #6cc488;
+  --status-warning-bg: #292929;
+  --status-warning-border: #b26a00;
+  --status-warning-icon: #ffc266;
+  --status-warning-text: #ffc266;
+  --status-error-bg: #292929;
+  --status-error-border: #c62828;
+  --status-error-icon: #f08080;
+  --status-error-text: #f08080;
+
+  color-scheme: dark;
+}
+
+/* Type scale (Figma text styles) */
+.t-h1 { font: var(--font-weight-bold) 28px/34px var(--font-family); }
+.t-h2 { font: var(--font-weight-bold) 22px/28px var(--font-family); }
+.t-h3 { font: var(--font-weight-bold) 18px/24px var(--font-family); }
+.t-h4 { font: var(--font-weight-semibold) 16px/20px var(--font-family); }
+.t-body { font: var(--font-weight-regular) 14px/20px var(--font-family); }
+.t-label { font: var(--font-weight-semibold) 14px/16px var(--font-family); }
+.t-label-sm { font: var(--font-weight-semibold) 12px/16px var(--font-family); }
+.t-body-sm { font: var(--font-weight-regular) 12px/18px var(--font-family); }
+.t-caption { font: var(--font-weight-regular) 12px/16px var(--font-family); }
+.t-overline { font: var(--font-weight-bold) 12px/16px var(--font-family); letter-spacing: .4px; text-transform: uppercase; }
+.t-price { font: var(--font-weight-bold) 16px/20px var(--font-family); }
