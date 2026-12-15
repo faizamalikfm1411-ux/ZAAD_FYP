@@ -214,6 +214,8 @@ def _safe_generic_text(
     messages: dict[str, dict[str, Any]] | None,
     preferred_key: str,
     checker: Callable[[str], bool],
+    *,
+    builtin_slot: str = "no_dishes",
 ) -> str:
     if isinstance(messages, dict):
         entry = messages.get(preferred_key)
@@ -225,7 +227,7 @@ def _safe_generic_text(
             and not checker(entry[lang])
         ):
             return entry[lang]
-    return T.REPLY[lang]["no_dishes"]
+    return T.REPLY[lang][builtin_slot]
 
 
 def render_fallback(
@@ -247,9 +249,10 @@ def render_fallback(
     lang = _normalize_language(language)
     checker = safety_checker or _default_safety_checker
     degraded_key = "calorie_data_unavailable" if key in CALORIE_KEYS else "no_safe_dish"
+    builtin_slot = "safety_unavailable" if key == "safety_data_unavailable" else "no_dishes"
 
     if not isinstance(messages, dict) or not isinstance(key, str):
-        return _safe_generic_text(lang, messages, degraded_key, checker)
+        return _safe_generic_text(lang, messages, degraded_key, checker, builtin_slot=builtin_slot)
     if key in POLICY_RESTRICTED_KEYS or key not in messages:
         return _safe_generic_text(lang, messages, "no_safe_dish", checker)
 

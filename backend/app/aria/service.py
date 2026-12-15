@@ -205,20 +205,23 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
         except IntakeError:
             session = None  # no goal: skip budget ranking, never invent a default
     verdicts, hidden_names, hidden_display, dish_names = {}, set(), {}, {}
+    hidden_status: dict[str, str] = {}
     safe_names: set[str] = set()
     safe_tokens: set[str] = set()
     blocked_token_owners: dict[str, str] = {}
+    blocked_token_status: dict[str, str] = {}
     excluded_alias_tokens = _GENERIC_TOKENS | _allergen_tokens(rules)
     ordered_dishes = sorted(
         dishes,
         key=lambda d: (str(d.get("id") or ""), _norm(str(d.get("nameEn") or "")), _norm(str(d.get("nameUr") or ""))),
     )
     for d in ordered_dishes:
-        verdicts[d.get("id")] = guardian_result(d, engine_profile, rules, now)["status"]
+        verdict = guardian_result(d, engine_profile, rules, now)["status"]
+        verdicts[d.get("id")] = verdict
         en_name = str(d.get("nameEn") or "").strip()
         ur_name = str(d.get("nameUr") or "").strip()
         dish_names[d.get("id")] = {"en": en_name, "ur": ur_name}
-        if verdicts[d.get("id")] == "SAFE":
+        if verdict == "SAFE":
             for raw in (en_name, ur_name):
                 if raw:
                     safe_names.add(_norm(raw))
@@ -229,11 +232,15 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
                 if raw:
                     low_name = _norm(raw)
                     hidden_names.add(low_name)
-                    hidden_display.setdefault(low_name, localized)
+                    if low_name not in hidden_display:
+                        hidden_display[low_name] = localized
+                        hidden_status[low_name] = verdict
                     for tok in _tokens(raw):
                         if tok not in excluded_alias_tokens and tok not in blocked_token_owners:
                             blocked_token_owners[tok] = localized
+                            blocked_token_status[tok] = verdict
     hidden_aliases = {tok: disp for tok, disp in blocked_token_owners.items() if tok not in safe_tokens}
+    hidden_alias_status = {tok: blocked_token_status[tok] for tok in hidden_aliases}
     goal = remaining = None
     if session is not None:
         goal = session["dailyGoal"]
@@ -246,9 +253,11 @@ def prepare(dishes: list[dict], engine_profile: dict | None, session_src: dict |
         res = rank(None)  # the request cannot be matched (for example "spicy" with no spice data): still suggest something
     cards = [{"dishId": i["dishId"], "reason": reasons_text(i, language)[0]} for i in res["items"]]
     names = [dish_names[i["dishId"]]["en"] or i["dishId"] for i in res["items"]]
+    all_unavailable = bool(verdicts) and all(v == "UNAVAILABLE" for v in verdicts.values())
     return {"cards": cards, "names": names, "hidden_names": hidden_names, "hidden_display": hidden_display,
-            "hidden_aliases": hidden_aliases, "dish_names": dish_names, "safe_names": safe_names,
-            "safety_unavailable": engine_profile is None}
+            "hidden_status": hidden_status, "hidden_aliases": hidden_aliases,
+            "hidden_alias_status": hidden_alias_status, "dish_names": dish_names, "safe_names": safe_names,
+            "safety_unavailable": engine_profile is None or all_unavailable}
 
 
 def fallback_reply(
@@ -311,17 +320,33 @@ def _with_suggestion(reply: str, cards: list, prepared: dict, language: str) -> 
     return f"{reply} {T.SUGGEST[language].format(name=name)}"
 
 
+def _asked_about_blocked_with_status(message: str, prepared: dict) -> tuple[str, str | None] | None:
+    """The first not-SAFE dish the customer's own message names (full name first, then unambiguous distinctive token),
+    paired with its Guardian verdict (`DANGER`, `CAUTION`, or `UNAVAILABLE`) when available."""
+    safe = prepared.get("safe_names")
+    hidden_status = prepared.get("hidden_status") or {}
+    for name in sorted(prepared.get("hidden_display", {}), key=lambda k: (-len(k), k)):
+        if name and _blocked_mention(message, [name], safe):
+            return prepared["hidden_display"][name], hidden_status.get(name)
+    alias_status = prepared.get("hidden_alias_status") or {}
+    for alias in sorted(prepared.get("hidden_aliases", {}), key=lambda k: (-len(k), k)):
+        if alias and _blocked_mention(message, [alias], safe):
+            return prepared["hidden_aliases"][alias], alias_status.get(alias)
+    return None
+
+
 def _asked_about_blocked(message: str, prepared: dict) -> str | None:
     """The first not-SAFE dish the customer's own message names (full name first, then unambiguous distinctive token).
     A blocked name that only appears inside a longer SAFE dish name does not count."""
-    safe = prepared.get("safe_names")
-    for name in sorted(prepared.get("hidden_display", {}), key=lambda k: (-len(k), k)):
-        if name and _blocked_mention(message, [name], safe):
-            return prepared["hidden_display"][name]
-    for alias in sorted(prepared.get("hidden_aliases", {}), key=lambda k: (-len(k), k)):
-        if alias and _blocked_mention(message, [alias], safe):
-            return prepared["hidden_aliases"][alias]
-    return None
+    hit = _asked_about_blocked_with_status(message, prepared)
+    return hit[0] if hit is not None else None
+
+
+def _blocked_reply(name: str, status: str | None, language: str) -> str:
+    lang = "ur" if language == "ur" else "en"
+    base = T.BLOCKED[lang].format(name=name)
+    detail = T.BLOCKED_DETAIL.get(status or "", {}).get(lang)
+    return f"{base} {detail}" if detail else base
 
 
 async def answer(message: str, language: str, prepared: dict, provider,
@@ -330,9 +355,10 @@ async def answer(message: str, language: str, prepared: dict, provider,
                  now: datetime | None = None,
                  log_scheduler=None) -> dict:
     cards = prepared["cards"]
-    asked = _asked_about_blocked(message, prepared)
+    asked = _asked_about_blocked_with_status(message, prepared)
     if asked is not None:  # a fixed answer, no model call: it cannot be talked out of the refusal
-        return {"reply": _with_suggestion(T.BLOCKED[language].format(name=asked), cards, prepared, language), "dishCards": cards}
+        asked_name, asked_status = asked
+        return {"reply": _with_suggestion(_blocked_reply(asked_name, asked_status, language), cards, prepared, language), "dishCards": cards}
     tool_ctx = prepared.get("tool_ctx")
     reason = None
     reply = None

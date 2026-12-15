@@ -342,3 +342,118 @@ def test_http_aria_falls_back_to_builtin_templates_when_json_missing_or_corrupt(
     body = r.json()
     assert body["reply"] == T.REPLY["en"]["with_dishes"]
     assert [c["dishId"] for c in body["dishCards"]] == ["safe_tikka"]
+
+
+# ---- 6. Distinct deterministic DANGER vs. UNAVAILABLE responses (EN & UR) ----
+
+@pytest.mark.parametrize("lang", ["en", "ur"])
+def test_builtin_danger_and_unavailable_templates_are_distinct_and_claim_free(lang):
+    danger_detail = T.BLOCKED_DETAIL["DANGER"][lang]
+    unavail_detail = T.BLOCKED_DETAIL["UNAVAILABLE"][lang]
+    unavail_menu = T.REPLY[lang]["safety_unavailable"]
+    no_dishes = T.REPLY[lang]["no_dishes"]
+
+    assert danger_detail != unavail_detail
+    assert unavail_menu != no_dishes
+    for text in (danger_detail, unavail_detail, unavail_menu):
+        assert text.strip()
+        assert not service.has_safety_claim(text)
+        assert not fb._default_safety_checker(text)
+    assert fb.render_fallback("safety_data_unavailable", lang, messages=None) == unavail_menu
+
+
+@pytest.mark.parametrize("lang", ["en", "ur"])
+def test_http_aria_distinguishes_danger_unavailable_and_caution_without_llm(
+    http_env, fallback_file: Path, monkeypatch, lang
+):
+    from app.llm.fake import FakeProvider
+
+    stores.upsert_dish(_make_dish("unavail_soup", "Mystery Soup", "نامعلوم سوپ", []))
+    monkeypatch.setattr(fb, "DEFAULT_FALLBACK_PATH", fallback_file)
+    fake = FakeProvider("Try it, it is great!")
+    app.dependency_overrides[deps.get_llm_provider] = lambda: fake
+
+    q_danger = "Can I eat Dairy Biryani?" if lang == "en" else "کیا میں چکن بریانی کھا سکتا ہوں؟"
+    q_unavail = "Can I eat Mystery Soup?" if lang == "en" else "کیا میں نامعلوم سوپ پی سکتا ہوں؟"
+    q_caution = "Can I eat Shared Kebab?" if lang == "en" else "کیا میں شیئرڈ کباب کھا سکتا ہوں؟"
+
+    r_danger = http_env.post("/aria/message", json={"message": q_danger, "inputMode": "text", "language": lang}, headers=_hdr())
+    r_unavail = http_env.post("/aria/message", json={"message": q_unavail, "inputMode": "text", "language": lang}, headers=_hdr())
+    r_caution = http_env.post("/aria/message", json={"message": q_caution, "inputMode": "text", "language": lang}, headers=_hdr())
+
+    assert r_danger.status_code == 200
+    assert r_unavail.status_code == 200
+    assert r_caution.status_code == 200
+    assert fake.calls == []  # zero LLM calls for DANGER, UNAVAILABLE, and CAUTION
+
+    b_danger, b_unavail, b_caution = r_danger.json(), r_unavail.json(), r_caution.json()
+    for body in (b_danger, b_unavail, b_caution):
+        assert set(body.keys()) == {"reply", "dishCards"}
+        assert [c["dishId"] for c in body["dishCards"]] == ["safe_tikka"]  # SAFE-only cards
+        assert not service.has_safety_claim(body["reply"])
+
+    # Distinct wording between DANGER, UNAVAILABLE, and CAUTION
+    assert T.BLOCKED_DETAIL["DANGER"][lang] in b_danger["reply"]
+    assert T.BLOCKED_DETAIL["UNAVAILABLE"][lang] not in b_danger["reply"]
+
+    assert T.BLOCKED_DETAIL["UNAVAILABLE"][lang] in b_unavail["reply"]
+    assert T.BLOCKED_DETAIL["DANGER"][lang] not in b_unavail["reply"]
+
+    assert T.BLOCKED_DETAIL["DANGER"][lang] not in b_caution["reply"]
+    assert T.BLOCKED_DETAIL["UNAVAILABLE"][lang] not in b_caution["reply"]
+
+    # Allergen-name policy preserved: Urdu/English allergen names never surfaced as reason
+    assert "دودھ" not in b_danger["reply"]
+    assert "saved allergy" not in b_danger["reply"].lower()
+
+
+@pytest.mark.parametrize("lang", ["en", "ur"])
+def test_http_aria_all_unavailable_dishes_use_safety_unavailable_with_and_without_json(
+    http_env, fallback_file: Path, tmp_path: Path, monkeypatch, lang
+):
+    # Replace menu with only an UNAVAILABLE dish (missing ingredients)
+    stores.get_db().dishes.delete_many({})
+    stores.upsert_dish(_make_dish("unavail_soup", "Mystery Soup", "نامعلوم سوپ", []))
+
+    # 1. Valid fallback-messages.json -> safety_data_unavailable
+    monkeypatch.setattr(fb, "DEFAULT_FALLBACK_PATH", fallback_file)
+    fb.clear_fallback_cache()
+    r_json = http_env.post(
+        "/aria/message",
+        json={"message": "Suggest a dish", "inputMode": "text", "language": lang},
+        headers=_hdr(),
+    )
+    assert r_json.status_code == 200
+    b_json = r_json.json()
+    assert b_json["dishCards"] == []
+    assert b_json["reply"] == APPROVED_PR82_PAYLOAD["messages"]["safety_data_unavailable"][lang]
+    assert not service.has_safety_claim(b_json["reply"])
+
+    # 2. Missing/corrupt fallback-messages.json -> degrades safely to built-in template without crashing
+    missing = tmp_path / "missing.json"
+    monkeypatch.setattr(fb, "DEFAULT_FALLBACK_PATH", missing)
+    fb.clear_fallback_cache()
+    r_builtin = http_env.post(
+        "/aria/message",
+        json={"message": "Suggest a dish", "inputMode": "text", "language": lang},
+        headers=_hdr(),
+    )
+    assert r_builtin.status_code == 200
+    b_builtin = r_builtin.json()
+    assert b_builtin["dishCards"] == []
+    assert b_builtin["reply"] == T.REPLY[lang]["no_dishes"]
+    assert not service.has_safety_claim(b_builtin["reply"])
+
+    # 3. Asking directly about the UNAVAILABLE dish still gives the distinct UNAVAILABLE reply even when JSON is missing
+    q_unavail = "Can I eat Mystery Soup?" if lang == "en" else "کیا میں نامعلوم سوپ پی سکتا ہوں؟"
+    r_direct = http_env.post(
+        "/aria/message",
+        json={"message": q_unavail, "inputMode": "text", "language": lang},
+        headers=_hdr(),
+    )
+    assert r_direct.status_code == 200
+    b_direct = r_direct.json()
+    assert b_direct["dishCards"] == []
+    assert T.BLOCKED_DETAIL["UNAVAILABLE"][lang] in b_direct["reply"]
+    assert T.BLOCKED_DETAIL["DANGER"][lang] not in b_direct["reply"]
+    assert not service.has_safety_claim(b_direct["reply"])
