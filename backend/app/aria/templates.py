@@ -4,10 +4,18 @@ REPLY = {
     "en": {
         "with_dishes": "Here are some dishes that match your profile in the available data.",
         "no_dishes": "I could not find a dish to suggest right now. Please ask restaurant staff.",
+        "safety_unavailable": (
+            "Required ingredient or verification data is missing or incomplete right now, "
+            "so I cannot confirm any dish. Please check with restaurant staff."
+        ),
     },
     "ur": {
         "with_dishes": "دستیاب ڈیٹا کے مطابق یہ ڈشز آپ کے پروفائل سے ملتی ہیں۔",
         "no_dishes": "ابھی میں کوئی ڈش تجویز نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے پوچھ لیں۔",
+        "safety_unavailable": (
+            "اس وقت ضروری اجزاء یا تصدیقی معلومات نامکمل ہیں، "
+            "اس لیے میں کسی ڈش کی تصدیق نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے پوچھ لیں۔"
+        ),
     },
 }
 
@@ -42,6 +50,19 @@ SAFETY_CLAIMS = ("safe", "allergen-free", "allergen free", "allergy-free", "alle
 BLOCKED = {
     "en": "I can't recommend {name} for you. Please ask restaurant staff.",
     "ur": "میں آپ کے لیے {name} تجویز نہیں کر سکتا۔ براہِ کرم ریستوران کے عملے سے پوچھ لیں۔",
+}
+
+# Verdict-specific deterministic detail appended for DANGER vs. UNAVAILABLE (FR-FBK-10).
+# Preserves the allergen-name policy (never surfaces specific allergen names) and avoids any safety claim.
+BLOCKED_DETAIL = {
+    "DANGER": {
+        "en": "This dish is blocked due to a confirmed concern for your profile.",
+        "ur": "آپ کے پروفائل کے مطابق اس ڈش میں تصدیق شدہ حفاظتی خدشہ موجود ہے۔",
+    },
+    "UNAVAILABLE": {
+        "en": "Required ingredient or verification data is missing or incomplete, so it cannot be treated as suitable.",
+        "ur": "ضروری اجزاء یا تصدیقی معلومات نامکمل ہیں، اس لیے اسے موزوں قرار نہیں دیا جا سکتا۔",
+    },
 }
 
 
