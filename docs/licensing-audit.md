@@ -57,11 +57,13 @@ Inspected from `origin/feat/s2-fm-10-ts-dual-runner` (superset of `origin/s2-sa-
 | `@google/model-viewer` | dependency | `4.0.0` | `Apache-2.0` | Yes |
 | `@tailwindcss/vite` | dependency | `4.3.5` | `MIT` | Yes |
 | `i18next` | dependency | `27.2.2` | `MIT` | Yes |
+| `qrcode` | dependency | `1.5.4` | `MIT` | Yes |
 | `react` | dependency | `19.3.1` | `MIT` | Yes |
 | `react-dom` | dependency | `19.3.1` | `MIT` | Yes |
 | `react-i18next` | dependency | `18.0.3` | `MIT` | Yes |
 | `tailwindcss` | dependency | `4.3.5` | `MIT` | Yes |
 | `@types/node` | devDependency | `24.19.2` | `MIT` | Yes |
+| `@types/qrcode` | devDependency | `1.5.6` | `MIT` | Yes |
 | `@types/react` | devDependency | `19.3.0` | `MIT` | Yes |
 | `@types/react-dom` | devDependency | `19.3.0` | `MIT` | Yes |
 | `@vitejs/plugin-react` | devDependency | `6.3.0` | `MIT` | Yes |
@@ -71,8 +73,9 @@ Inspected from `origin/feat/s2-fm-10-ts-dual-runner` (superset of `origin/s2-sa-
 | `vite` | devDependency | `8.3.8` | `MIT` | Yes |
 | `vite-plugin-pwa` | devDependency | `2.0.0` | `MIT` | Yes |
 | `vitest` | devDependency | `3.2.7` | `MIT` | Yes |
+| `three` | transitive (`@google/model-viewer`) | `0.169.0` | `MIT` | Yes |
 
-*(Planned frontend libraries in `decision-log.md` Row 2/3 not yet added to `package.json`: `react-router`, `@tanstack/react-query`, `zustand`, `playwright`, `mind-ar`, `three` — audit their locked versions when added to `package-lock.json`.)*
+*(Planned frontend libraries in `decision-log.md` Row 2/3 not yet added to `package.json`: `react-router`, `@tanstack/react-query`, `zustand`, `playwright`, `mind-ar` — audit their locked versions when added to `package-lock.json`; `three` `0.169.0` `MIT` is already present in `package-lock.json` as a transitive dependency of `@google/model-viewer`.)*
 
 ---
 
@@ -82,6 +85,7 @@ Inspected from `origin/feat/s2-fm-10-ts-dual-runner` (superset of `origin/s2-sa-
 |---|---|---|---|
 | **Noto Nastaliq Urdu** | Bundled via `@fontsource/noto-nastaliq-urdu` (`5.3.0`) | `OFL-1.1` | Keep OFL license notice intact; do not sell font standalone. |
 | **DM Sans** | Referenced locally by `origin/s2-sa-04-marker-card-v2:cards_v1.py` (`/usr/share/fonts/truetype/google-fonts/ofl/dmsans/...`) | `OFL-1.1` | Used to render printable A6 marker card PDFs; verify attribution notice if bundled. |
+| **Figtree** | Referenced in `frontend/src/styles/tokens.css` (`--font-family`) | `OFL-1.1` (if bundled) | Not bundled in `package.json` or `index.html`; falls back to system `ui-sans-serif, system-ui, sans-serif`. |
 
 ---
 
