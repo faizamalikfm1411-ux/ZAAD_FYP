@@ -8,8 +8,14 @@ info:
     `integration/canonical-backend` (PR #66 at `9e9b57b`) and `origin/pr-79` (source:
     2026-12-15 alignment). This is a draft contract, not a deployed API inventory.
     `x-implementation-status` distinguishes routes already on main, canonical changes
-    awaiting merge, and agreed requirements not yet implemented. PR #66 is unmerged;
-    no live staging verification is implied by these statuses.
+    awaiting merge, implemented branch changes pending integration, and agreed requirements not yet
+    implemented. PR #66 is unmerged; no live staging verification is implied by these statuses.
+    Main at 75c06d2 serves rules v0.4.0; the PR #66 baseline at 9e9b57b uses v0.5.0.
+    The pending Guardian fix `fix/canonical-guardian-urdu` at `4447fc1` uses v0.6.0 with 84
+    shared cases (wheat / گندم). Examples pinned to the PR #66 baseline retain v0.5.0.
+    The approved bilingual policy requires missing or malformed ingredient data to fail closed
+    to UNAVAILABLE unless a confirmed match in either language yields DANGER. This policy
+    and frontend parity are pending integration and verification, not claimed deployed.
 
     All traffic is REST over HTTPS at root `/` (no `/api/v1` prefix). Every endpoint except
     `/auth/register`, `/auth/login`, `/rules`, `/health`, and `/health/db` requires
@@ -34,7 +40,7 @@ info:
       owner: Khansa Farooq
     - id: decision-2-events-validation
       summary: 'POST /events rejects naive occurredAt (422 timezone_aware) and unknown/non-live dishId (404 dish_not_found); Idempotency-Key duplicate returns 202 {"stored": false}.'
-      x-implementation-status: 'decided-not-implemented (Events port; PR #49/#55 lack validation)'
+      x-implementation-status: 'implemented-on-branch-pending-integration (events/canonical-port at 992cb76; PR #49/#55 are historical)'
       owner: 'Faiza Malik (sprint S4-FM-22)'
     - id: decision-3-fallback-and-allergen-names
       summary: 'Distinct DANGER vs UNAVAILABLE fallback text; no allergen names in chat/fallback text until supervisor approval.'
@@ -232,8 +238,9 @@ paths:
         required on canonical backend — differs from earlier draft that expected 401; see
         `docs/contract-drift.md`). Fails closed with 503 `rules_unavailable` if missing or invalid.
         Example below is generated from `TestClient(app).get("/rules")` on
-        `origin/integration/canonical-backend` (`allergens` trimmed to `dairy` for brevity; real
-        response returns all 10 allergens).
+        `origin/integration/canonical-backend` at `9e9b57b` (v0.5.0; `allergens` trimmed to
+        `dairy` for brevity; real response returns all 10 allergens). The pending fix at `4447fc1`
+        uses v0.6.0; frontend parity and integration remain pending.
       x-contract-status: implemented
       x-implementation-status: 'present-on-main (canonical changes pending PR #66)'
       security: []
@@ -263,7 +270,10 @@ paths:
       tags: [Safety]
       summary: Authoritative allergen check (rules only, never an LLM)
       description: |
-        Uses the signed-in user's stored profile and the deterministic Allergy Guardian (`v0.5.0`).
+        Uses the signed-in user's stored profile and the deterministic Allergy Guardian (PR #66
+        baseline v0.5.0; example below is pinned to that baseline). The pending v0.6.0 fix at
+        `4447fc1` preserves DANGER for confirmed matches in either language and returns
+        UNAVAILABLE for incomplete/malformed ingredient data without a confirmed match.
         Staleness uses provisional `DISH_MAX_AGE_DAYS = 30`. Fails closed with 503 `rules_unavailable`
         if rules are missing or invalid.
       x-contract-status: implemented
@@ -416,10 +426,11 @@ paths:
         - Rejects timezone-naive `occurredAt` with 422 (`field: "occurredAt"`, `code: "timezone_aware"`).
         - Rejects unknown or non-live `dishId` with 404 (`dish_not_found`).
         - Optional `Idempotency-Key` header; duplicate key for the same user returns `202 {"stored": false}`.
-        Code vs doc drift: PR #49/#55 currently accept naive timestamps and unknown dishIds; both
-        must be updated in the consolidated Events port.
+        The older PR #49/#55 implementations lack these checks. The consolidated port
+        `events/canonical-port` at `992cb76` implements them; integration and CI/staging
+        verification are still pending.
       x-contract-status: proposed
-      x-implementation-status: 'decided-not-implemented (Events port; owner Faiza Malik, sprint S4-FM-22; PR #49/#55 lack Decision 2 validation)'
+      x-implementation-status: 'implemented-on-branch-pending-integration (events/canonical-port at 992cb76; owner Faiza Malik, S4-FM-22)'
       parameters:
         - {$ref: '#/components/parameters/IdempotencyKeyOptional'}
       requestBody:
@@ -555,10 +566,11 @@ paths:
       tags: [Fallback]
       summary: Silent fallback log (fire and forget, FR-FBK-09)
       description: |
-        Records fallback reason (`timeout`, `error`, or `offline`), endpoint, and timezone-aware
-        `occurredAt`.
+        Records fallback reason (`timeout`, `error`, or `offline`), endpoint, and `occurredAt`.
+        This draft specifies a timezone-aware timestamp. The canonical Events port currently uses
+        plain `datetime` in FallbackLogIn; timezone-awareness enforcement is an open alignment item.
       x-contract-status: proposed
-      x-implementation-status: 'unmerged-PR (PR #49 / PR #55)'
+      x-implementation-status: 'implemented-on-branch-pending-integration (events/canonical-port at 992cb76; timestamp alignment open)'
       requestBody:
         required: true
         content:
@@ -649,7 +661,7 @@ components:
   schemas:
     AllergenId:
       type: string
-      description: Canonical allergen IDs from `shared/rules/safety-rules.json` v0.5.0 (peanuts covered under `nuts`).
+      description: Canonical allergen IDs from `shared/rules/safety-rules.json` v0.5.0 (unchanged in pending v0.6.0; peanuts covered under `nuts`).
       enum: [gluten, nuts, dairy, eggs, shellfish, soy, sesame, fish, sulfites, mustard]
     DietType:
       type: string

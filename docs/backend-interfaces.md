@@ -27,11 +27,12 @@ def check(body: Body, user_id: str = Depends(get_current_user_id)):
 
 - Auth, Profile, Menu and dish detail routes, seed loader, API `updatedAt` aliases and startup index setup were originally pending on the foundation branch. PR #66 contains their canonical implementation; it is not merged into current main.
 - Rules, Guardian and Intake routes already exist on main. PR #66 contains their canonical integration and hardening.
+- The pending Guardian fix `fix/canonical-guardian-urdu` at `4447fc1` adds rules v0.6.0 (`wheat` / `گندم`, 84 shared cases) and the approved bilingual completeness policy: missing or malformed ingredient data fails closed to UNAVAILABLE, unless a confirmed match in either language yields DANGER. It is not yet part of PR #66 or main; frontend parity is pending.
 - Live Atlas, staging, and browser CORS verification are separate from documentation and offline CI.
 
 ## Events and fallback logging (`POST /events`, `POST /logs/fallback`, S4-FM-22 + Agreed Decision 2)
-- `POST /events` (`x-implementation-status: decided-not-implemented`, owner: Faiza Malik, sprint `S4-FM-22`): the agreed contract records an authenticated user's dish event (`viewed`, `selected`, `rejected`, or `consumed`).
+- `POST /events` (`x-implementation-status: implemented-on-branch-pending-integration` (`events/canonical-port` at `992cb76`), owner: Faiza Malik, sprint `S4-FM-22`): the agreed contract records an authenticated user's dish event (`viewed`, `selected`, `rejected`, or `consumed`).
 - Rejects timezone-naive `occurredAt` with `422` (`field: "occurredAt"`, `code: "timezone_aware"`).
-- Rejects unknown or non-live `dishId` with `404` (`dish_not_found`) — *updated per Agreed Decision 2 (2026-12-15); PR #49/#55 must be updated to validate `dishId` against live menu dishes*.
+- Rejects unknown or non-live `dishId` with `404` (`dish_not_found`) — *Agreed Decision 2 (2026-12-15); implemented and tested in the canonical Events port, not merged. PR #49/#55 are historical implementations pending replacement.*
 - `Idempotency-Key` header prevents the same user from storing an event twice with the same key (`202 {"stored": false}` on duplicate, `202 {"stored": true}` on first store).
-- `POST /logs/fallback` (`x-implementation-status: unmerged-PR (PR #49 / PR #55)`): records authenticated fallback telemetry (`reason`: `timeout | error | offline`, `endpoint`, timezone-aware `occurredAt`) and returns `204`.
+- `POST /logs/fallback` (`x-implementation-status: implemented-on-branch-pending-integration`, `events/canonical-port` at `992cb76`, originating in PR #49/#55): records authenticated fallback telemetry (`reason`: `timeout | error | offline`, `endpoint`, `occurredAt`) and returns `204`. The draft contract specifies timezone-aware `occurredAt`, but `FallbackLogIn` currently uses plain `datetime`; offset enforcement remains an open contract/implementation alignment item.

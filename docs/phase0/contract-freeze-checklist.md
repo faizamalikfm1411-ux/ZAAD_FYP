@@ -2,13 +2,13 @@
 
 Updated against recorded alignment decisions (`2026-12-15`) and `integration/canonical-backend` / `origin/pr-79`. Original plan target: 15 November (overdue).
 
-The contract remains a draft. A checked item below means the requirement is documented or supported by identified branch evidence; it does not imply that the relevant implementation is merged into main or deployed. PR #66 is unmerged. Changes after the freeze require all four owners to agree.
+The contract remains a draft. A checked item below means the requirement is documented or supported by identified branch evidence; it does not imply that the relevant implementation is merged into main or deployed. PR #66 is unmerged. Events validation is implemented on `events/canonical-port` at `992cb76` and the approved Guardian policy on `fix/canonical-guardian-urdu` at `4447fc1`; both await canonical integration. Changes after the freeze require all four owners to agree.
 
 **Documented or supported by branch evidence (not final freeze approval)**
 - [x] `docs/openapi.yaml` updated for canonical `/` routes: `/health`, `/health/db`, `/auth/register`, `/auth/login`, `GET/PUT /profile`, `GET /menu`, `GET /dishes/{dish_id}`, `GET /rules`, `POST /allergy/check`, `POST /intake/evaluate`, `POST /intake/confirm`, `GET /intake/today`, `POST /intake/undo`, `POST /events`, `POST /aria/message`, `GET /aria/proactive` (`PR #79`, superseding deprecated `GET /recommendations`), `POST /logs/fallback`, with `503 rules_unavailable` where applicable and `x-implementation-status` on every operation.
 - [x] `POST /intake/undo` implemented and verified (`test_intake_api.py`, `test_two_profile_staging_flow.py`, `verify_staging.ps1`); included in `docs/openapi.yaml`.
 - [x] Response shape of `/allergy/check`: `status`, `blocked`, `requiresStaffConfirmation`, `reasons`, `matches`, `traces`, per-ingredient `ingredients`, `rulesVersion` (`backend/app/api/allergy.py`, `test_allergy_api.py`).
-- [x] Four statuses everywhere: `SAFE`, `CAUTION`, `DANGER`, `UNAVAILABLE` (`shared/rules/safety-rules.json` v0.5.0).
+- [x] Four statuses everywhere: `SAFE`, `CAUTION`, `DANGER`, `UNAVAILABLE` (main v0.4.0; canonical PR #66 v0.5.0; pending Guardian fix v0.6.0 with 84 shared cases).
 - [x] Dish record includes: `ingredients`, `ingredientsUr`, `allergenIds`, `traceFlags`, `nutrition` (`caloriesKcal`, `proteinG`, `carbsG`, `fatG`, `fiberG`, `sugarG`), `updatedAt`.
 - [x] Profile includes: `allergenIds`, `calorieGoal` (required, no default), `dietType` (`weight_loss`, `muscle_gain`, `maintenance`, `diabetic_friendly`, `heart_healthy`), `language` (`en`, `ur`).
 - [x] `/intake/confirm` uses JSON `idempotencyKey`; repeat returns `applied: false` (offline test evidence; live staging verification is tracked separately).
@@ -23,7 +23,9 @@ The contract remains a draft. A checked item below means the requirement is docu
 - [ ] **Frontend `DietType` alignment:** Frontend (`api.ts`, `options.ts`, PR #85) uses kebab-case (`weight-loss`, `diabetic`) vs canonical `snake_case` (`weight_loss`, `diabetic_friendly`) — **Owner: Hamna Mushtaq, Faiza Malik**
 - [ ] **PR #79 circular-import bug:** Importing `app.aria.service` before `app.main` fails at `backend/app/api/aria.py:68` — **Owner: Khansa Farooq**
 - [ ] **Remaining Phase 0 questions:** Explicitly confirm that an empty allergy list means no declared allergies, the staleness threshold, and Google sign-in scope. — **Owner: All four**
-- [ ] **Events validation:** Implement and test the agreed timezone-aware timestamp and live-dish checks; current Events PRs do not fulfill the updated contract. — **Owner: Faiza Malik**
+- [ ] **Events validation integration:** The canonical port at `992cb76` implements and tests the agreed timezone-aware event timestamp and live-dish checks. Integrate after PR #66 and verify CI and staging. — **Owner: Faiza Malik**
+- [ ] **Fallback telemetry timestamp alignment:** Draft contract specifies timezone-aware `occurredAt`; canonical port `FallbackLogIn` uses plain `datetime`. Confirm the intended validation and align before freeze. — **Owner: Faiza Malik**
+- [ ] **Guardian v0.6.0 integration and frontend parity:** Integrate approved bilingual completeness and English/Urdu wheat corrections from `4447fc1` into the canonical backend; verify DANGER precedence and fail-closed behavior, and align frontend rules and all 84 shared cases. — **Owner: Faiza Malik, Khansa Farooq, Hamna Mushtaq**
 - [ ] **Formal four-owner sign-off:** Faiza, Hamna, Sara and Khansa approve the final contract and each endpoint before the freeze. Record any outstanding decisions.
 - [ ] **Contract freeze tag & MSW regeneration:** Tag `contract-v1-frozen` only after open items close and all four owners approve, then regenerate MSW mocks from `docs/openapi.yaml` — **Owner: Faiza Malik (tag), Hamna Mushtaq (MSW)**
 
