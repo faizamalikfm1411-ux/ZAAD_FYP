@@ -94,7 +94,7 @@ def validate_asset_url(url: str) -> str:
 
 
 def validate_staging_url(url: str) -> str:
-    """Require an allowlisted https:// staging API URL without embedded credentials."""
+    """Require an allowlisted https:// staging API URL without ports, base paths, or credentials."""
     cleaned = url.strip().rstrip("/")
     parsed = urlparse(cleaned)
     host = (parsed.hostname or "").lower()
@@ -102,14 +102,29 @@ def validate_staging_url(url: str) -> str:
         parsed.scheme != "https"
         or not host
         or host not in ALLOWED_STAGING_HOSTS
+        or parsed.port is not None
+        or parsed.path not in ("", "/")
+        or parsed.params
         or parsed.username is not None
         or parsed.password is not None
         or parsed.query
         or parsed.fragment
     ):
         allowed = ", ".join(sorted(ALLOWED_STAGING_HOSTS))
-        raise ValueError(f"API_BASE must be an allowlisted https:// staging URL ({allowed}) without embedded credentials.")
+        raise ValueError(
+            f"API_BASE must be an allowlisted https:// staging origin ({allowed}) "
+            "without ports, base paths, or embedded credentials."
+        )
     return cleaned
+
+
+def _is_approved_api_response(resp: httpx.Response) -> bool:
+    return (
+        200 <= resp.status_code < 300
+        and (resp.url.scheme or "").lower() == "https"
+        and (resp.url.host or "").lower() in ALLOWED_STAGING_HOSTS
+        and resp.url.port is None
+    )
 
 
 def build_steps(
@@ -181,36 +196,56 @@ def percentile(values: list[float], fraction: float) -> float:
 def run_one_user(
     config: LoadConfig,
     client_factory: Callable[[], httpx.Client],
+    asset_client_factory: Callable[[], httpx.Client] | None = None,
 ) -> tuple[float, dict[str, list[float]], int]:
     times: dict[str, list[float]] = {step.name: [] for step in config.steps}
     errors = 0
     with client_factory() as client:
         start = time.perf_counter()
         try:
-            r = client.post(config.base_url + "/auth/login", json={"email": config.email, "password": config.password})
+            r = client.post(
+                config.base_url + "/auth/login",
+                json={"email": config.email, "password": config.password},
+                follow_redirects=False,
+            )
             login_secs = time.perf_counter() - start
         except httpx.HTTPError:
             return time.perf_counter() - start, times, 1
-        if r.status_code != 200 or "token" not in r.json():
+        if not _is_approved_api_response(r) or "token" not in r.json():
             return login_secs, times, 1
         headers = {"Authorization": f"Bearer {r.json()['token']}"}
-        for _round in range(config.rounds):
-            for step in config.steps:
-                target = step.absolute_url or (config.base_url + step.path)
-                req_headers = {} if step.absolute_url else headers
-                start = time.perf_counter()
-                try:
-                    if step.method == "POST":
-                        resp = client.post(target, json=step.json_body, headers=req_headers, follow_redirects=False)
-                    else:
-                        resp = client.get(target, headers=req_headers, follow_redirects=False)
-                    final_host = (resp.url.host or "").lower()
-                    host_ok = True if step.absolute_url else (final_host in ALLOWED_STAGING_HOSTS)
-                    ok = (200 <= resp.status_code < 300) and host_ok
-                except httpx.HTTPError:
-                    ok = False
-                times[step.name].append(time.perf_counter() - start)
-                errors += 0 if ok else 1
+
+        def _make_asset_client() -> httpx.Client:
+            if asset_client_factory is not None:
+                return asset_client_factory()
+            return httpx.Client(transport=client._transport, timeout=config.timeout_s, follow_redirects=False)
+
+        has_asset_step = any(step.absolute_url for step in config.steps)
+        asset_cm = _make_asset_client() if has_asset_step else None
+        asset_client = asset_cm.__enter__() if asset_cm is not None else None
+        try:
+            for _round in range(config.rounds):
+                for step in config.steps:
+                    start = time.perf_counter()
+                    try:
+                        if step.absolute_url:
+                            assert asset_client is not None
+                            resp = asset_client.get(step.absolute_url, follow_redirects=False)
+                            ok = 200 <= resp.status_code < 300
+                        else:
+                            target = config.base_url + step.path
+                            if step.method == "POST":
+                                resp = client.post(target, json=step.json_body, headers=headers, follow_redirects=False)
+                            else:
+                                resp = client.get(target, headers=headers, follow_redirects=False)
+                            ok = _is_approved_api_response(resp)
+                    except httpx.HTTPError:
+                        ok = False
+                    times[step.name].append(time.perf_counter() - start)
+                    errors += 0 if ok else 1
+        finally:
+            if asset_cm is not None:
+                asset_cm.__exit__(None, None, None)
     return login_secs, times, errors
 
 
@@ -218,6 +253,7 @@ def run_load_check(
     config: LoadConfig,
     *,
     client_factory: Callable[[], httpx.Client] | None = None,
+    asset_client_factory: Callable[[], httpx.Client] | None = None,
 ) -> dict[str, Any]:
     if not (config.base_url and config.email and config.password):
         raise ValueError("Set API_BASE, LOAD_EMAIL and LOAD_PASSWORD first.")
@@ -228,17 +264,20 @@ def run_load_check(
         raise ValueError("LOAD_ROUNDS must be a positive integer.")
 
     factory = client_factory or (lambda: httpx.Client(timeout=config.timeout_s, follow_redirects=False))
+    asset_factory = asset_client_factory or (
+        None if client_factory is not None else (lambda: httpx.Client(timeout=config.timeout_s, follow_redirects=False))
+    )
     warmup_s = None
     if not config.skip_warmup:
         start = time.perf_counter()
         with factory() as client:
             wresp = client.get(config.base_url + "/health", timeout=120, follow_redirects=False)
-            if not (200 <= wresp.status_code < 300) or (wresp.url.host or "").lower() not in ALLOWED_STAGING_HOSTS:
+            if not _is_approved_api_response(wresp):
                 raise ValueError("Warm-up /health failed or redirected to an unapproved host.")
         warmup_s = time.perf_counter() - start
 
     with ThreadPoolExecutor(max_workers=config.users) as pool:
-        outcomes = list(pool.map(lambda _: run_one_user(config, factory), range(config.users)))
+        outcomes = list(pool.map(lambda _: run_one_user(config, factory, asset_factory), range(config.users)))
 
     logins = [o[0] for o in outcomes]
     step_metrics: dict[str, dict[str, Any]] = {}

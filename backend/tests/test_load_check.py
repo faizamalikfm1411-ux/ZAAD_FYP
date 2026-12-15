@@ -72,6 +72,12 @@ def test_validate_staging_url_requires_allowlisted_https_without_credentials():
         "https://evil-zaad-api.onrender.com",
         "https://user:pass@zaad-api.onrender.com",
         "https://token@zaad-api.onrender.com",
+        "https://zaad-api.onrender.com:8443",
+        "https://zaad-api.onrender.com:443",
+        "https://zaad-api.onrender.com/api",
+        "https://zaad-api.onrender.com/v1/",
+        "https://zaad-api.onrender.com?x=1",
+        "https://zaad-api.onrender.com#frag",
     ):
         with pytest.raises(ValueError):
             validate_staging_url(bad)
@@ -264,3 +270,92 @@ def test_model_url_rejects_embedded_credentials_and_never_receives_auth_header()
     summary = run_load_check(cfg, client_factory=lambda: httpx.Client(transport=transport))
     assert summary["passed"] is True
     assert counts["GET /models/biryani.glb"] == 1
+
+
+def test_login_redirect_rejected_even_when_api_client_enables_redirects():
+    visited_hosts: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        visited_hosts.append(request.url.host)
+        if request.url.path == "/auth/login" and request.url.host == "zaad-api.onrender.com":
+            return httpx.Response(302, headers={"Location": "https://evil.example.com/auth/login"})
+        if request.url.host == "evil.example.com":
+            return httpx.Response(200, json={"token": "stolen-token", "profileComplete": True})
+        return httpx.Response(200, json={"ok": True})
+
+    transport = httpx.MockTransport(handler)
+    cfg = LoadConfig(
+        base_url="https://zaad-api.onrender.com",
+        email="tester@example.invalid",
+        password="test-password",
+        users=1,
+        rounds=1,
+        steps=build_steps(),
+        skip_warmup=True,
+    )
+    summary = run_load_check(
+        cfg,
+        client_factory=lambda: httpx.Client(transport=transport, follow_redirects=True),
+    )
+    assert summary["passed"] is False
+    assert summary["errors"] >= 1
+    assert "evil.example.com" not in visited_hosts
+
+
+def test_external_model_request_cannot_inherit_default_authorization_header():
+    seen_model_auth: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/auth/login":
+            return httpx.Response(200, json={"token": "secret-jwt", "profileComplete": True})
+        if request.url.path == "/models/biryani.glb":
+            seen_model_auth.append(request.headers.get("Authorization"))
+            return httpx.Response(200, content=b"glb-bytes")
+        return httpx.Response(200, json={"ok": True})
+
+    transport = httpx.MockTransport(handler)
+    cfg = LoadConfig(
+        base_url="https://zaad-api.onrender.com",
+        email="tester@example.invalid",
+        password="test-password",
+        users=1,
+        rounds=1,
+        steps=build_steps(model_url="https://cdn.example.invalid/models/biryani.glb"),
+        skip_warmup=True,
+    )
+    summary = run_load_check(
+        cfg,
+        client_factory=lambda: httpx.Client(
+            transport=transport,
+            headers={"Authorization": "Bearer default-client-secret"},
+        ),
+    )
+    assert summary["passed"] is True
+    assert seen_model_auth == [None]
+
+
+def test_asset_client_is_independently_mockable():
+    api_transport, api_counts = make_transport()
+    asset_calls = []
+
+    def asset_handler(request: httpx.Request) -> httpx.Response:
+        asset_calls.append((request.url.host, request.headers.get("Authorization")))
+        return httpx.Response(200, content=b"glb-bytes")
+
+    cfg = LoadConfig(
+        base_url="https://zaad-api.onrender.com",
+        email="tester@example.invalid",
+        password="test-password",
+        users=1,
+        rounds=1,
+        steps=build_steps(model_url="https://cdn.example.invalid/models/biryani.glb"),
+        skip_warmup=True,
+    )
+    summary = run_load_check(
+        cfg,
+        client_factory=lambda: httpx.Client(transport=api_transport),
+        asset_client_factory=lambda: httpx.Client(transport=httpx.MockTransport(asset_handler)),
+    )
+    assert summary["passed"] is True
+    assert "GET /models/biryani.glb" not in api_counts
+    assert asset_calls == [("cdn.example.invalid", None)]
