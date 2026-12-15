@@ -61,3 +61,18 @@ def test_deterministic():
     d = {"ingredients": ["flour", "milk", "egg"], "dataStatus": "verified"}
     p = {"allergens": ["eggs", "dairy", "gluten"]}
     assert evaluate_dish(d, p, RULES) == evaluate_dish(d, p, RULES)
+
+
+@pytest.mark.parametrize(
+    "bad_traces",
+    [
+        [{"allergenId": {"id": "dairy"}, "flag": "shared_fryer"}],
+        [{"allergenId": "dairy", "flag": ["shared_fryer"]}],
+        [{"allergenId": "unknown", "flag": 123}, "not-a-dict"],
+    ],
+)
+def test_unhashable_or_malformed_traces_fail_closed(bad_traces):
+    r = evaluate_dish({"ingredients": ["rice"], "dataStatus": "verified", "traces": bad_traces},
+                      {"allergens": ["dairy"]}, RULES)
+    assert r["status"] == "UNAVAILABLE"
+    assert "invalid_dish_data" in r["reasons"]

@@ -699,3 +699,42 @@ def test_store_dishes_malformed_record_without_match_returns_unavailable(api, db
     assert body["status"] == "UNAVAILABLE"
     assert body["blocked"] is False
     assert body["requiresStaffConfirmation"] is True
+
+
+@pytest.mark.parametrize(
+    ("dish_id", "overrides"),
+    [
+        ("raw-tf-dict", {"trace_flags": [{"bad": 1}]}),
+        ("raw-tf-list", {"trace_flags": [["shared_fryer"]]}),
+        ("raw-tf-int", {"trace_flags": [123]}),
+        ("raw-st-unhashable-aid", {"updated_at": None, "traces": [{"allergenId": {"id": "dairy"}, "flag": "shared_fryer"}]}),
+        ("raw-st-unhashable-flag", {"updated_at": None, "traces": [{"allergenId": "dairy", "flag": ["shared_fryer"]}]}),
+        ("raw-st-invalid-types", {"updated_at": None, "traces": [{"allergenId": "unknown", "flag": 123}, "not-a-dict"]}),
+    ],
+)
+def test_store_dishes_malformed_traces_without_match_return_unavailable_not_500(api, db, dish_id, overrides):
+    headers = login_headers(api)
+    db.dishes.insert_one(_raw_dish_doc(dish_id, **overrides))
+    res = check(api, headers, dish_id)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "UNAVAILABLE"
+    assert "invalid_dish_data" in body["reasons"]
+
+
+@pytest.mark.parametrize(
+    ("dish_id", "overrides"),
+    [
+        ("raw-tf-dict-danger", {"ingredients": ["milk"], "trace_flags": [{"bad": 1}]}),
+        ("raw-tf-list-danger", {"ingredients": ["milk"], "trace_flags": [["shared_fryer"]]}),
+        ("raw-st-unhashable-danger", {"ingredients": ["milk"], "traces": [{"allergenId": "dairy", "flag": {"bad": 1}}]}),
+    ],
+)
+def test_store_dishes_malformed_traces_with_match_return_danger_not_500(api, db, dish_id, overrides):
+    headers = login_headers(api)
+    db.dishes.insert_one(_raw_dish_doc(dish_id, **overrides))
+    res = check(api, headers, dish_id)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "DANGER"
+    assert any(m["allergenId"] == "dairy" for m in body["matches"])

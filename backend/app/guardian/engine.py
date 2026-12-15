@@ -129,7 +129,9 @@ def evaluate_dish(dish, profile, rules: dict) -> dict:
             reasons.add("invalid_dish_data")
             raw_traces = []
         for t in raw_traces:
-            if (isinstance(t, dict) and t.get("flag") in flags and t.get("allergenId") in known):
+            if (isinstance(t, dict)
+                    and isinstance(t.get("flag"), str) and t.get("flag") in flags
+                    and isinstance(t.get("allergenId"), str) and t.get("allergenId") in known):
                 traces.append({"allergenId": t["allergenId"], "flag": t["flag"]})
             else:
                 reasons.add("invalid_dish_data")

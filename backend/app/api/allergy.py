@@ -73,8 +73,8 @@ def allergy_check(body: AllergyCheckRequest,
     raw_trace_flags = dish.get("traceFlags", [])
     trace_flags = raw_trace_flags if isinstance(raw_trace_flags, list) else []
     for flag in trace_flags:
-        if flag not in known_flags:
-            traces.append({"allergenId": "", "flag": flag})
+        if not isinstance(flag, str) or flag not in known_flags:
+            traces.append({"allergenId": "", "flag": flag if isinstance(flag, str) else ""})
         else:
             traces += [
                 {"allergenId": a, "flag": flag}
