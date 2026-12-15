@@ -24,8 +24,8 @@ def check(body: Body, user_id: str = Depends(get_current_user_id)):
 - Tests can use a fake database: `monkeypatch.setattr(stores, "get_db", lambda: mongomock_db)`
 
 ## Events and fallback logging (`POST /events`, `POST /logs/fallback`, S4-FM-22 + Agreed Decision 2)
-- `POST /events`: records an authenticated user's dish event (`viewed`, `selected`, `rejected`, or `consumed`).
+- `POST /events` (`x-implementation-status: decided-not-implemented`, owner: Faiza Malik, sprint `S4-FM-22`): records an authenticated user's dish event (`viewed`, `selected`, `rejected`, or `consumed`).
 - Rejects timezone-naive `occurredAt` with `422` (`field: "occurredAt"`, `code: "timezone_aware"`).
 - Rejects unknown or non-live `dishId` with `404` (`dish_not_found`) — *updated per Agreed Decision 2 (2026-12-15); PR #49/#55 must be updated to validate `dishId` against live menu dishes*.
 - `Idempotency-Key` header prevents the same user from storing an event twice with the same key (`202 {"stored": false}` on duplicate, `202 {"stored": true}` on first store).
-- `POST /logs/fallback`: records authenticated fallback telemetry (`reason`: `timeout | error | offline`, `endpoint`, timezone-aware `occurredAt`) and returns `204`.
+- `POST /logs/fallback` (`x-implementation-status: unmerged-PR (PR #49 / PR #55)`): records authenticated fallback telemetry (`reason`: `timeout | error | offline`, `endpoint`, timezone-aware `occurredAt`) and returns `204`.

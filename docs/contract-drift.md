@@ -1,29 +1,26 @@
 # API Contract vs Implementation & Agreed Decisions
 
-**Source:** Team lead (Khansa Farooq) and backend owner (Faiza Malik) alignment decisions (`2026-12-15`), verified against `origin/integration/canonical-backend`, `origin/pr-79`, `origin/fix/s4-fm-24-events-idempotency-test` (PR #55), and `origin/codex/hamna-integration` (PR #85).
+**Source:** Team lead (Khansa Farooq) and backend owner (Faiza Malik) alignment decisions (`2026-12-15`), verified against `origin/integration/canonical-backend` (`3cfaf1a`), `origin/pr-79` (`42cb178`), `origin/fix/s4-fm-24-events-idempotency-test` (PR #55), and `origin/codex/hamna-integration` (PR #85).
 
 ---
 
-## 1. Agreed Decisions
+## 1. Agreed Decisions & Implementation Status
 
-1. **Proactive endpoint (`GET /aria/proactive` vs `GET /recommendations`):**
-   - `GET /aria/proactive` (PR #79) is the canonical proactive endpoint.
-   - `GET /recommendations` (PR #63) is superseded; marked **"deprecated, to be closed once #79 is integrated and verified"** in `docs/openapi.yaml` and retained in history.
-2. **`POST /events` validation & idempotency:**
-   - Reject timezone-naive `occurredAt` with `422` (`field: "occurredAt"`, `code: "timezone_aware"`).
-   - Reject unknown or non-live `dishId` with `404` (`code: "dish_not_found"`, `detail: "dish_not_found"`).
-   - `Idempotency-Key` header (`minLength: 8`, `maxLength: 100`); duplicate key for the same user returns `202 {"stored": false}`.
-3. **Fallback explanations & allergen-name policy:**
-   - `DANGER` and `UNAVAILABLE` get distinct deterministic fallback explanations (`UNAVAILABLE` states that required verification data is missing).
-   - Allergen names in chat or fallback text are **not allowed** until supervisor approval (`backend/app/aria/fallback.py` gates `allergen_alert` / `allergen_name`). If allowed later, the allergen name must come only from the Guardian match result, never from LLM text.
-4. **Provisional thresholds (until supervisor sign-off):**
-   - `DIET_THRESHOLDS` in `backend/app/health/calorie.py` (`high_calorie_kcal: 700`, `high_fat_g: 35`, `low_protein_g: 15`, `high_sugar_g: 20`, `high_refined_carb_g: 75`, `high_sat_fat_g: 10`) — **provisional**.
-   - `DISH_MAX_AGE_DAYS = 30` in `backend/app/api/deps.py` (assumption register #26) — **provisional**.
-5. **Standardised `DietType` enum & frontend mapping:**
-   - Canonical API contract uses backend `snake_case` (`backend/app/api_schemas.py`, `backend/app/health/calorie.py`).
-   - Frontend (`frontend/src/lib/api.ts`, `frontend/src/lib/options.ts`, and PR #85 `frontend/src/lib/live.ts`) currently uses `kebab-case` and must map as follows:
+| Item / Decision | Status (`x-implementation-status`) | Owner | Notes |
+|---|---|---|---|
+| **Core Auth, Profile, Menu, Rules, Guardian, Intake (`/health`, `/health/db`, `/auth/*`, `/profile`, `/menu`, `/dishes/{dish_id}`, `/rules`, `/allergy/check`, `/intake/*`)** | `merged` | Faiza Malik, Khansa Farooq | Implemented on `origin/integration/canonical-backend` (`3cfaf1a`) |
+| **Proactive endpoint `GET /aria/proactive` (Decision 1; PR #79)** | `unmerged-PR (PR #79)` | Khansa Farooq | Supersedes `GET /recommendations` (`PR #63`, `unmerged-PR`, deprecated to be closed once #79 is integrated and verified) |
+| **ARIA chat `POST /aria/message`** | `unmerged-PR (PR #64 / PR #78 / PR #79)` | Khansa Farooq | Always returns `200` with deterministic fallback within `2.5s` (`ARIA_BUDGET_S`) |
+| **Fallback telemetry `POST /logs/fallback`** | `unmerged-PR (PR #49 / PR #55)` | Faiza Malik | Returns `204` |
+| **`POST /events` validation (`422 timezone_aware` on naive `occurredAt`, `404 dish_not_found`, `Idempotency-Key` `202 {"stored": false}`) (Decision 2)** | `decided-not-implemented` | Faiza Malik (`S4-FM-22`) | PR #49/#55 exist without Decision 2 validation; to be implemented in consolidated Events port |
+| **Distinct `DANGER` vs `UNAVAILABLE` fallback text in ARIA chat (Decision 3)** | `decided-not-implemented` in PR #79; implemented in PR #57 & PR #87 | Khansa Farooq (`#79`/`#87`), Faiza Malik (`#57`) | PR #79 `templates.BLOCKED` gives one generic refusal for both; PR #57 (`fallback/engine.py`) and PR #87 (`fallback.py` / `fallback-messages.json`) distinguish them |
+| **No allergen names in chat or fallback text (Decision 3)** | `unmerged-PR` (enforced in PR #79, #57, #87) | Khansa Farooq, Faiza Malik | Pending supervisor approval for any change; if allowed later, allergen name must come only from Guardian match result, never LLM text |
+| **Provisional thresholds (`DIET_THRESHOLDS`, `DISH_MAX_AGE_DAYS = 30`) (Decision 4)** | `merged` (provisional) | Khansa Farooq + supervisors | Marked provisional until supervisor sign-off |
+| **Standardised `DietType` enum (`snake_case`) (Decision 5)** | `merged` (backend); frontend pending | Faiza Malik, Hamna Mushtaq | Frontend uses `kebab-case` and must map/align (table below) |
 
-| Frontend (`kebab-case`) | Canonical Backend (`snake_case`) |
+### Frontend `kebab-case` -> Canonical Backend `snake_case` `DietType` Mapping
+
+| Frontend (`frontend/src/lib/api.ts`, `options.ts`, PR #85) | Canonical Backend (`backend/app/api_schemas.py`, `health/calorie.py`) |
 |---|---|
 | `weight-loss` | `weight_loss` |
 | `muscle-gain` | `muscle_gain` |
@@ -35,20 +32,26 @@
 
 ## 2. Code vs Doc Disagreements (and Which Should Change)
 
-| Area | Previous Doc / OpenAPI Said | Actual Code / Agreed Contract | Which Should Change |
+| Area | Doc / Contract Says | Code Says | Which Should Change |
 |---|---|---|---|
-| **API base path in `frontend/src/lib/api.ts`** | `frontend/src/lib/api.ts` on `main` calls `/api/v1/...` (`/api/v1/profile/me`, `/api/v1/menu`, etc.) | Canonical backend mounts all routes at `/` (`PR #85` `live.ts` already uses `/`) | **Frontend (`main:frontend/src/lib/api.ts`)** should align to root `/` paths |
-| **`DietType` enum values** | Frontend uses `weight-loss`, `muscle-gain`, `diabetic`, `heart-healthy` | Backend uses `weight_loss`, `muscle_gain`, `diabetic_friendly`, `heart_healthy` | **Frontend** should adopt backend `snake_case` (or map at API boundary) |
-| **`GET /rules` auth & 503** | Old OpenAPI listed `401` and `proposed`; `contract-drift.md` said `GET /rules` was not implemented | Implemented on `main` + `integration/canonical-backend` without auth (`security: []`), returning `503 rules_unavailable` on broken/missing rules | **Doc updated** (`openapi.yaml` updated; `GET /rules` stays unauthenticated + `503`) |
-| **`POST /aria/message` timeout status** | Old OpenAPI listed `504 Timeout` | `backend/app/api/aria.py` + `service.py` always return `200` with deterministic fallback within `ARIA_BUDGET_S = 2.5s` (no `504`) | **Doc updated** (removed `504` from `openapi.yaml`; documented `200` fallback) |
-| **`POST /events` `occurredAt` & `dishId`** | PR #49/`#55` accept timezone-naive `occurredAt` and unvalidated `dishId` (`202`) | Agreed Decision 2: reject naive `occurredAt` with `422 timezone_aware` and unknown/non-live `dishId` with `404 dish_not_found` | **Code + tests** in the consolidated Events port must implement Decision 2 |
-| **Error envelope (`detail` + `code`)** | Old OpenAPI separated `Error` and `DetailError` (`401`/`404`/`409` "TBD") | `backend/app/errors.py` returns `{code, message, fieldErrors}` on `ApiError`/`RequestValidationError` and adds `detail` on `HTTPException` | **Doc updated** (`Error` schema includes optional `detail` and real examples) |
-| **`Dish.ingredientsUr` & `Nutrition.fiberG`** | Old OpenAPI omitted `ingredientsUr` and `Nutrition.fiberG` | `backend/app/api_schemas.py` (`DishOut`, `NutritionOut`) requires both | **Doc updated** (`openapi.yaml` now requires both) |
-| **Proactive endpoint** | Old OpenAPI only had `GET /recommendations?hunger=` (`PR #63`) | Agreed Decision 1: `GET /aria/proactive` (`PR #79`) is canonical; `GET /recommendations` deprecated | **Doc updated** + **`PR #63`** to be closed once `#79` is integrated & verified |
+| **API base path in `main:frontend/src/lib/api.ts`** | Root `/` (e.g., `/profile`, `/menu`) | `main:frontend/src/lib/api.ts` calls `/api/v1/...` (`PR #85` `live.ts` already uses `/`) | **Frontend (`main:frontend/src/lib/api.ts`)** |
+| **`DietType` enum values** | `snake_case` (`weight_loss`, `diabetic_friendly`, etc.) | Frontend uses `kebab-case` (`weight-loss`, `diabetic`) | **Frontend** |
+| **`ProfileOut.dietType` & `ProfileOut.language`** | Enum-constrained (`DietType`, `Language`) in `openapi.yaml` | `backend/app/api_schemas.py` types both as plain `str` | **Optional code change** (owner: Faiza Malik); keep doc enum-constrained |
+| **`POST /events` `occurredAt` & `dishId`** | `422 timezone_aware` and `404 dish_not_found` | PR #49/#55 accept naive timestamps and unvalidated `dishId` (`202`) | **Code + tests** in consolidated Events port (owner: Faiza Malik, `S4-FM-22`) |
+| **`BLOCKED` chat wording in PR #79** | Distinct `DANGER` vs `UNAVAILABLE` explanations | `PR #79` `templates.BLOCKED` returns one generic message for both | **Code + tests** in PR #79 (owner: Khansa Farooq) |
 
 ---
 
-## 3. Known Issues
+## 3. Code Follow-Ups (Optional — Proposed Owners)
+
+1. **Add `response_model` to routes lacking one** (`/allergy/check`, `/intake/*`, `/rules`, `/aria/message`, `/aria/proactive`) so `app.openapi()` emits complete response schemas instead of `{}` — *Proposed owner: Khansa Farooq / Faiza Malik*.
+2. **Declare `401` / `404` / `409` / `503` responses in FastAPI route decorators (`responses={...}`)** so `app.openapi()` reflects runtime error envelopes from `errors.py` and `HTTPException` — *Proposed owner: Faiza Malik / Khansa Farooq*.
+3. **Make `_now_ms()` in `backend/app/routes_profile.py` use `deps.get_now()`** instead of wall-clock `datetime.now(timezone.utc)` so profile `updatedAt` respects test clock overrides — *Proposed owner: Faiza Malik*.
+4. **Tighten `ProfileOut.dietType` and `ProfileOut.language` from `str` to `DietType` and `Language`** in `backend/app/api_schemas.py` — *Proposed owner: Faiza Malik*.
+
+---
+
+## 4. Known Issues
 
 - **Circular import on PR #79 (`origin/pr-79`, `feat/aria-proactive-endpoint`) — Owner: Khansa Farooq:**
-  Importing `app.aria.service` before `app.main` (or `app.api`) raises `AttributeError: partially initialized module 'app.aria.service' ... has no attribute 'MAX_CARDS'` at `backend/app/api/aria.py:68` (`def _proactive(..., limit=service.MAX_CARDS)`), because `service.py:18` imports `from app.api import deps`, which triggers `app/api/__init__.py` -> `app/api/aria.py` before `service.MAX_CARDS` is defined. *(Not fixed in this docs-only branch.)*
+  Importing `app.aria.service` before `app.main` (or `app.api`) raises `AttributeError: partially initialized module 'app.aria.service' ... has no attribute 'MAX_CARDS'` at `backend/app/api/aria.py:68` (`def _proactive(..., limit=service.MAX_CARDS)`), because `service.py:18` imports `from app.api import deps`, triggering `app/api/__init__.py` -> `app/api/aria.py` before `service.MAX_CARDS` is defined. *(Not fixed in this docs-only branch.)*

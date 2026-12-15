@@ -3,7 +3,7 @@
 Updated against agreed alignment decisions (`2026-12-15`) and `integration/canonical-backend` / `origin/pr-79`.
 
 **Completed (Evidence Observed)**
-- [x] `docs/openapi.yaml` updated for canonical `/` routes: `/auth/register`, `/auth/login`, `GET/PUT /profile`, `GET /menu`, `GET /dishes/{id}`, `GET /rules`, `POST /allergy/check`, `POST /intake/evaluate`, `POST /intake/confirm`, `GET /intake/today`, `POST /intake/undo`, `POST /events`, `POST /aria/message`, `GET /aria/proactive` (`PR #79`, superseding deprecated `GET /recommendations`), `POST /logs/fallback`, with `503 rules_unavailable` where applicable.
+- [x] `docs/openapi.yaml` updated for canonical `/` routes: `/health`, `/health/db`, `/auth/register`, `/auth/login`, `GET/PUT /profile`, `GET /menu`, `GET /dishes/{dish_id}`, `GET /rules`, `POST /allergy/check`, `POST /intake/evaluate`, `POST /intake/confirm`, `GET /intake/today`, `POST /intake/undo`, `POST /events`, `POST /aria/message`, `GET /aria/proactive` (`PR #79`, superseding deprecated `GET /recommendations`), `POST /logs/fallback`, with `503 rules_unavailable` where applicable and `x-implementation-status` on every operation.
 - [x] `POST /intake/undo` implemented and verified (`test_intake_api.py`, `test_two_profile_staging_flow.py`, `verify_staging.ps1`); included in `docs/openapi.yaml`.
 - [x] Response shape of `/allergy/check`: `status`, `blocked`, `requiresStaffConfirmation`, `reasons`, `matches`, `traces`, per-ingredient `ingredients`, `rulesVersion` (`backend/app/api/allergy.py`, `test_allergy_api.py`).
 - [x] Four statuses everywhere: `SAFE`, `CAUTION`, `DANGER`, `UNAVAILABLE` (`shared/rules/safety-rules.json` v0.5.0).

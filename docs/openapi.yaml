@@ -20,6 +20,30 @@ info:
     fallback explanations (`UNAVAILABLE` states required verification data is missing). Allergen
     names in chat or fallback text are NOT allowed until supervisor approval; if allowed later,
     the allergen name comes only from the Guardian match result, never from LLM text.
+
+    Numeric values in JSON payloads may be formatted as integers or decimals (both represent
+    JSON `number`).
+  x-agreed-decisions:
+    - id: decision-1-proactive-endpoint
+      summary: 'GET /aria/proactive (PR #79) is canonical; GET /recommendations (PR #63) is deprecated.'
+      x-implementation-status: 'unmerged-PR (PR #79; PR #63 deprecated)'
+      owner: Khansa Farooq
+    - id: decision-2-events-validation
+      summary: 'POST /events rejects naive occurredAt (422 timezone_aware) and unknown/non-live dishId (404 dish_not_found); Idempotency-Key duplicate returns 202 {"stored": false}.'
+      x-implementation-status: 'decided-not-implemented (Events port; PR #49/#55 lack validation)'
+      owner: 'Faiza Malik (sprint S4-FM-22)'
+    - id: decision-3-fallback-and-allergen-names
+      summary: 'Distinct DANGER vs UNAVAILABLE fallback text; no allergen names in chat/fallback text until supervisor approval.'
+      x-implementation-status: 'decided-not-implemented for distinct chat refusals in PR #79 (owner Khansa Farooq); implemented in PR #57 and PR #87; no-allergen-names enforced in PR #79, #57, #87'
+      owner: 'Khansa Farooq, Faiza Malik'
+    - id: decision-4-provisional-thresholds
+      summary: 'DIET_THRESHOLDS and DISH_MAX_AGE_DAYS=30 are provisional until supervisor sign-off.'
+      x-implementation-status: 'merged (provisional values on canonical backend)'
+      owner: 'Khansa Farooq + supervisors'
+    - id: decision-5-diet-type-enum
+      summary: 'Canonical snake_case DietType enum across API docs with frontend kebab-case mapping table.'
+      x-implementation-status: 'merged (backend api_schemas.py; frontend alignment pending)'
+      owner: 'Faiza Malik, Hamna Mushtaq'
 servers:
   - url: https://zaad-api.onrender.com
     description: Staging (Render)
@@ -28,6 +52,7 @@ servers:
 security:
   - bearerAuth: []
 tags:
+  - name: Health
   - name: Auth
   - name: Profile
   - name: Menu
@@ -37,11 +62,48 @@ tags:
   - name: ARIA
   - name: Fallback
 paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Service liveness check
+      x-contract-status: implemented
+      x-implementation-status: merged
+      security: []
+      responses:
+        '200':
+          description: Service is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string}
+              example: {status: ok}
+  /health/db:
+    get:
+      tags: [Health]
+      summary: MongoDB connectivity check
+      x-contract-status: implemented
+      x-implementation-status: merged
+      security: []
+      responses:
+        '200':
+          description: Database ping status (`ok` or `unavailable`)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [db]
+                properties:
+                  db: {type: string, enum: [ok, unavailable]}
+              example: {db: ok}
   /auth/register:
     post:
       tags: [Auth]
       summary: Create an account
       x-contract-status: implemented
+      x-implementation-status: merged
       security: []
       requestBody:
         required: true
@@ -63,6 +125,7 @@ paths:
       tags: [Auth]
       summary: Sign in
       x-contract-status: implemented
+      x-implementation-status: merged
       security: []
       requestBody:
         required: true
@@ -84,6 +147,7 @@ paths:
       tags: [Profile]
       summary: Get the signed-in user's profile
       x-contract-status: implemented
+      x-implementation-status: merged
       responses:
         '200':
           description: The profile
@@ -101,6 +165,7 @@ paths:
         goal is ever applied. Validates allergenIds against shared safety rules (returns 503
         `rules_unavailable` if rules cannot be loaded or fail validation, writing nothing).
       x-contract-status: implemented
+      x-implementation-status: merged
       requestBody:
         required: true
         content:
@@ -125,6 +190,7 @@ paths:
         Live dishes only (`lifecycleState == "live"`), sorted by id. `updatedAt` decides staleness
         using provisional `DISH_MAX_AGE_DAYS = 30`.
       x-contract-status: implemented
+      x-implementation-status: merged
       responses:
         '200':
           description: The manifest
@@ -136,13 +202,14 @@ paths:
                 dishes:
                   - {id: test-slice-rice-bowl, name: {en: 'Spiced Rice Bowl (test)', ur: 'مصالحہ چاول (ٹیسٹ)'}, description: {en: 'Synthetic staging test fixture: clean dish for both profiles.', ur: 'مصنوعی سٹیجنگ ٹیسٹ ڈش: دونوں پروفائلز کے لیے محفوظ۔'}, ingredients: [basmati rice, chicken, cumin, salt], ingredientsUr: [باسمتی چاول, چکن, زیرہ, نمک], allergenIds: [], traceFlags: [], nutrition: {caloriesKcal: 450, proteinG: 22, carbsG: 48, fatG: 12, fiberG: 2, sugarG: 4}, category: Pakistani Food, thumbnailUrl: 'https://example.com/test-slice-rice-bowl-thumb.jpg', posterUrl: 'https://example.com/test-slice-rice-bowl-poster.jpg', glbUrl: 'https://example.com/test-slice-rice-bowl.glb', updatedAt: '2026-12-08T00:00:00Z'}
         '401': {$ref: '#/components/responses/UnauthorizedDetail'}
-  /dishes/{id}:
+  /dishes/{dish_id}:
     get:
       tags: [Menu]
       summary: One live dish
       x-contract-status: implemented
+      x-implementation-status: merged
       parameters:
-        - {name: id, in: path, required: true, schema: {type: string}, example: test-slice-rice-bowl}
+        - {name: dish_id, in: path, required: true, schema: {type: string}, example: test-slice-rice-bowl}
       responses:
         '200':
           description: The dish
@@ -160,7 +227,11 @@ paths:
         Served from `shared/rules/safety-rules.json` after `_validate_rules()` check (no auth
         required on canonical backend — differs from earlier draft that expected 401; see
         `docs/contract-drift.md`). Fails closed with 503 `rules_unavailable` if missing or invalid.
+        Example below is generated from `TestClient(app).get("/rules")` on
+        `origin/integration/canonical-backend` (`allergens` trimmed to `dairy` for brevity; real
+        response returns all 10 allergens).
       x-contract-status: implemented
+      x-implementation-status: merged
       security: []
       responses:
         '200':
@@ -175,8 +246,13 @@ paths:
                 riskLevels: [SAFE, CAUTION, DANGER]
                 resultStatuses: [SAFE, CAUTION, DANGER, UNAVAILABLE]
                 allergens:
-                  - {id: dairy, nameEn: Dairy, nameUr: دودھ اور ڈیری, hiddenNames: [casein, whey, ghee], directNames: [milk, butter, cream, yogurt]}
-                dietTypes: []
+                  - {id: dairy, nameEn: Dairy, nameUr: دودھ سے بنی اشیاء, hiddenNames: [casein, caseinate, whey, lactose, ghee, butterfat], directNames: [milk, butter, cream, yogurt, paneer]}
+                dietTypes:
+                  - {id: weight_loss, nameEn: Weight Loss, targetGoal: Caloric deficit}
+                  - {id: muscle_gain, nameEn: Muscle Gain, targetGoal: Hypertrophy / High protein}
+                  - {id: maintenance, nameEn: Maintenance, targetGoal: Balanced intake}
+                  - {id: diabetic_friendly, nameEn: Diabetic-Friendly, targetGoal: Glycemic control}
+                  - {id: heart_healthy, nameEn: Heart-Healthy, targetGoal: Cardiovascular health}
         '503': {$ref: '#/components/responses/RulesUnavailable'}
   /allergy/check:
     post:
@@ -187,6 +263,7 @@ paths:
         Staleness uses provisional `DISH_MAX_AGE_DAYS = 30`. Fails closed with 503 `rules_unavailable`
         if rules are missing or invalid.
       x-contract-status: implemented
+      x-implementation-status: merged
       requestBody:
         required: true
         content:
@@ -229,6 +306,7 @@ paths:
         status is `UNAVAILABLE`, `reason` is `missing_nutrition`, `remainingAfter` is `null`, and
         `flags` is empty.
       x-contract-status: implemented
+      x-implementation-status: merged
       requestBody:
         required: true
         content:
@@ -241,7 +319,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/IntakeEvaluateResponse'}
-              example: {dishId: test-slice-rice-bowl, status: FITS, reason: null, remaining: 1000, remainingAfter: 550, flags: [], consumedTotal: 450}
+              example: {dishId: test-slice-rice-bowl, status: FITS, reason: null, remaining: 1000, remainingAfter: 550, flags: [], consumedTotal: 0}
         '401': {$ref: '#/components/responses/UnauthorizedDetail'}
         '404': {$ref: '#/components/responses/DishNotFoundDetail'}
         '409': {$ref: '#/components/responses/ProfileIncompleteDetail'}
@@ -254,6 +332,7 @@ paths:
         Idempotency key is passed in the JSON body (`idempotencyKey`). A repeat with the same key
         returns `applied: false` and leaves intake unchanged.
       x-contract-status: implemented
+      x-implementation-status: merged
       requestBody:
         required: true
         content:
@@ -284,6 +363,7 @@ paths:
       summary: Intake so far today and the remaining budget
       description: Same summary fields as confirm, without `applied`.
       x-contract-status: implemented
+      x-implementation-status: merged
       responses:
         '200':
           description: Today's summary
@@ -306,6 +386,7 @@ paths:
         Implemented and verified in canonical backend (added alongside confirm for FR-HLT-06).
         A repeated or unknown `idempotencyKey` returns `applied: false` and leaves intake unchanged.
       x-contract-status: implemented
+      x-implementation-status: merged
       requestBody:
         required: true
         content:
@@ -334,6 +415,7 @@ paths:
         Code vs doc drift: PR #49/#55 currently accept naive timestamps and unknown dishIds; both
         must be updated in the consolidated Events port.
       x-contract-status: proposed
+      x-implementation-status: 'decided-not-implemented (Events port; owner Faiza Malik, sprint S4-FM-22; PR #49/#55 lack Decision 2 validation)'
       parameters:
         - {$ref: '#/components/parameters/IdempotencyKeyOptional'}
       requestBody:
@@ -377,6 +459,7 @@ paths:
         fallback marker (FR-FBK-08). Allergen names are not allowed in chat/fallback text until
         supervisor approval (Decision 3).
       x-contract-status: proposed
+      x-implementation-status: 'unmerged-PR (PR #64 / PR #78 / PR #79)'
       x-response-time-limit-ms: 3000
       requestBody:
         required: true
@@ -413,6 +496,7 @@ paths:
         endpoint, superseding `GET /recommendations` (PR #63). Deterministic and zero-LLM:
         Guardian runs first on every dish and only SAFE, complete, in-budget dishes are returned.
       x-contract-status: proposed
+      x-implementation-status: 'unmerged-PR (PR #79)'
       parameters:
         - {name: language, in: query, required: false, schema: {$ref: '#/components/schemas/Language', default: en}, example: en}
         - {name: hungerLevel, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 5}, example: 3}
@@ -444,6 +528,7 @@ paths:
         (Agreed Decision 1, 2026-12-15). Retained in contract history only; do not build new
         clients against this route.
       x-contract-status: deprecated
+      x-implementation-status: 'unmerged-PR (PR #63, deprecated)'
       parameters:
         - {name: hunger, in: query, required: false, schema: {type: integer, minimum: 1, maximum: 5}, example: 3}
       responses:
@@ -467,6 +552,7 @@ paths:
         Records fallback reason (`timeout`, `error`, or `offline`), endpoint, and timezone-aware
         `occurredAt`.
       x-contract-status: proposed
+      x-implementation-status: 'unmerged-PR (PR #49 / PR #55)'
       requestBody:
         required: true
         content:
@@ -593,7 +679,7 @@ components:
       type: object
       required: [email, password]
       properties:
-        email: {type: string, format: email, minLength: 3, maxLength: 254}
+        email: {type: string, pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$', minLength: 3, maxLength: 254}
         password: {type: string, minLength: 8, maxLength: 128}
     AuthResponse:
       type: object
