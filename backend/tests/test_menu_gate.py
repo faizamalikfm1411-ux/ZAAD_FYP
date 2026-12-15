@@ -114,3 +114,70 @@ def test_staging_test_seed_fails_20_dish_release_gate_and_draft_fails_require_li
     draft_res = evaluate_menu_gate([draft_seed], require_count=1, require_live=True)
     assert draft_res["passed"] is False
     assert any("not 'live'" in e for e in draft_res["problems"])
+
+
+def test_per_dish_pass_and_fail_results_and_not_checked_distinction(tmp_path, capsys):
+    good = make_valid_dish(1)
+    bad = make_valid_dish(2, name={"en": "Bad", "ur": "x"}, glb_url="")
+    seed = tmp_path / "mixed.json"
+    seed.write_text(json.dumps([good, bad]), encoding="utf-8")
+
+    res = evaluate_menu_gate([seed], require_count=2)
+    assert res["passed"] is False
+    assert res["results"] == [
+        {"id": "test-dish-01", "status": "PASS", "issues": []},
+        {
+            "id": "test-dish-02",
+            "status": "FAIL",
+            "issues": [
+                "name.ur must contain Urdu script (FR-MENU-20)",
+                "glb_url must be a non-empty .glb URL (FR-MENU-13)",
+            ],
+        },
+    ]
+    assert any("--assets-dir" in item for item in res["not_checked"])
+    assert any("manifest" in item.lower() for item in res["not_checked"])
+
+    code = main(["--files", str(seed), "--require-count", "2"])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "PASS test-dish-01" in out
+    assert "FAIL test-dish-02" in out
+
+
+def test_manifest_check_verifies_dish_links_and_reports_missing_entries(tmp_path):
+    d1 = make_valid_dish(1)
+    d2 = make_valid_dish(2)
+    seed = tmp_path / "two.json"
+    seed.write_text(json.dumps([d1, d2]), encoding="utf-8")
+    assets = tmp_path / "models"
+    write_assets(assets, [d1, d2])
+
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(
+        json.dumps({"models": {d1["id"]: {"glbUrl": d1["glb_url"]}}}),
+        encoding="utf-8",
+    )
+
+    fail_res = evaluate_menu_gate([seed], require_count=2, assets_dir=assets, manifest=manifest)
+    assert fail_res["passed"] is False
+    by_id = {r["id"]: r for r in fail_res["results"]}
+    assert by_id["test-dish-01"]["status"] == "PASS"
+    assert by_id["test-dish-02"]["status"] == "FAIL"
+    assert any("manifest" in issue.lower() for issue in by_id["test-dish-02"]["issues"])
+
+    manifest.write_text(
+        json.dumps(
+            {
+                "models": {
+                    d1["id"]: {"glbUrl": d1["glb_url"]},
+                    d2["id"]: {"glbUrl": d2["glb_url"]},
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+    pass_res = evaluate_menu_gate([seed], require_count=2, assets_dir=assets, manifest=manifest)
+    assert pass_res["passed"] is True
+    assert not any("--assets-dir" in item for item in pass_res["not_checked"])
+    assert not any("--manifest" in item for item in pass_res["not_checked"])
