@@ -37,7 +37,7 @@ case("C15", "case and extra spaces ignored", ["  PANEER   Tikka "], ["dairy"], "
 case("C16", "plural form matches", ["eggs", "rice"], ["eggs"], "DANGER", matches=[("eggs", "eggs")])
 case("C17", "whole words only: butternut is not butter", ["butternut squash"], ["dairy"], "SAFE")
 case("C18", "multi-word term: egg wash", ["egg wash"], ["eggs"], "DANGER", matches=[("eggs", "egg wash")])
-case("C19", "two allergens in one dish", ["wheat flour", "milk"], ["gluten", "dairy"], "DANGER", matches=[("dairy", "milk"), ("gluten", "flour")])
+case("C19", "two allergens in one dish", ["wheat flour", "milk"], ["gluten", "dairy"], "DANGER", matches=[("dairy", "milk"), ("gluten", "flour"), ("gluten", "wheat")])
 case("C20", "only the user's allergens are reported", ["flour", "milk"], ["dairy"], "DANGER", matches=[("dairy", "milk")])
 # CAUTION
 case("C21", "may contain traces of user's allergen", ["rice"], ["nuts"], "CAUTION", traces=[("nuts", "may_contain_traces")], dish_traces=[("nuts", "may_contain_traces")])
@@ -102,11 +102,17 @@ case("C72", "Urdu ingredient: soybean oil", ["سویا بین کا تیل"], ["s
 case("C73", "Urdu ingredient: crab", ["کیکڑا"], ["shellfish"], "DANGER", matches=[("shellfish", "کیکڑا")])
 case("C74", "Urdu ZWNJ compound ingredient: peanut", ["مونگ\u200cپھلی"], ["nuts"], "DANGER", matches=[("nuts", "مونگ پھلی")])
 case("C75", "Urdu comma-separated ingredients: flour before Urdu comma", ["آٹا، مکھن"], ["gluten"], "DANGER", matches=[("gluten", "آٹا")])
-case("C76", "Roman-Urdu hidden name: atta is gluten", ["whole wheat atta"], ["gluten"], "DANGER", matches=[("gluten", "atta")])
+case("C76", "Roman-Urdu hidden name: atta is gluten", ["whole wheat atta"], ["gluten"], "DANGER", matches=[("gluten", "atta"), ("gluten", "wheat")])
 case("C77", "Roman-Urdu hidden name: til is sesame", ["til chutney"], ["sesame"], "DANGER", matches=[("sesame", "til")])
 case("C78", "missing dataStatus with empty profile is UNAVAILABLE, never SAFE", ["rice"], [], "UNAVAILABLE", reasons=["unverified_data"], data=None)
 case("C79", "stale data with empty profile is UNAVAILABLE, never SAFE", ["rice"], [], "UNAVAILABLE", reasons=["stale_data"], data="stale")
 case("C80", "missing ingredients with empty profile is UNAVAILABLE, never SAFE", [], [], "UNAVAILABLE", reasons=["missing_ingredients"])
+
+# ---- Approved Urdu gluten (gandum) & wheat additions (C81-C84) ----
+case("C81", "Urdu ingredient: wheat (gandum) is gluten", ["گندم"], ["gluten"], "DANGER", matches=[("gluten", "گندم")])
+case("C82", "Urdu ZWNJ compound ingredient: wheat (gandum)", ["گندم\u200cروٹی"], ["gluten"], "DANGER", matches=[("gluten", "گندم")])
+case("C83", "Urdu comma-separated ingredients: wheat (gandum) with Urdu punctuation", ["چاول، گندم۔"], ["gluten"], "DANGER", matches=[("gluten", "گندم")])
+case("C84", "direct name: wheat is gluten", ["wheat"], ["gluten"], "DANGER", matches=[("gluten", "wheat")])
 
 out = Path(__file__).with_name("cases.json")
 out.write_text(json.dumps({"version": 1, "count": len(cases), "cases": cases}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

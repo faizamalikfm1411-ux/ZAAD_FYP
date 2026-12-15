@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 80,
+  "count": 84,
   "cases": [
     {
       "id": "C01",
@@ -522,6 +522,10 @@
           [
             "gluten",
             "flour"
+          ],
+          [
+            "gluten",
+            "wheat"
           ]
         ],
         "traces": [],
@@ -2141,6 +2145,10 @@
           [
             "gluten",
             "atta"
+          ],
+          [
+            "gluten",
+            "wheat"
           ]
         ],
         "traces": [],
@@ -2240,6 +2248,118 @@
         "reasons": [
           "missing_ingredients"
         ]
+      }
+    },
+    {
+      "id": "C81",
+      "description": "Urdu ingredient: wheat (gandum) is gluten",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "گندم"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "گندم"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C82",
+      "description": "Urdu ZWNJ compound ingredient: wheat (gandum)",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "گندم‌روٹی"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "گندم"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C83",
+      "description": "Urdu comma-separated ingredients: wheat (gandum) with Urdu punctuation",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "چاول، گندم۔"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "گندم"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C84",
+      "description": "direct name: wheat is gluten",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "wheat"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "wheat"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
       }
     }
   ]

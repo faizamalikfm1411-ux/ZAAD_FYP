@@ -15,15 +15,20 @@ FRESH, OLD = "2026-11-20T10:00:00Z", "2026-09-01T10:00:00Z"
 
 DISHES = {
     "d1": {"id": "d1", "nameEn": "Chicken Biryani", "ingredients": ["basmati rice", "chicken", "yogurt", "ghee", "onion"],
+           "ingredientsUr": ["باسمتی چاول", "چکن", "دہی", "گھی", "پیاز"],
            "allergens": ["dairy"], "traces": [], "calories": 650, "protein": 32, "carbs": 80, "fat": 22, "sugar": 4, "updatedAt": FRESH},
-    "d2": {"id": "d2", "nameEn": "Seekh Kebab", "ingredients": ["beef mince", "onion", "spices"], "allergens": [],
+    "d2": {"id": "d2", "nameEn": "Seekh Kebab", "ingredients": ["beef mince", "onion", "spices"],
+           "ingredientsUr": ["بیف قیمہ", "پیاز", "مصالحے"], "allergens": [],
            "traces": [{"allergenId": "nuts", "flag": "shared_kitchen"}], "calories": 320, "protein": 28, "carbs": 5, "fat": 20, "sugar": 1, "updatedAt": FRESH},
     "d3": {"id": "d3", "nameEn": "Gulab Jamun", "ingredients": ["milk powder", "flour", "ghee", "sugar syrup"],
+           "ingredientsUr": ["خشک دودھ", "آٹا", "گھی", "شیرہ"],
            "allergens": ["dairy", "gluten"], "traces": [], "calories": 400, "protein": 6, "carbs": 62, "fat": 15, "sugar": 45, "updatedAt": FRESH},
     "d4": {"id": "d4", "nameEn": "Chicken Burger", "ingredients": ["bun (flour, sesame)", "chicken patty", "mayonnaise", "lettuce"],
+           "ingredientsUr": ["بن (آٹا، تل)", "چکن پیٹی", "مایونیز", "سلاد پتہ"],
            "allergens": ["gluten", "sesame", "eggs"], "traces": [{"allergenId": "gluten", "flag": "shared_fryer"}],
            "calories": 720, "protein": 30, "carbs": 60, "fat": 38, "sugar": 8, "updatedAt": FRESH},
-    "d5": {"id": "d5", "nameEn": "Fruit Chaat", "ingredients": ["apple", "banana", "chaat masala"], "allergens": [], "traces": [],
+    "d5": {"id": "d5", "nameEn": "Fruit Chaat", "ingredients": ["apple", "banana", "chaat masala"],
+           "ingredientsUr": ["سیب", "کیلا", "چاٹ مصالحہ"], "allergens": [], "traces": [],
            "calories": 150, "protein": 2, "carbs": 35, "fat": 1, "sugar": 25, "updatedAt": OLD},
 }
 PROFILES = {

@@ -21,12 +21,19 @@ def now():
 
 def make_dish(dish_id="d1", ingredients=None, ingredients_ur=None, allergens=None, state="live",
               updated=None, trace_flags=None):
+    ing = ingredients if ingredients is not None else ["rice"]
+    if ingredients_ur is not None:
+        ing_ur = ingredients_ur
+    elif ingredients is None:
+        ing_ur = ["چاول"]
+    else:
+        ing_ur = ["اجزاء"] * len(ing)
     return Dish(
         id=dish_id,
         name=LocalizedText(en="Dish", ur="x"),
         description=LocalizedText(en="Text", ur="x"),
-        ingredients=ingredients if ingredients is not None else ["rice"],
-        ingredients_ur=ingredients_ur if ingredients_ur is not None else [],
+        ingredients=ing,
+        ingredients_ur=ing_ur,
         allergen_ids=allergens or [],
         trace_flags=trace_flags or [],
         nutrition=Nutrition(calories_kcal=400, protein_g=10, carbs_g=50,
@@ -292,7 +299,7 @@ def test_valid_rules_load_and_evaluate_normally(api):
     headers = login_headers(api)
     stores.upsert_dish(make_dish())
     rules = deps.get_rules()
-    assert rules["rulesVersion"] == "0.5.0"
+    assert rules["rulesVersion"] == "0.6.0"
     r = check(api, headers)
     assert r.status_code == 200
     assert r.json()["status"] == "SAFE"
@@ -483,3 +490,142 @@ def test_bilingual_parallel_english_ingredient_marked_danger_when_urdu_matches(a
     assert risks["white sauce"]["risk"] == "DANGER"
     assert "dairy" in risks["white sauce"]["allergenIds"]
     assert risks["rice"]["risk"] == "SAFE"
+
+
+@pytest.mark.parametrize("ur_value", [None, []], ids=["null-ur", "empty-ur"])
+def test_live_dish_with_empty_or_null_urdu_ingredients_returns_unavailable(api, monkeypatch, ur_value):
+    headers = login_headers(api)
+    dish = {
+        "id": "missing-ur",
+        "ingredients": ["rice"],
+        "ingredientsUr": ur_value,
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "missing-ur").json()
+    assert body["status"] == "UNAVAILABLE"
+    assert "missing_ingredients" in body["reasons"]
+
+
+def test_live_dish_with_omitted_urdu_ingredients_returns_unavailable(api, monkeypatch):
+    headers = login_headers(api)
+    dish = {
+        "id": "omitted-ur",
+        "ingredients": ["rice"],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "omitted-ur").json()
+    assert body["status"] == "UNAVAILABLE"
+    assert "missing_ingredients" in body["reasons"]
+
+
+def test_live_dish_missing_urdu_with_empty_profile_never_safe(api, monkeypatch):
+    headers = login_headers(api, with_profile=False)
+    api.put(
+        "/profile",
+        headers=headers,
+        json={"allergenIds": [], "calorieGoal": 2000, "dietType": "maintenance", "language": "en"},
+    )
+    dish = {
+        "id": "empty-ur-empty-prof",
+        "ingredients": ["rice"],
+        "ingredientsUr": [],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "empty-ur-empty-prof").json()
+    assert body["status"] == "UNAVAILABLE"
+    assert "missing_ingredients" in body["reasons"]
+
+
+@pytest.mark.parametrize("ur_value", [[], None, "malformed"], ids=["empty-ur", "null-ur", "malformed-ur"])
+def test_english_match_with_missing_or_malformed_urdu_stays_danger(api, monkeypatch, ur_value):
+    headers = login_headers(api)
+    dish = {
+        "id": "en-match-bad-ur",
+        "ingredients": ["milk"],
+        "ingredientsUr": ur_value,
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "en-match-bad-ur").json()
+    assert body["status"] == "DANGER"
+    assert any(m["allergenId"] == "dairy" for m in body["matches"])
+
+
+@pytest.mark.parametrize("en_value", [[], None, "malformed"], ids=["empty-en", "null-en", "malformed-en"])
+def test_urdu_match_with_missing_or_malformed_english_stays_danger(api, monkeypatch, en_value):
+    headers = login_headers(api)
+    dish = {
+        "id": "ur-match-bad-en",
+        "ingredients": en_value,
+        "ingredientsUr": ["دودھ"],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "ur-match-bad-en").json()
+    assert body["status"] == "DANGER"
+    assert any(m["allergenId"] == "dairy" for m in body["matches"])
+
+
+@pytest.mark.parametrize(
+    "urdu_ing",
+    ["گندم", "گندم\u200cروٹی", "چاول، گندم۔"],
+    ids=["gandum-exact", "gandum-zwnj", "gandum-punct"],
+)
+def test_urdu_gandum_gluten_variants_return_danger(api, urdu_ing):
+    headers = login_headers(api, with_profile=False)
+    api.put(
+        "/profile",
+        headers=headers,
+        json={"allergenIds": ["gluten"], "calorieGoal": 2000, "dietType": "maintenance", "language": "en"},
+    )
+    stores.upsert_dish(
+        make_dish(
+            dish_id="gandum-dish",
+            ingredients=["roti"],
+            ingredients_ur=[urdu_ing],
+        )
+    )
+    body = check(api, headers, "gandum-dish").json()
+    assert body["status"] == "DANGER"
+    assert any(m["allergenId"] == "gluten" and m["term"] == "گندم" for m in body["matches"])
+    risks = {i["ingredient"]: i for i in body["ingredients"]}
+    assert risks[urdu_ing]["risk"] == "DANGER"
+    assert risks["roti"]["risk"] == "DANGER"

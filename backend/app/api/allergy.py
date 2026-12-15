@@ -82,39 +82,43 @@ def allergy_check(body: AllergyCheckRequest,
                    "traces": traces, "dataStatus": deps.data_status(dish, now)}
     result = evaluate_dish(engine_dish, engine_profile, rules)
 
+    raw_en = dish.get("ingredients")
     ur_ingredients = dish.get("ingredientsUr")
-    if ur_ingredients is not None:
-        reasons = set(result["reasons"])
-        matches = list(result["matches"])
-        seen = {(m["allergenId"], m["term"], m["ingredient"]) for m in matches}
-        if not isinstance(ur_ingredients, list):
-            reasons.add("invalid_dish_data")
-        else:
-            valid_ur = []
-            for item in ur_ingredients:
-                if isinstance(item, str) and _norm(item):
-                    valid_ur.append(item)
-                else:
-                    reasons.add("invalid_dish_data")
-            if valid_ur:
-                ur_result = evaluate_dish(
-                    {"ingredients": valid_ur, "allergens": [], "traces": [], "dataStatus": engine_dish["dataStatus"]},
-                    engine_profile,
-                    rules,
-                )
-                reasons.update(ur_result["reasons"])
-                for m in ur_result["matches"]:
-                    key = (m["allergenId"], m["term"], m["ingredient"])
-                    if key not in seen:
-                        seen.add(key)
-                        matches.append(m)
-        if matches:
-            result = _result(rules, "DANGER", "confirmed_match", matches, result["traces"], reasons)
-        elif reasons:
-            result = _result(rules, "UNAVAILABLE", "data_missing_stale_or_unverified", [], result["traces"], reasons)
-        elif result["traces"]:
-            result = _result(rules, "CAUTION", "trace_or_cross_contact_flag", [], result["traces"], reasons)
-        else:
-            result = _result(rules, "SAFE", "no_match_no_trace", [], [], reasons)
+    reasons = set(result["reasons"])
+    matches = list(result["matches"])
+    seen = {(m["allergenId"], m["term"], m["ingredient"]) for m in matches}
+    if raw_en is not None and not isinstance(raw_en, list):
+        reasons.add("invalid_dish_data")
+    if ur_ingredients is None or (isinstance(ur_ingredients, list) and len(ur_ingredients) == 0):
+        reasons.add("missing_ingredients")
+    elif not isinstance(ur_ingredients, list):
+        reasons.add("invalid_dish_data")
+    else:
+        valid_ur = []
+        for item in ur_ingredients:
+            if isinstance(item, str) and _norm(item):
+                valid_ur.append(item)
+            else:
+                reasons.add("invalid_dish_data")
+        if valid_ur:
+            ur_result = evaluate_dish(
+                {"ingredients": valid_ur, "allergens": [], "traces": [], "dataStatus": engine_dish["dataStatus"]},
+                engine_profile,
+                rules,
+            )
+            reasons.update(ur_result["reasons"])
+            for m in ur_result["matches"]:
+                key = (m["allergenId"], m["term"], m["ingredient"])
+                if key not in seen:
+                    seen.add(key)
+                    matches.append(m)
+    if matches:
+        result = _result(rules, "DANGER", "confirmed_match", matches, result["traces"], reasons)
+    elif reasons:
+        result = _result(rules, "UNAVAILABLE", "data_missing_stale_or_unverified", [], result["traces"], reasons)
+    elif result["traces"]:
+        result = _result(rules, "CAUTION", "trace_or_cross_contact_flag", [], result["traces"], reasons)
+    else:
+        result = _result(rules, "SAFE", "no_match_no_trace", [], [], reasons)
 
     return {"dishId": body.dishId, **result, "ingredients": _ingredient_risks(dish, result["matches"])}

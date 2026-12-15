@@ -1,7 +1,7 @@
 # ZAAD Canonical Backend Reference
 
 **Branch / Baseline:** `integration/canonical-backend` (branched from `origin/main` at `032fc2b`, synced with `origin/main` at `75c06d2`)
-**Canonical Safety Rules:** `shared/rules/safety-rules.json` **`v0.5.0`** (`80` shared test cases, from commit `0c28683`)
+**Canonical Safety Rules:** `shared/rules/safety-rules.json` **`v0.6.0`** (`84` shared test cases, updated from `v0.5.0`)
 
 ---
 
@@ -38,13 +38,13 @@ backend/
     ...
 shared/
   rules/
-    safety-rules.json         # Single authoritative rules file (v0.5.0)
+    safety-rules.json         # Single authoritative rules file (v0.6.0)
     safety-rules.schema.json
     validate_rules.py
     test_rules.py
     test-cases/
       build_cases.py
-      cases.json              # 80 shared Guardian cases (C01-C80)
+      cases.json              # 84 shared Guardian cases (C01-C84)
 ```
 
 ### Import Conventions
@@ -61,9 +61,14 @@ All backend code and tests run with `backend/` as the Python root (for example v
 
 ---
 
-## 2. Safety Rules `v0.5.0` (Changes from `v0.4.0`)
+## 2. Safety Rules `v0.6.0` (Changes from `v0.4.0` / `v0.5.0`)
 
-Upgraded from `v0.4.0` (`68` cases, `57` names) to **`v0.5.0`** (`80` cases, `60` names) from commit `0c28683` (`S3-KF-14`):
+Upgraded to **`v0.6.0`** (`84` cases, `61` names):
+
+- **Team-approved `v0.6.0` additions (on top of `v0.5.0`):**
+  - `gluten`: added `directNames: ["wheat"]` and Urdu `"wheat": "گندم"` (retaining `"آٹا"` and all existing terms), plus shared cases **`C81`–`C84`** (`گندم`, ZWNJ `گندم\u200cروٹی`, Urdu punctuation `چاول، گندم۔`, and English `wheat`).
+  - Bilingual completeness policy (`backend/app/api/allergy.py`): a live dish with missing, null, or empty `ingredientsUr` returns **`UNAVAILABLE`** (`reasons` includes `"missing_ingredients"`) unless a confirmed allergen match produces **`DANGER`** (`DANGER > UNAVAILABLE > CAUTION > SAFE`).
+- **Earlier `v0.5.0` changes from `v0.4.0` (`68` -> `80` cases, `57` -> `60` names, commit `0c28683`):**
 
 - **New direct names & Urdu `namesUr` in `shared/rules/safety-rules.json`:**
   - `shellfish`: added `directNames: ["prawn", "crab"]` and Urdu `"prawn": "جھینگا"`, `"crab": "کیکڑا"`.
@@ -189,7 +194,7 @@ The following components are **not** included in `integration/canonical-backend`
 
 Neither TypeScript engine v0.5.0 parity mirror is complete on `main` yet (tracked under `S2-HM-10`). Before merging them to `main`:
 
-1. **Adapt or replace frontend rules consumer for `v0.5.0`:** `frontend/src/safety/allergen-engine/index.ts` expects `{ allergens, hiddenNames, traceWords }`, which differs in structure from `shared/rules/safety-rules.json` (`v0.5.0`). Adapt or replace the frontend rules consumer rather than blindly copying `safety-rules.json` over `frontend/src/data/rules.json` (currently an ad-hoc 11-allergen subset without `rulesVersion`).
+1. **Adapt or replace frontend rules consumer for `v0.6.0`:** `frontend/src/safety/allergen-engine/index.ts` expects `{ allergens, hiddenNames, traceWords }`, which differs in structure from `shared/rules/safety-rules.json` (`v0.6.0`). Adapt or replace the frontend rules consumer rather than blindly copying `safety-rules.json` over `frontend/src/data/rules.json` (currently an ad-hoc 11-allergen subset without `rulesVersion`).
 2. **Match Python `0c28683` Urdu normalization in `frontend/src/safety/allergen-engine/index.ts`:**
    - Replace ZWNJ (`\u200c`) with a space in `norm()` (`text.replace(/\u200c/g, ' ').trim().toLowerCase().replace(/\s+/g, ' ')`) so **`C74`** passes.
    - Replace `\\u0600-\\u06FF` with `UR_WORD = '\\u0610-\\u061A\\u0620-\\u065F\\u066E-\\u06D3\\u06D5-\\u06FF'` in `buildTermIndex()` so Urdu punctuation (`، ؛ ؟ ۔`) acts as a word boundary and **`C75`** passes.
@@ -198,12 +203,12 @@ Neither TypeScript engine v0.5.0 parity mirror is complete on `main` yet (tracke
 4. **Return `UNAVAILABLE` (`reasons: ['unverified_data']`) for non-matching draft/stale dishes:**
    - Add a frontend `dataStatus(dish, now)` helper mirroring `backend/app/api/deps.py:data_status()` (returning `'unverified'` for malformed dishes, `lifecycleState !== 'live'`, missing/invalid `updatedAt`, or future `updatedAt > now + 1 day`; `'stale'` when older than 30 days; else `'verified'`), keeping `DANGER > UNAVAILABLE` precedence when an allergen matches.
    - Retire legacy `frontend/src/safety/dishSafety.ts` (which now maps `DATA_UNAVAILABLE` to `UNAVAILABLE` for missing/empty inputs, but still lacks `lifecycleState`/staleness checks and `v0.5.0` Urdu/rules parity).
-5. **Run Vitest dual-runner:** Verify `npx vitest run` passes all **80** shared cases (`C01`–`C80`, including `C46` = `DANGER`, `C74`, `C75`) plus unit tests for unknown `traceFlags` with `allergens: []` and `lifecycleState: 'draft'`. (`calorie-engine/index.ts` needs no `v0.5.0` rules change.)
+5. **Run Vitest dual-runner:** Verify `npx vitest run` passes all **84** shared cases (`C01`–`C84`, including `C46` = `DANGER`, `C74`, `C75`, `C81`–`C84`) plus unit tests for unknown `traceFlags` with `allergens: []`, `lifecycleState: 'draft'`, and missing/empty `ingredientsUr` (`UNAVAILABLE` unless matched -> `DANGER`). (`calorie-engine/index.ts` needs no `v0.6.0` rules change.)
 
-### Open Bilingual & Vocabulary Notes
+### Resolved Bilingual & Vocabulary Decisions
 - **Bilingual ingredient-risk sync (`backend/app/api/allergy.py`):** When `ingredients` and `ingredientsUr` have equal non-zero length, `_ingredient_risks()` marks both parallel entries `DANGER` with the union of matched `allergenIds` so an English ingredient is never shown as `SAFE` when its Urdu counterpart triggered `DANGER`.
-- **Empty `ingredients_ur` lifecycle policy (open decision):** `backend/app/schemas.py` (`Dish`) and `backend/seed/dishes.test.json` currently allow `ingredients_ur: []`; requiring non-empty `ingredients_ur` for `live` dishes requires a team-lead lifecycle/schema decision before changing `data_status()` or `Dish`.
-- **Shared Guardian vocabulary gap (`گندم` vs `آٹا`):** In frozen `shared/rules/safety-rules.json` (`v0.5.0`), `gluten` includes `"آٹا"` (`DANGER`) and `"ڈیورم گندم"` but not bare `"گندم"` (returns `SAFE`). Updating `safety-rules.json` requires Khansa Farooq's approval.
+- **Empty `ingredients_ur` lifecycle policy (approved):** `backend/app/schemas.py` (`Dish`) and `backend/seed/dishes.test.json` still allow `ingredients_ur: []` on `draft` fixtures, while `POST /allergy/check` (`backend/app/api/allergy.py`) enforces that missing/empty `ingredientsUr` on a live dish returns **`UNAVAILABLE`** (`"missing_ingredients"`) unless a confirmed allergen match produces **`DANGER`**.
+- **Shared Guardian vocabulary (`گندم` + `wheat`):** `shared/rules/safety-rules.json` (`v0.6.0`) includes `"wheat"` in `gluten.directNames` and `"wheat": "گندم"` in `gluten.namesUr`, retaining `"آٹا"` and all existing terms.
 
 ---
 
