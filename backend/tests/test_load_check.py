@@ -41,6 +41,7 @@ def make_transport(fail_path: str | None = None):
         if request.url.path == "/health":
             return httpx.Response(200, json={"status": "ok"})
         if request.url.path == "/models/biryani.glb":
+            assert "authorization" not in {k.lower() for k in request.headers.keys()}
             return httpx.Response(200, content=b"glb-bytes")
         if request.headers.get("Authorization") != "Bearer secret-jwt-should-never-print":
             return httpx.Response(401, json={"detail": "Not authenticated"})
@@ -57,10 +58,22 @@ def make_transport(fail_path: str | None = None):
     return httpx.MockTransport(handler), counts
 
 
-def test_validate_staging_url_requires_explicit_https_non_local_url():
+def test_validate_staging_url_requires_allowlisted_https_without_credentials():
     assert validate_staging_url("https://zaad-api.onrender.com/") == "https://zaad-api.onrender.com"
-    for bad in ("", "http://zaad-api.onrender.com", "http://localhost:8000", "https://localhost:8000", "https://127.0.0.1:8000", "zaad-api.onrender.com"):
-        with pytest.raises(ValueError, match="https"):
+    for bad in (
+        "",
+        "http://zaad-api.onrender.com",
+        "http://localhost:8000",
+        "https://localhost:8000",
+        "https://127.0.0.1:8000",
+        "zaad-api.onrender.com",
+        "https://prod.example.com",
+        "https://zaad-api.onrender.com.evil.com",
+        "https://evil-zaad-api.onrender.com",
+        "https://user:pass@zaad-api.onrender.com",
+        "https://token@zaad-api.onrender.com",
+    ):
+        with pytest.raises(ValueError):
             validate_staging_url(bad)
 
 
@@ -97,14 +110,14 @@ def test_five_concurrent_users_complete_all_extended_steps_with_zero_errors_and_
     transport, counts = make_transport()
     report_file = tmp_path / "perf-sheet.md"
     cfg = LoadConfig(
-        base_url="https://staging-mock.example.invalid",
+        base_url="https://zaad-api.onrender.com",
         email="tester@example.invalid",
         password="test-password",
         users=5,
         rounds=4,
         steps=build_steps(
             dish_id="test-slice-yogurt-curry",
-            model_url="https://staging-mock.example.invalid/models/biryani.glb",
+            model_url="https://cdn.example.invalid/models/biryani.glb",
             aria_message="ہلکی ڈش",
             language="ur",
             include_intake=True,
@@ -136,7 +149,7 @@ def test_five_concurrent_users_complete_all_extended_steps_with_zero_errors_and_
 def test_concurrency_capped_at_five_users():
     assert MAX_USERS == 5
     cfg = LoadConfig(
-        base_url="https://staging-mock.example.invalid",
+        base_url="https://zaad-api.onrender.com",
         email="tester@example.invalid",
         password="test-password",
         users=6,
@@ -151,7 +164,7 @@ def test_concurrency_capped_at_five_users():
 def test_http_errors_mark_load_check_failed():
     transport, _ = make_transport(fail_path="/menu")
     cfg = LoadConfig(
-        base_url="https://staging-mock.example.invalid",
+        base_url="https://zaad-api.onrender.com",
         email="tester@example.invalid",
         password="test-password",
         users=3,
@@ -164,10 +177,33 @@ def test_http_errors_mark_load_check_failed():
     assert summary["errors"] == 6
 
 
+def test_redirect_to_unapproved_api_host_is_rejected():
+    def redirect_handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/auth/login":
+            return httpx.Response(200, json={"token": "secret-jwt", "profileComplete": True})
+        if request.url.path == "/menu":
+            return httpx.Response(302, headers={"Location": "https://unapproved.example.com/menu"})
+        return httpx.Response(200, json={"ok": True})
+
+    transport = httpx.MockTransport(redirect_handler)
+    cfg = LoadConfig(
+        base_url="https://zaad-api.onrender.com",
+        email="tester@example.invalid",
+        password="test-password",
+        users=1,
+        rounds=1,
+        steps=build_steps(),
+        skip_warmup=True,
+    )
+    summary = run_load_check(cfg, client_factory=lambda: httpx.Client(transport=transport))
+    assert summary["passed"] is False
+    assert summary["errors"] >= 1
+
+
 def test_budget_violation_marks_run_failed():
     transport, _ = make_transport()
     cfg = LoadConfig(
-        base_url="https://staging-mock.example.invalid",
+        base_url="https://zaad-api.onrender.com",
         email="tester@example.invalid",
         password="test-password",
         users=2,
@@ -193,7 +229,7 @@ def test_default_report_path_is_outside_repo():
 def test_config_from_env_parses_options():
     cfg = config_from_env(
         {
-            "API_BASE": "https://staging.example.invalid/",
+            "API_BASE": "https://zaad-api.onrender.com/",
             "LOAD_EMAIL": "a@example.invalid",
             "LOAD_PASSWORD": "password123",
             "LOAD_USERS": "5",
@@ -204,9 +240,27 @@ def test_config_from_env_parses_options():
             "LOAD_SKIP_WARMUP": "1",
         }
     )
-    assert cfg.base_url == "https://staging.example.invalid"
+    assert cfg.base_url == "https://zaad-api.onrender.com"
     assert cfg.users == 5 and cfg.rounds == 10 and cfg.skip_warmup is True
     assert cfg.build_version == "992cb76"
     assert cfg.dataset == "synthetic-staging-test"
     assert "GET /dishes/{dish_id}" in [s.name for s in cfg.steps]
     assert "POST /allergy/check" in [s.name for s in cfg.steps]
+
+
+def test_model_url_rejects_embedded_credentials_and_never_receives_auth_header():
+    with pytest.raises(ValueError):
+        build_steps(model_url="https://user:pass@cdn.example.invalid/model.glb")
+    transport, counts = make_transport()
+    cfg = LoadConfig(
+        base_url="https://zaad-api.onrender.com",
+        email="tester@example.invalid",
+        password="test-password",
+        users=1,
+        rounds=1,
+        steps=build_steps(model_url="https://cdn.example.invalid/models/biryani.glb"),
+        skip_warmup=True,
+    )
+    summary = run_load_check(cfg, client_factory=lambda: httpx.Client(transport=transport))
+    assert summary["passed"] is True
+    assert counts["GET /models/biryani.glb"] == 1

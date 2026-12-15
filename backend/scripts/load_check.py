@@ -44,6 +44,8 @@ MODEL_BUDGET_SECONDS = 2.0
 ARIA_BUDGET_SECONDS = 3.0  # SRS NFR-PERF-04 / FR-FBK-03
 PATHS = ("/health", "/menu", "/profile")
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "::1", "0.0.0.0"}
+# Intentional staging safeguard: only explicitly allowlisted staging API hosts may be targeted.
+ALLOWED_STAGING_HOSTS = frozenset({"zaad-api.onrender.com"})
 
 
 @dataclass(frozen=True)
@@ -75,13 +77,38 @@ def default_report_path() -> Path:
     return Path(tempfile.gettempdir()) / "zaad-perf-baseline.md"
 
 
-def validate_staging_url(url: str) -> str:
-    """Require an explicit non-local https:// staging URL."""
+def validate_asset_url(url: str) -> str:
+    """Require an explicit non-local https:// URL without embedded credentials for model assets."""
     cleaned = url.strip().rstrip("/")
     parsed = urlparse(cleaned)
     host = (parsed.hostname or "").lower()
-    if parsed.scheme != "https" or not host or host in _LOCAL_HOSTS:
-        raise ValueError("API_BASE must be an explicit non-local https:// URL (e.g. https://zaad-api.onrender.com).")
+    if (
+        parsed.scheme != "https"
+        or not host
+        or host in _LOCAL_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+    ):
+        raise ValueError("LOAD_MODEL_URL must be an explicit non-local https:// URL without embedded credentials.")
+    return cleaned
+
+
+def validate_staging_url(url: str) -> str:
+    """Require an allowlisted https:// staging API URL without embedded credentials."""
+    cleaned = url.strip().rstrip("/")
+    parsed = urlparse(cleaned)
+    host = (parsed.hostname or "").lower()
+    if (
+        parsed.scheme != "https"
+        or not host
+        or host not in ALLOWED_STAGING_HOSTS
+        or parsed.username is not None
+        or parsed.password is not None
+        or parsed.query
+        or parsed.fragment
+    ):
+        allowed = ", ".join(sorted(ALLOWED_STAGING_HOSTS))
+        raise ValueError(f"API_BASE must be an allowlisted https:// staging URL ({allowed}) without embedded credentials.")
     return cleaned
 
 
@@ -104,7 +131,7 @@ def build_steps(
     if include_intake:
         steps.append(Step("GET /intake/today", "GET", "/intake/today"))
     if model_url.strip():
-        clean_model = validate_staging_url(model_url)
+        clean_model = validate_asset_url(model_url)
         steps.append(Step("GET model", "GET", "", budget_s=MODEL_BUDGET_SECONDS, absolute_url=clean_model))
     if aria_message.strip():
         lang = language if language in ("en", "ur") else "en"
@@ -174,10 +201,12 @@ def run_one_user(
                 start = time.perf_counter()
                 try:
                     if step.method == "POST":
-                        resp = client.post(target, json=step.json_body, headers=req_headers)
+                        resp = client.post(target, json=step.json_body, headers=req_headers, follow_redirects=False)
                     else:
-                        resp = client.get(target, headers=req_headers)
-                    ok = resp.status_code < 400
+                        resp = client.get(target, headers=req_headers, follow_redirects=False)
+                    final_host = (resp.url.host or "").lower()
+                    host_ok = True if step.absolute_url else (final_host in ALLOWED_STAGING_HOSTS)
+                    ok = (200 <= resp.status_code < 300) and host_ok
                 except httpx.HTTPError:
                     ok = False
                 times[step.name].append(time.perf_counter() - start)
@@ -198,12 +227,14 @@ def run_load_check(
     if config.rounds < 1:
         raise ValueError("LOAD_ROUNDS must be a positive integer.")
 
-    factory = client_factory or (lambda: httpx.Client(timeout=config.timeout_s))
+    factory = client_factory or (lambda: httpx.Client(timeout=config.timeout_s, follow_redirects=False))
     warmup_s = None
     if not config.skip_warmup:
         start = time.perf_counter()
         with factory() as client:
-            client.get(config.base_url + "/health", timeout=120)
+            wresp = client.get(config.base_url + "/health", timeout=120, follow_redirects=False)
+            if not (200 <= wresp.status_code < 300) or (wresp.url.host or "").lower() not in ALLOWED_STAGING_HOSTS:
+                raise ValueError("Warm-up /health failed or redirected to an unapproved host.")
         warmup_s = time.perf_counter() - start
 
     with ThreadPoolExecutor(max_workers=config.users) as pool:
