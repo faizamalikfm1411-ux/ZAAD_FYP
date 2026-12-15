@@ -1,6 +1,6 @@
 # ZAAD Canonical Backend Reference
 
-**Branch / Baseline:** `integration/canonical-backend` (branched from `origin/main` at `032fc2b`)  
+**Branch / Baseline:** `integration/canonical-backend` (branched from `origin/main` at `032fc2b`, synced with `origin/main` at `75c06d2`)
 **Canonical Safety Rules:** `shared/rules/safety-rules.json` **`v0.5.0`** (`80` shared test cases, from commit `0c28683`)
 
 ---
@@ -12,7 +12,7 @@
 ```text
 backend/
   app/
-    api/          # FastAPI routers for Guardian (/allergy/check) and Intake (/intake/*) + deps.py
+    api/          # FastAPI routers for Guardian (/allergy/check), Intake (/intake/*), and Rules (/rules) + deps.py
     guardian/     # Deterministic Python Allergy Guardian engine (authoritative)
     health/       # Deterministic calorie & diet-flag engine
     llm/          # Provider-agnostic LLM abstraction layer (Gemini adapter + fake)
@@ -31,8 +31,9 @@ backend/
   scripts/
     seed_dishes.py
   seed/
-    dishes.test.json          # Default test-only seed fixture (draft, synthetic)
-    dishes.staging-test.json  # Non-default S3-KF-13 staging test fixture (synthetic)
+    dishes.test.json          # Default test-only dish seed fixture (draft, synthetic)
+    dishes.staging-test.json  # Non-default S3-KF-13 staging dish test fixture (synthetic)
+    demo_profile.test.json    # FR-MEM-07 demo profile fixture (from PR #70; non-dish)
   tests/
     ...
 shared/
@@ -51,7 +52,7 @@ shared/
 All backend code and tests run with `backend/` as the Python root (for example via `cd backend && python -m pytest -q`):
 
 - Use `from app import stores`
-- Use `from app.api import allergy_router, deps, intake_router`
+- Use `from app.api import allergy_router, deps, intake_router, rules_router`
 - Use `from app.guardian import evaluate_dish, load_default_rules`
 - Use `from app.health import IntakeError, confirm_consumed, evaluate_dish_budget, new_session, undo_consumed`
 - Use `from app.llm import ...`
@@ -102,7 +103,7 @@ Error handlers are registered in `backend/app/errors.py` via `register_error_han
 - **Unknown `trace_flags`:**
   - Known flat `trace_flags` (in `rules["traceFlags"]`) expand conservatively across the customer's declared allergens (`CAUTION` when user has allergens; `SAFE` when `allergens` is `[]`).
   - Any unknown `trace_flags` value fails closed to **`UNAVAILABLE`** with **`reasons: ["invalid_dish_data"]`** and `requiresStaffConfirmation: true`, **even when the customer's `allergens` list is `[]`**.
-  - `backend/tests/test_seed.py` verifies that every `trace_flags` value in every `backend/seed/*.json` file exists in `shared/rules/safety-rules.json`.
+  - `backend/tests/test_seed.py` verifies that every `trace_flags` value in every `backend/seed/dishes*.json` file exists in `shared/rules/safety-rules.json` (dish seed fixtures must follow the `dishes*.json` naming convention so non-dish fixtures like `demo_profile.test.json` are excluded).
 - **Malformed / unreadable MongoDB records:**
   - `stores.list_dishes()` logs and skips unreadable dish documents instead of crashing `/menu`.
   - `StoreDishes.get()` catches Pydantic `ValidationError` and returns a `malformed: True` record -> `UNAVAILABLE` (`reasons: ["unverified_data"]`) instead of HTTP 500.
@@ -137,7 +138,7 @@ python shared/rules/validate_rules.py
 # 2. Run shared rules loader and schema tests (41 tests)
 python -m pytest shared/rules -q
 
-# 3. Run backend tests (449 tests; set a test-only JWT_SECRET)
+# 3. Run backend tests (450 tests; set a test-only JWT_SECRET)
 cd backend
 $env:JWT_SECRET = "ci-test-secret-at-least-32-characters-long"
 python -m pytest -q
@@ -186,7 +187,7 @@ The following components are **not** included in `integration/canonical-backend`
 
 ## 9. TypeScript Parity To-Do List (for `feat/s2-fm-10-ts-dual-runner` & `feat/s2-kf-12-calorie-ts`)
 
-Neither TypeScript engine is merged onto `main` yet (`frontend/src/safety/` has `.gitkeep` placeholders and `frontend/src/data/rules.json` is `{}`). Before merging them to `main`:
+Neither TypeScript engine v0.5.0 parity mirror is complete on `main` yet (tracked under `S2-HM-10`). Before merging them to `main`:
 
 1. **Sync rules to `v0.5.0`:** Copy `shared/rules/safety-rules.json` (`v0.5.0`) into `frontend/src/data/rules.json` (currently `v0.4.0`).
 2. **Match Python `0c28683` Urdu normalization in `frontend/src/safety/allergen-engine/index.ts`:**

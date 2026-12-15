@@ -1,0 +1,63 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { useTranslation } from 'react-i18next'
+import Button from '../../ui/Button'
+import InputField from '../../ui/InputField'
+import Checkbox from '../../ui/Checkbox'
+import SocialButtons from './SocialButtons'
+import { useApp } from '../../app/AppState'
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Sign in. On success the route guard moves the user on (greeting or onboarding). */
+export default function SignInScreen() {
+  const { t } = useTranslation()
+  const { signIn } = useApp()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [remember, setRemember] = useState(true)
+  const [errors, setErrors] = useState<{ email?: string; password?: string; form?: string }>({})
+  const [busy, setBusy] = useState(false)
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    const next = {
+      email: EMAIL.test(email) ? undefined : t('errors.email'),
+      password: password ? undefined : t('errors.password'),
+    }
+    setErrors(next)
+    if (next.email || next.password) return
+    setBusy(true)
+    try {
+      await signIn(email, password)
+    } catch (err) {
+      setErrors({ form: err instanceof Error ? err.message : t('errors.generic') })
+      setBusy(false)
+    }
+  }
+
+  return (
+    <main className="screen auth">
+      <p className="t-h3 auth-brand">ZAAD</p>
+      <form className="auth-form" onSubmit={submit} noValidate>
+        <div className="stack-1">
+          <h1 className="t-h1">{t('auth.signInTitle')}</h1>
+          <p className="t-body text-secondary">{t('auth.signInBody')}</p>
+        </div>
+        <InputField label={t('auth.email')} type="email" autoComplete="email" placeholder={t('auth.emailPlaceholder')} value={email} onChange={(e) => setEmail(e.target.value)} error={errors.email} />
+        <InputField label={t('auth.password')} type="password" autoComplete="current-password" placeholder={t('auth.passwordPlaceholder')} value={password} onChange={(e) => setPassword(e.target.value)} error={errors.password} />
+        <div className="row-between">
+          <Checkbox label={t('auth.remember')} checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+          <Link to="/forgot-password" className="link t-label">{t('auth.forgot')}</Link>
+        </div>
+        {errors.form && <p className="form-error t-body-sm" role="alert">{errors.form}</p>}
+        <Button type="submit" block disabled={busy}>{busy ? t('common.loading') : t('auth.signIn')}</Button>
+        <p className="or-divider t-overline">{t('auth.or')}</p>
+        <SocialButtons mode="signIn" />
+      </form>
+      <p className="auth-footer t-body text-secondary">
+        {t('auth.noAccount')} <Link to="/signup" className="link t-label">{t('auth.signUp')}</Link>
+      </p>
+    </main>
+  )
+}
