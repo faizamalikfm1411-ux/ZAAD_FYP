@@ -4,3 +4,7 @@ node_modules/
 venv/
 __pycache__/
 .pytest_cache/
+backups/
+zaad_backups/
+*-backup-*/
+*.bak
