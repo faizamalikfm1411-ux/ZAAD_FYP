@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from app.guardian import evaluate_dish
-from app.guardian.engine import _norm
+from app.guardian.engine import _norm, _result
 
 from . import deps
 
@@ -20,7 +20,8 @@ class AllergyCheckRequest(BaseModel):
 
 def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
     out = []
-    for raw in dish.get("ingredients") or []:
+    combined = list(dish.get("ingredients") or []) + list(dish.get("ingredientsUr") or [])
+    for raw in combined:
         key = _norm(raw) if isinstance(raw, str) else ""
         ids = sorted({m["allergenId"] for m in matches if key and m["ingredient"] == key})
         out.append({"ingredient": raw, "risk": "DANGER" if ids else "SAFE", "allergenIds": ids})
@@ -57,4 +58,40 @@ def allergy_check(body: AllergyCheckRequest,
     engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
                    "traces": traces, "dataStatus": deps.data_status(dish, now)}
     result = evaluate_dish(engine_dish, engine_profile, rules)
+
+    ur_ingredients = dish.get("ingredientsUr")
+    if ur_ingredients is not None:
+        reasons = set(result["reasons"])
+        matches = list(result["matches"])
+        seen = {(m["allergenId"], m["term"], m["ingredient"]) for m in matches}
+        if not isinstance(ur_ingredients, list):
+            reasons.add("invalid_dish_data")
+        else:
+            valid_ur = []
+            for item in ur_ingredients:
+                if isinstance(item, str) and _norm(item):
+                    valid_ur.append(item)
+                else:
+                    reasons.add("invalid_dish_data")
+            if valid_ur:
+                ur_result = evaluate_dish(
+                    {"ingredients": valid_ur, "allergens": [], "traces": [], "dataStatus": engine_dish["dataStatus"]},
+                    engine_profile,
+                    rules,
+                )
+                reasons.update(ur_result["reasons"])
+                for m in ur_result["matches"]:
+                    key = (m["allergenId"], m["term"], m["ingredient"])
+                    if key not in seen:
+                        seen.add(key)
+                        matches.append(m)
+        if matches:
+            result = _result(rules, "DANGER", "confirmed_match", matches, result["traces"], reasons)
+        elif reasons:
+            result = _result(rules, "UNAVAILABLE", "data_missing_stale_or_unverified", [], result["traces"], reasons)
+        elif result["traces"]:
+            result = _result(rules, "CAUTION", "trace_or_cross_contact_flag", [], result["traces"], reasons)
+        else:
+            result = _result(rules, "SAFE", "no_match_no_trace", [], [], reasons)
+
     return {"dishId": body.dishId, **result, "ingredients": _ingredient_risks(dish, result["matches"])}

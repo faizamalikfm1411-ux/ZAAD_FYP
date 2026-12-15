@@ -19,13 +19,14 @@ def now():
     return datetime.now(timezone.utc)
 
 
-def make_dish(dish_id="d1", ingredients=None, allergens=None, state="live",
+def make_dish(dish_id="d1", ingredients=None, ingredients_ur=None, allergens=None, state="live",
               updated=None, trace_flags=None):
     return Dish(
         id=dish_id,
         name=LocalizedText(en="Dish", ur="x"),
         description=LocalizedText(en="Text", ur="x"),
         ingredients=ingredients if ingredients is not None else ["rice"],
+        ingredients_ur=ingredients_ur if ingredients_ur is not None else [],
         allergen_ids=allergens or [],
         trace_flags=trace_flags or [],
         nutrition=Nutrition(calories_kcal=400, protein_g=10, carbs_g=50,
@@ -302,3 +303,118 @@ def test_existing_routes_still_work(api):
     assert api.get("/health").status_code == 200
     assert api.get("/profile", headers=headers).status_code == 200
     assert api.get("/menu", headers=headers).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("allergen", "urdu_ing"),
+    [
+        ("dairy", "دودھ"),
+        ("gluten", "آٹا"),
+        ("nuts", "بادام"),
+    ],
+)
+def test_urdu_only_allergen_is_danger_with_matching_ingredient_risk(api, allergen, urdu_ing):
+    r = api.post("/auth/register", json={"email": f"ur-{allergen}@example.com", "password": PASSWORD})
+    headers = {"Authorization": f"Bearer {r.json()['token']}"}
+    prof = {**PROFILE, "allergenIds": [allergen]}
+    assert api.put("/profile", json=prof, headers=headers).status_code == 200
+
+    stores.upsert_dish(make_dish(dish_id=f"ur-{allergen}", ingredients=["rice", "spices"], ingredients_ur=["چاول", urdu_ing]))
+    res = check(api, headers, f"ur-{allergen}")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "DANGER"
+    assert body["blocked"] is True
+    assert any(m["allergenId"] == allergen for m in body["matches"])
+    risks = {i["ingredient"]: i for i in body["ingredients"]}
+    assert risks[urdu_ing]["risk"] == "DANGER"
+    assert allergen in risks[urdu_ing]["allergenIds"]
+
+
+def test_urdu_only_allergen_on_stale_and_draft_dish_remains_danger(api):
+    headers = login_headers(api)
+    stores.upsert_dish(
+        make_dish(
+            dish_id="stale-ur",
+            ingredients=["rice", "spices"],
+            ingredients_ur=["چاول", "دودھ"],
+            state="live",
+            updated=now() - timedelta(days=45),
+        )
+    )
+    stores.upsert_dish(
+        make_dish(
+            dish_id="draft-ur",
+            ingredients=["rice", "spices"],
+            ingredients_ur=["چاول", "دودھ"],
+            state="draft",
+        )
+    )
+    stale_body = check(api, headers, "stale-ur").json()
+    assert stale_body["status"] == "DANGER"
+    assert "stale_data" in stale_body["reasons"]
+
+    draft_body = check(api, headers, "draft-ur").json()
+    assert draft_body["status"] == "DANGER"
+    assert "unverified_data" in draft_body["reasons"]
+
+
+def test_empty_english_ingredients_with_safe_urdu_is_unavailable_not_safe(api, monkeypatch):
+    from tests import conftest
+
+    headers = login_headers(api)
+    dish = {
+        "id": "empty-en",
+        "ingredients": [],
+        "ingredientsUr": ["چاول"],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "empty-en").json()
+    assert body["status"] == "UNAVAILABLE"
+    assert "missing_ingredients" in body["reasons"]
+
+
+def test_empty_english_ingredients_with_urdu_allergen_is_danger(api, monkeypatch):
+    headers = login_headers(api)
+    dish = {
+        "id": "empty-en-ur-dairy",
+        "ingredients": [],
+        "ingredientsUr": ["دودھ"],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    body = check(api, headers, "empty-en-ur-dairy").json()
+    assert body["status"] == "DANGER"
+    assert "missing_ingredients" in body["reasons"]
+
+
+def test_malformed_urdu_ingredients_is_unavailable_not_safe(api):
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish(dish_id="bad-ur", ingredients=["rice"], ingredients_ur=[""]))
+    body = check(api, headers, "bad-ur").json()
+    assert body["status"] == "UNAVAILABLE"
+    assert "invalid_dish_data" in body["reasons"]
+
+
+def test_valid_bilingual_dish_without_matching_allergen_is_safe(api):
+    headers = login_headers(api)
+    stores.upsert_dish(make_dish(dish_id="safe-bi", ingredients=["rice", "chicken"], ingredients_ur=["چاول", "مرغی"]))
+    body = check(api, headers, "safe-bi").json()
+    assert body["status"] == "SAFE"
+    assert body["blocked"] is False
+    assert all(i["risk"] == "SAFE" for i in body["ingredients"])
