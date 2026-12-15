@@ -10,6 +10,7 @@ from app.config import settings
 from app.db import ping_db
 from app.errors import register_error_handlers
 from app.routes_auth import router as auth_router
+from app.routes_events import router as events_router
 from app.routes_menu import router as menu_router
 from app.routes_profile import router as profile_router
 
@@ -43,6 +44,7 @@ app.include_router(menu_router)
 app.include_router(allergy_router)
 app.include_router(intake_router)
 app.include_router(rules_router)
+app.include_router(events_router)
 
 
 @app.get("/health")

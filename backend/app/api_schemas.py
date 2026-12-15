@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 # Values the calorie engine accepts, as reported from Khansa's branch.
 # DRAFT: to be checked against SRS Table 4.7 before the contract freeze.
@@ -80,3 +80,23 @@ class DishOut(BaseModel):
 class MenuOut(BaseModel):
     updatedAt: datetime
     dishes: list[DishOut]
+
+
+EventType = Literal["viewed", "selected", "rejected", "consumed"]
+FallbackReason = Literal["timeout", "error", "offline"]
+
+
+class EventIn(BaseModel):
+    type: EventType
+    dishId: str = Field(min_length=1, max_length=100)
+    occurredAt: AwareDatetime
+
+
+class StoredOut(BaseModel):
+    stored: bool
+
+
+class FallbackLogIn(BaseModel):
+    reason: FallbackReason
+    endpoint: str = Field(min_length=1, max_length=200)
+    occurredAt: datetime
