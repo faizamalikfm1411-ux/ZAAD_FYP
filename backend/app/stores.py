@@ -23,8 +23,12 @@ def ensure_indexes() -> None:
 
 # ---- dishes ----
 
+def get_dish_raw(dish_id: str) -> dict | None:
+    return get_db().dishes.find_one({"id": dish_id}, {"_id": 0})
+
+
 def get_dish(dish_id: str) -> Dish | None:
-    doc = get_db().dishes.find_one({"id": dish_id}, {"_id": 0})
+    doc = get_dish_raw(dish_id)
     return Dish(**doc) if doc else None
 
 

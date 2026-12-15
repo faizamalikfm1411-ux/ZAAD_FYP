@@ -95,9 +95,23 @@ class StoreDishes:
         try:
             d = stores.get_dish(dish_id)
         except ValidationError:
-            # An unreadable record must never look SAFE.
-            return {"id": dish_id, "ingredients": [], "allergens": [], "traces": [],
-                    "updatedAt": None, "malformed": True}
+            # An unreadable record must never look SAFE, nor lose confirmed allergen evidence (DANGER > UNAVAILABLE).
+            raw = stores.get_dish_raw(dish_id)
+            if not isinstance(raw, dict):
+                return {"id": dish_id, "ingredients": [], "ingredientsUr": [], "allergens": [],
+                        "traces": [], "updatedAt": None, "malformed": True}
+            raw_traces = raw.get("traces", [])
+            raw_flags = raw.get("trace_flags") if "trace_flags" in raw else raw.get("traceFlags", [])
+            return {
+                "id": dish_id,
+                "ingredients": raw.get("ingredients"),
+                "ingredientsUr": raw.get("ingredients_ur") if "ingredients_ur" in raw else raw.get("ingredientsUr"),
+                "allergens": raw.get("allergen_ids") if "allergen_ids" in raw else raw.get("allergens", []),
+                "traceFlags": raw_flags if isinstance(raw_flags, list) else [],
+                "traces": raw_traces if isinstance(raw_traces, list) else [],
+                "updatedAt": None,
+                "malformed": True,
+            }
         return None if d is None else dish_to_engine(d)
 
 

@@ -63,13 +63,16 @@ def allergy_check(body: AllergyCheckRequest,
         raise HTTPException(status_code=404, detail="dish_not_found")
     profile = profiles.get(user_id)
     engine_profile = None if profile is None else {"allergens": profile.get("allergens")}
-    traces = list(dish.get("traces", []))
+    raw_traces = dish.get("traces", [])
+    traces = list(raw_traces) if isinstance(raw_traces, list) else []
     # Dish data carries flat trace flags (e.g. "shared_fryer"). SRS FR-ALG-05 does not say which allergen,
     # so a known flag applies to every allergen the customer declared (conservative; register #37),
     # while an unknown flag fails closed to UNAVAILABLE in evaluate_dish.
     known = {a["id"] for a in rules["allergens"]}
     known_flags = set(rules["traceFlags"])
-    for flag in dish.get("traceFlags", []):
+    raw_trace_flags = dish.get("traceFlags", [])
+    trace_flags = raw_trace_flags if isinstance(raw_trace_flags, list) else []
+    for flag in trace_flags:
         if flag not in known_flags:
             traces.append({"allergenId": "", "flag": flag})
         else:
@@ -85,6 +88,8 @@ def allergy_check(body: AllergyCheckRequest,
     raw_en = dish.get("ingredients")
     ur_ingredients = dish.get("ingredientsUr")
     reasons = set(result["reasons"])
+    if not isinstance(raw_traces, list) or not isinstance(raw_trace_flags, list):
+        reasons.add("invalid_dish_data")
     matches = list(result["matches"])
     seen = {(m["allergenId"], m["term"], m["ingredient"]) for m in matches}
     if raw_en is not None and not isinstance(raw_en, list):

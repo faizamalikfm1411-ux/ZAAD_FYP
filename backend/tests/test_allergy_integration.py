@@ -629,3 +629,73 @@ def test_urdu_gandum_gluten_variants_return_danger(api, urdu_ing):
     risks = {i["ingredient"]: i for i in body["ingredients"]}
     assert risks[urdu_ing]["risk"] == "DANGER"
     assert risks["roti"]["risk"] == "DANGER"
+
+
+def _raw_dish_doc(dish_id, **overrides):
+    doc = {
+        "id": dish_id,
+        "name": {"en": "Raw Dish", "ur": "خام ڈش"},
+        "description": {"en": "Raw synthetic dish", "ur": "ٹیسٹ"},
+        "ingredients": ["rice"],
+        "ingredients_ur": ["چاول"],
+        "allergen_ids": [],
+        "trace_flags": [],
+        "nutrition": {
+            "calories_kcal": 300,
+            "protein_g": 10,
+            "carbs_g": 40,
+            "fat_g": 8,
+            "fiber_g": 2,
+            "sugar_g": 1,
+        },
+        "category": "Pakistani Food",
+        "thumbnail_url": "https://example.com/t.jpg",
+        "poster_url": "https://example.com/p.jpg",
+        "glb_url": "https://example.com/m.glb",
+        "lifecycle_state": "live",
+        "updated_at": now(),
+    }
+    doc.update(overrides)
+    return doc
+
+
+@pytest.mark.parametrize(
+    ("dish_id", "overrides"),
+    [
+        ("raw-en-milk-null-ur", {"ingredients": ["milk"], "ingredients_ur": None}),
+        ("raw-en-milk-bad-ur", {"ingredients": ["milk"], "ingredients_ur": "not-a-list"}),
+        ("raw-ur-dairy-empty-en", {"ingredients": [], "ingredients_ur": ["دودھ"]}),
+        ("raw-ur-dairy-bad-en", {"ingredients": "not-a-list", "ingredients_ur": ["دودھ"]}),
+        ("raw-mixed-nonstring-en", {"ingredients": ["milk", 123], "ingredients_ur": ["چاول"]}),
+        ("raw-mixed-nonstring-ur", {"ingredients": ["rice"], "ingredients_ur": ["دودھ", 123]}),
+        ("raw-mismatched-len-match", {"ingredients": ["rice", "chicken"], "ingredients_ur": ["چاول", "مرغی", "دودھ"]}),
+    ],
+)
+def test_store_dishes_preserves_danger_on_malformed_mongo_record(api, db, dish_id, overrides):
+    headers = login_headers(api)
+    db.dishes.insert_one(_raw_dish_doc(dish_id, **overrides))
+    res = check(api, headers, dish_id)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "DANGER"
+    assert any(m["allergenId"] == "dairy" for m in body["matches"])
+
+
+@pytest.mark.parametrize(
+    ("dish_id", "overrides"),
+    [
+        ("raw-safe-null-ur", {"ingredients": ["rice"], "ingredients_ur": None}),
+        ("raw-safe-bad-ur", {"ingredients": ["rice"], "ingredients_ur": "not-a-list"}),
+        ("raw-safe-nonstring", {"ingredients": ["rice", 123], "ingredients_ur": ["چاول", "پانی"]}),
+        ("raw-safe-mismatch-len", {"ingredients": ["rice", "chicken"], "ingredients_ur": ["چاول"]}),
+    ],
+)
+def test_store_dishes_malformed_record_without_match_returns_unavailable(api, db, dish_id, overrides):
+    headers = login_headers(api)
+    db.dishes.insert_one(_raw_dish_doc(dish_id, **overrides))
+    res = check(api, headers, dish_id)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "UNAVAILABLE"
+    assert body["blocked"] is False
+    assert body["requiresStaffConfirmation"] is True
