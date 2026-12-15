@@ -47,9 +47,20 @@ def test_the_committed_test_seed_file_is_valid_and_marked_as_test_data(db):
     assert all(d.id.startswith("test-") for d in dishes)
 
 
+def test_seed_glob_selects_only_dish_json_files(tmp_path):
+    committed = {p.name for p in SEED_DIR.glob("dishes*.json")}
+    assert {"dishes.test.json", "dishes.staging-test.json"} <= committed
+    assert "demo_profile.test.json" not in committed
+
+    for name in ("dishes.demo.json", "dishes.staging-test.json", "demo_profile.test.json", "other.json"):
+        (tmp_path / name).write_text("[]", encoding="utf-8")
+    selected = sorted(p.name for p in tmp_path.glob("dishes*.json"))
+    assert selected == ["dishes.demo.json", "dishes.staging-test.json"]
+
+
 def test_all_seed_files_use_only_known_trace_flags_from_rules():
     known_flags = trace_flags()
-    seed_files = sorted(SEED_DIR.glob("*.json"))
+    seed_files = sorted(SEED_DIR.glob("dishes*.json"))
     assert seed_files, "expected at least one seed JSON file"
     for path in seed_files:
         raw = json.loads(path.read_text(encoding="utf-8"))
