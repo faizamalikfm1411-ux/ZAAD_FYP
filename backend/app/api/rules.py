@@ -1,11 +1,11 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 
-from app.guardian import load_default_rules
+from app.api import deps
 
 router = APIRouter(tags=["rules"])
 
 
 @router.get("/rules")
-def get_rules():
+def get_rules(loaded_rules: dict = Depends(deps.get_rules)):
     """Serve the canonical shared rules document to backend and browser clients."""
-    return load_default_rules()
+    return loaded_rules

@@ -129,7 +129,7 @@
 .dish-card-vertical .dish-image { position: relative; height: 124px; }
 .dish-card-horizontal { align-items: center; gap: var(--space-3); padding: var(--space-3); width: 100%; }
 .dish-card-horizontal .dish-image { width: 84px; height: 84px; flex-shrink: 0; border-radius: var(--radius-sm); overflow: hidden; }
-.dish-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dish-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; filter: contrast(1.03) saturate(1.04); }
 .dish-body { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3); flex: 1; min-width: 0; }
 .dish-card-horizontal .dish-body { padding: 0; }
 .dish-body p { margin: 0; }

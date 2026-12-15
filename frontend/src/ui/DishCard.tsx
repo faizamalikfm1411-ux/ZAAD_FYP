@@ -47,7 +47,7 @@ export default function DishCard({ dish, layout = 'vertical', favourite = false,
       )}
       {reason && <p className="dish-reason t-caption"><Icon src={icons.sparkle} size={14} className="text-accent" />{reason}</p>}
       <div className="dish-footer">
-        <p className={`dish-price t-price ${priceTone === 'neutral' ? 'is-neutral' : ''}`}>{formatPrice(dish.price, i18n.language)}</p>
+        {dish.price > 0 && <p className={`dish-price t-price ${priceTone === 'neutral' ? 'is-neutral' : ''}`}>{formatPrice(dish.price, i18n.language)}</p>}
         {layout === 'horizontal' && heart}
       </div>
     </div>

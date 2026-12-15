@@ -33,8 +33,13 @@ def load_default_rules() -> dict:
         return json.load(f)
 
 
+# Urdu word characters for boundaries: letters and marks only, excluding Urdu punctuation (، ؛ ؟ ۔)
+# which share the \u0600-\u06FF block and must act as word boundaries on comma-separated Urdu ingredients.
+_UR_WORD = "\u0610-\u061A\u0620-\u065F\u066E-\u06D3\u06D5-\u06FF"
+
+
 def _norm(text: str) -> str:
-    return re.sub(r"\s+", " ", text.strip().lower())
+    return re.sub(r"\s+", " ", text.replace("\u200c", " ").strip().lower())
 
 
 def _term_index(rules: dict) -> list[tuple[str, str, re.Pattern]]:
@@ -50,7 +55,7 @@ def _term_index(rules: dict) -> list[tuple[str, str, re.Pattern]]:
             out.append((t, a["id"], pat))
         for t in urdu:  # Urdu ingredient text (FR-ALG-11): whole token only, no plural rule
             t = _norm(t)
-            pat = re.compile(r"(?<![\u0600-\u06FF])" + re.escape(t).replace(r"\ ", r"\s+") + r"(?![\u0600-\u06FF])")
+            pat = re.compile(rf"(?<![{_UR_WORD}])" + re.escape(t).replace(r"\ ", r"\s+") + rf"(?![{_UR_WORD}])")
             out.append((t, a["id"], pat))
     out.sort(key=lambda x: (-len(x[0]), x[0], x[1]))
     return out

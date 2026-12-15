@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import Button from '../../ui/Button'
 import InputField from '../../ui/InputField'
 import AuthHero from './AuthHero'
-import { api } from '../../lib/api'
+import { api, isLiveApi } from '../../lib/api'
 import { asset } from '../../lib/asset'
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -30,6 +30,16 @@ export default function ForgotPasswordScreen() {
       setBusy(false)
     }
   }
+
+  if (isLiveApi) return (
+    <main className="screen auth">
+      <AuthHero image={asset('/dishes/pepperoni-pizza.png')} back="/signin" />
+      <section className="auth-form stack-2">
+        <h1 className="t-h2">{t('auth.forgotTitle')}</h1>
+        <p role="status">{t('auth.passwordServiceUnavailable')}</p>
+      </section>
+    </main>
+  )
 
   return (
     <main className="screen auth">

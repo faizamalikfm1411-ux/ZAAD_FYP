@@ -8,31 +8,33 @@ import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { BackButton, BudgetBar } from '../../ui/Controls'
 import IntakeSheet from './IntakeSheet'
-import { useApp, useUser } from '../../app/AppState'
-import { capitalise, dishName, formatList, formatNumber, formatPrice } from '../../lib/format'
-import { getDishSafety, matchingIngredients, safeAlternative } from '../../safety/dishSafety'
+import { useDishBudget } from './useDishBudget'
+import { useApp } from '../../app/AppState'
+import { capitalise, dishIngredients, dishName, formatIngredients, formatList, formatNumber, formatPrice } from '../../lib/format'
+import { matchingIngredients } from '../../safety/dishSafety'
 
-/** 05/06 Dish detail — SAFE and CAUTION show nutrition and actions; DANGER blocks the dish. */
+/** 05/06 Dish detail — SAFE and CAUTION show nutrition and actions; DANGER blocks the dish; CAUTION requires acknowledgement (NFR-UI-09). */
 export default function DishDetailScreen() {
   const { dishId } = useParams()
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const user = useUser()
-  const { menu, menuStatus, favourites, toggleFavourite, consumed } = useApp()
+  const { menu, menuStatus, safetyFor, reloadMenu, favourites, toggleFavourite } = useApp()
   const [sheet, setSheet] = useState(false)
+  const [ackDishId, setAckDishId] = useState<string | null>(null)
   const lang = i18n.language
+  const cautionAcknowledged = Boolean(dishId && ackDishId === dishId)
 
-  if (menuStatus !== 'ready') return <p className="splash">{t('common.loading')}</p>
   const dish = menu.find((d) => d.id === dishId)
+  const verdict = dish && safetyFor(dish)
+  const budget = useDishBudget(dish, verdict?.result === 'SAFE' || verdict?.result === 'CAUTION', sheet)
+  if (menuStatus === 'error') return <Button onClick={reloadMenu}>{t('common.retry')}</Button>
+  if (menuStatus !== 'ready') return <p className="splash">{t('common.loading')}</p>
   if (!dish) return <Navigate to="/home" replace />
-
-  const { result, matched } = getDishSafety(dish, user)
+  if (!verdict) return <p className="splash" role="status">{t('common.loading')}</p>
+  const { result, matched } = verdict
+  const canOpenActions = result === 'SAFE' || (result === 'CAUTION' && cautionAcknowledged)
   const name = dishName(dish, lang)
   const fav = favourites.includes(dish.id)
-  const goal = user.calorieGoal
-  const fits = consumed + dish.calories <= goal
-  const share = Math.round((dish.calories / goal) * 100)
-
   const favButton = (
     <button type="button" className={`icon-btn icon-btn-float ${fav ? 'is-fav' : ''}`} aria-pressed={fav} aria-label={fav ? t('favourites.remove', { name }) : t('favourites.add', { name })} onClick={() => toggleFavourite(dish.id)}>
       <Icon src={fav ? icons.heartFilled : icons.heart} size={20} mode={fav ? 'original' : 'tint'} />
@@ -48,7 +50,8 @@ export default function DishDetailScreen() {
   )
 
   if (result === 'DANGER') {
-    const alt = safeAlternative(dish, menu, user)
+    const eligible = menu.filter((item) => item.id !== dish.id && safetyFor(item)?.result === 'SAFE')
+    const alt = eligible.find((item) => item.category === dish.category) ?? eligible[0]
     const reasons = formatList(matched.map((a) => {
       const hits = matchingIngredients(dish, a)
       return hits.length ? `${t(`allergen.${a}`).toLowerCase()} (${hits.join(', ')})` : t(`allergen.${a}`).toLowerCase()
@@ -85,32 +88,46 @@ export default function DishDetailScreen() {
     )
   }
 
+  const localizedIngredients = dishIngredients(dish, lang)
+  const cautionDetail = lang.startsWith('ur')
+    ? localizedIngredients.find((i) => /آثار|مشترکہ|آمیزش/.test(i)) ?? t('safety.cautionGeneric')
+    : capitalise(dish.ingredients.find((i) => /may contain|traces|shared/i.test(i)) ?? t('safety.cautionGeneric'))
   const bannerMessage = result === 'SAFE'
     ? t('safety.safeMessage')
     : result === 'UNAVAILABLE'
     ? t('safety.unavailableMessage')
-    : t('safety.cautionMessage', { detail: capitalise(dish.ingredients.find((i) => /may contain|traces|shared/i.test(i)) ?? t('safety.cautionGeneric')) })
+    : t('safety.cautionMessage', { detail: cautionDetail })
 
   return (
     <main className="dish-screen">
       <div className="dish-hero">
         <img src={dish.image} alt="" />
         <div className="dish-hero-controls"><BackButton className="icon-btn-float" />{favButton}</div>
-        {dish.hasAR && (
-          <button type="button" className="ar-pill t-label" onClick={() => navigate(`/dish/${dish.id}/ar`)}>
+        {dish.hasAR && canOpenActions && (
+          <button type="button" className="ar-pill t-label" onClick={() => navigate(`/dish/${dish.id}/ar`, { state: { cautionAcknowledged } })}>
             <Icon src={icons.cube} size={16} />{t('dish.viewAR')}
           </button>
+        )}
+        {dish.hasAR && !canOpenActions && (
+          <span className="ar-pill is-off t-label"><Icon src={icons.cube} size={16} />{t('dish.arUnavailable')}</span>
         )}
       </div>
       <div className="dish-sheet">
         <div className="stack-2">
           <div className="row-between align-start">
             <h1 className="t-h2">{name}</h1>
-            <p className="t-h3 nowrap">{formatPrice(dish.price, lang)}</p>
+            {dish.price > 0 && <p className="t-h3 nowrap">{formatPrice(dish.price, lang)}</p>}
           </div>
           {meta}
         </div>
         <AllergenBanner result={result} message={bannerMessage} />
+        {result === 'UNAVAILABLE' && <Button variant="ghost" onClick={reloadMenu}>{t('common.retry')}</Button>}
+        {result === 'CAUTION' && !cautionAcknowledged && (
+          <div className="card stack-2" role="region" aria-label={t('safety.CAUTION')}>
+            <p className="t-body-sm text-secondary">{t('dish.cautionAckPrompt')}</p>
+            <Button variant="dark" onClick={() => setAckDishId(dish.id)}>{t('dish.understand')}</Button>
+          </div>
+        )}
 
         <section className="card stack-3">
           <h2 className="t-h4">{t('dish.nutrition')}</h2>
@@ -121,27 +138,39 @@ export default function DishDetailScreen() {
             <div><p className="t-h3">{t('dish.grams', { count: dish.fat })}</p><p className="t-caption text-secondary">{t('dish.fat')}</p></div>
           </div>
           <hr className="divider" />
-          <p className={`t-label icon-heading ${fits ? '' : 'text-error'}`}>
+        {budget ? <>
+          <p className={`t-label icon-heading ${budget.fits ? '' : 'text-error'}`}>
             <Icon src={icons.flameAccent} size={16} className="text-accent" />
-            {fits ? t('dish.fits', { share, goal: formatNumber(goal, lang) }) : t('dish.over', { kcal: formatNumber(consumed + dish.calories - goal, lang) })}
+            {budget.fits ? t('dish.fits', { share: Math.round(budget.added / budget.goal * 100), goal: formatNumber(budget.goal, lang) }) : t('dish.over', { kcal: formatNumber(-budget.left, lang) })}
           </p>
-          <BudgetBar consumed={consumed} adding={dish.calories} goal={goal} label={t('dish.budgetLabel')} />
+          <BudgetBar consumed={budget.consumed} adding={budget.added} goal={budget.goal} label={t('dish.budgetLabel')} />
           <div className="budget-legend t-caption text-secondary">
-            <span>{t('dish.legendEaten', { eaten: formatNumber(consumed, lang), dish: formatNumber(dish.calories, lang) })}</span>
-            <span>{t('dish.legendGoal', { goal: formatNumber(goal, lang) })}</span>
+            <span>{t('dish.legendEaten', { eaten: formatNumber(budget.consumed, lang), dish: formatNumber(budget.added, lang) })}</span>
+            <span>{t('dish.legendGoal', { goal: formatNumber(budget.goal, lang) })}</span>
           </div>
+        </> : <p role="status">{t(budget === undefined ? 'common.loading' : 'intake.unavailable')}</p>}
         </section>
 
         <section className="card stack-2">
           <h2 className="t-h4">{t('dish.ingredients')}</h2>
-          <p className="t-body text-secondary">{dish.ingredients.length ? dish.ingredients.map(capitalise).join(', ') : t('dish.noIngredients')}</p>
+          <p className="t-body text-secondary">{localizedIngredients.length ? formatIngredients(dish, lang) : t('dish.noIngredients')}</p>
         </section>
       </div>
       <div className="action-bar">
-        <Button variant="secondary" className="grow" onClick={() => setSheet(true)}>{t('dish.ate')}</Button>
-        {dish.hasAR && <Button variant="dark" className="grow" leading={<Icon src={icons.cube} size={18} />} onClick={() => navigate(`/dish/${dish.id}/ar`)}>{t('dish.viewAR')}</Button>}
+        {result === 'UNAVAILABLE' ? (
+          <Button variant="dark" className="grow" onClick={() => navigate('/home')}>{t('dish.findAnother')}</Button>
+        ) : (
+          <>
+            <Button variant="secondary" className="grow" disabled={!canOpenActions} onClick={() => setSheet(true)}>{t('dish.ate')}</Button>
+            {dish.hasAR && (
+              <Button variant="dark" className="grow" disabled={!canOpenActions} leading={<Icon src={icons.cube} size={18} />} onClick={() => navigate(`/dish/${dish.id}/ar`, { state: { cautionAcknowledged } })}>
+                {t('dish.viewAR')}
+              </Button>
+            )}
+          </>
+        )}
       </div>
-      <IntakeSheet dish={dish} open={sheet} onClose={() => setSheet(false)} />
+      <IntakeSheet key={dish.id} dish={dish} budget={budget} open={sheet && canOpenActions} onClose={() => setSheet(false)} />
     </main>
   )
 }

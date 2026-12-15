@@ -19,6 +19,17 @@ export function dishDescription(dish: Dish, lang: string) {
   return isUrdu(lang) ? dish.descriptionUr : dish.description
 }
 
+/** Localized ingredient list (SRS FR-MENU-20): shows Urdu ingredients when Urdu is active. */
+export function dishIngredients(dish: Dish, lang: string) {
+  if (isUrdu(lang) && dish.ingredientsUr?.length) return dish.ingredientsUr
+  return dish.ingredients
+}
+
+export function formatIngredients(dish: Dish, lang: string) {
+  const list = dishIngredients(dish, lang)
+  return isUrdu(lang) ? list.join('، ') : list.map(capitalise).join(', ')
+}
+
 /** "nuts, dairy and mustard" — a natural list in the current language (Urdu uses اور). */
 export function formatList(items: string[], lang: string) {
   try {

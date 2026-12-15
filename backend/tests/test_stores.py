@@ -25,7 +25,7 @@ def make_dish(dish_id="d1") -> Dish:
         allergen_ids=[],
         trace_flags=[],
         nutrition=Nutrition(
-            calories_kcal=500, protein_g=25, carbs_g=60, fat_g=15, sugar_g=3
+            calories_kcal=500, protein_g=25, carbs_g=60, fat_g=15, fiber_g=2, sugar_g=3
         ),
         category="Pakistani Food",
         thumbnail_url="t.png",
@@ -76,3 +76,18 @@ def test_duplicate_email_rejected():
     other = User(id="u2", email="a@B.com", password_hash="y", created_at=NOW)
     with pytest.raises(stores.DuplicateEmailError):
         stores.create_user(other)
+
+
+def test_ensure_indexes_creates_intake_unique_index(fake_db):
+    stores.ensure_indexes()
+    info = fake_db.intake.index_information()
+    assert any(
+        v.get("unique") and [k for k, _ in v["key"]] == ["user_id", "day"]
+        for v in info.values()
+    )
+
+
+def test_list_dishes_skips_unreadable_record(fake_db):
+    stores.upsert_dish(make_dish("good"))
+    fake_db.dishes.insert_one({"id": "broken"})
+    assert [d.id for d in stores.list_dishes()] == ["good"]

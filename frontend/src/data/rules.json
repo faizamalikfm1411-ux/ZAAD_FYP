@@ -1,11 +1,18 @@
 {
+  "rulesVersion": "0.5.0",
   "allergens": ["gluten", "nuts", "dairy", "eggs", "shellfish", "soy", "sesame", "fish", "sulfites", "mustard", "peanuts"],
   "hiddenNames": {
-    "peanuts": ["groundnut", "moongphali", "مونگ پھلی"],
-    "nuts": ["almond", "badam", "کاجو", "بادام"],
-    "dairy": ["milk", "butter", "ghee", "دودھ", "مکھن"],
-    "gluten": ["wheat", "flour", "آٹا", "گندم"],
-    "sesame": ["tahini", "til", "تل"]
+    "peanuts": ["groundnut", "moongphali", "monkey nut", "arachis oil", "مونگ پھلی", "مونگ پھلی کا تیل"],
+    "nuts": ["almond", "badam", "cashew", "pistachio", "walnut", "praline", "marzipan", "peanut", "groundnut", "monkey nut", "arachis oil", "hazelnut", "pecan", "nut", "کاجو", "بادام", "پستہ", "اخروٹ", "پرالین", "مارزیپن", "مونگ پھلی", "ہیزل نٹ", "پیکن"],
+    "dairy": ["milk", "butter", "ghee", "cream", "yogurt", "paneer", "cheese", "mozzarella", "cheddar", "parmesan", "casein", "caseinate", "whey", "lactose", "butterfat", "دودھ", "مکھن", "گھی", "کریم", "دہی", "پنیر", "کیسین", "لیکٹوز"],
+    "gluten": ["wheat", "flour", "bread", "bun", "pasta", "fettuccine", "penne", "semolina", "maida", "durum", "atta", "seitan", "malt", "آٹا", "گندم", "سوجی", "میدہ", "ڈبل روٹی", "مالٹ"],
+    "eggs": ["egg", "egg wash", "meringue", "albumin", "ovalbumin", "lysozyme", "mayonnaise", "انڈا", "انڈے", "مایونیز", "البومن"],
+    "shellfish": ["prawn", "prawn paste", "shrimp", "crab", "crab extract", "جھینگا", "کیکڑا"],
+    "soy": ["soybean", "soy lecithin", "edamame", "tofu", "soy sauce", "سویا", "سویا ساس", "ٹوفو"],
+    "sesame": ["tahini", "gingelly oil", "til", "تل", "تل کا تیل", "تحینی"],
+    "fish": ["fish sauce", "anchovy", "surimi", "مچھلی", "فش ساس", "اینکووی"],
+    "sulfites": ["sulphur dioxide", "sodium metabisulfite", "سلفائٹس", "سلفر ڈائی آکسائیڈ"],
+    "mustard": ["mustard seed", "mustard oil", "mustard paste", "سرسوں", "سرسوں کا تیل", "سرسوں کے بیج"]
   },
-  "traceWords": ["may contain", "traces", "shared equipment", "ممکنہ آمیزش", "آثار"]
+  "traceWords": ["may contain", "traces", "shared equipment", "shared fryer", "shared utensils", "shared kitchen", "ممکنہ آمیزش", "آثار"]
 }

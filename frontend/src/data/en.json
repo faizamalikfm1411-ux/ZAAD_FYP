@@ -34,6 +34,7 @@
   "category": { "all": "All", "pakistani": "Pakistani Food", "fast-food": "Fast Food", "desserts": "Desserts" },
   "filters": { "light": "Light (under 500 kcal)" },
   "auth": {
+    "passwordServiceUnavailable": "Password changes and resets are unavailable on this server.",
     "signInTitle": "Login to your account", "signInBody": "Welcome back — your next meal is a tap away",
     "signUpTitle": "Create your account", "signUpBody": "Sign up to order your favourite food from ZAAD",
     "fullName": "Full name", "namePlaceholder": "Enter full name",
@@ -43,7 +44,9 @@
     "signIn": "Sign in", "signUp": "Sign up", "createAccount": "Create an account", "or": "OR",
     "signInWith": "Sign in with {{provider}}", "signUpWith": "Sign up with {{provider}}",
     "provider": { "google": "Google", "facebook": "Facebook", "apple": "Apple" },
-    "socialSoon": "Social sign-in is coming soon. Please use your email for now.",
+    "socialSoon": "Email and Google sign-in are ready; Facebook and Apple sign-in are planned.",
+    "googleNeedsConfig": "Set VITE_GOOGLE_CLIENT_ID (frontend) and GOOGLE_CLIENT_ID (backend) to enable live Google OAuth.",
+    "googleFailed": "Google sign-in could not be completed. Try again or use email sign-in.",
     "noAccount": "Don't have an account?", "haveAccount": "Already have an account?",
     "forgotTitle": "Forgot password?", "forgotBody": "Enter the email linked to your account and we'll send you a one-time code.",
     "sendCode": "Send code", "noCode": "Didn't receive a code?", "resend": "Resend", "codeSent": "We sent a code to {{email}}.",
@@ -80,7 +83,8 @@
     "menuError": "We couldn't load the menu."
   },
   "voice": { "listening": "Listening…", "start": "Speak to ARIA", "stop": "Stop listening" },
-  "picks": {"emptyTitle": "No picks right now", "emptyBody": "No dish on the menu is free of your allergens and within today's calories. Ask ARIA for ideas.", "askAria": "Ask ARIA for something else"},
+  "picks": {
+    "unavailable": "Recommendations are currently unavailable.","emptyTitle": "No picks right now", "emptyBody": "No dish on the menu is free of your allergens and within today's calories. Ask ARIA for ideas.", "askAria": "Ask ARIA for something else"},
   "favourites": {
     "add": "Add {{name}} to favourites", "remove": "Remove {{name}} from favourites", "safe": "Safe for me",
     "insight": "You often pick {{category}} dishes. ARIA uses this to suggest what you'll like.",
@@ -88,7 +92,7 @@
   },
   "safety": {
     "SAFE": "SAFE", "CAUTION": "CAUTION", "DANGER": "DANGER", "UNAVAILABLE": "UNAVAILABLE",
-    "unavailableMessage": "We can't check this dish because the restaurant hasn't shared its ingredient list. Ask staff about allergens before you order.",
+    "unavailableMessage": "Guardian could not confirm the allergen status for this dish. Ask the restaurant staff before ordering.",
     "menuAdvisory": "Allergen results are advisory and based on the ingredients each restaurant lists. Always confirm allergens and cross-contact with restaurant staff.",
     "advisory": "Advisory only. Confirm allergens and cross-contact with restaurant staff.",
     "safeMessage": "No declared allergens found in this dish.",
@@ -104,25 +108,52 @@
     "legendEaten": "{{eaten}} eaten + {{dish}} this dish", "legendGoal": "{{goal}} kcal goal",
     "ingredients": "Ingredients", "noIngredients": "The restaurant hasn't shared the ingredients for this dish yet.", "ate": "I ate this",
     "hiddenBody": "This dish is hidden from your menu and can't be viewed in AR.",
-    "alternative": "ARIA suggests a safe alternative", "understand": "I understand", "viewAlternative": "View safe alternative"
+    "alternative": "ARIA suggests a safe alternative", "understand": "I understand", "viewAlternative": "View safe alternative",
+    "cautionAckPrompt": "Acknowledge this caution warning before opening 3D/AR or logging this dish.",
+    "findAnother": "Find another dish"
   },
   "intake": {
+    "unavailable": "Calorie evaluation is unavailable. Close and reopen to retry.",
+    "confirmError": "The server did not confirm this meal. Try again.",
+    "undoError": "The server did not confirm the undo. Try again.",
     "title": "Add to today's intake?", "body": "Only dishes you confirm are counted towards your daily goal.",
     "eaten": "Eaten today", "after": "After this", "left": "Left", "percent": "{{pct}}% of daily goal",
     "yes": "Yes, I ate this", "no": "Not yet", "added": "{{name}} added to today.", "undo": "Undo"
   },
   "ar": {
-    "mode": "Marker AR", "voice": "Read dish aloud", "safe": "SAFE — none of your allergens listed", "caution": "CAUTION — ask staff to confirm", "unavailable": "UNAVAILABLE — ask staff about allergens",
-    "nutrition": "Nutrition", "modelAlt": "3D model of {{name}}",
-    "fallback": "3D model not available yet — showing the dish photo."
+    "mode": "Marker AR", "mode1": "3D View", "mode2": "Marker AR", "modeSwitchLabel": "AR viewing mode",
+    "voice": "Read dish aloud", "safe": "Allergen check: SAFE", "caution": "Allergen check: CAUTION — confirm with staff", "unavailable": "Allergen check: UNAVAILABLE — ask staff",
+    "nutrition": "Nutrition", "modelAlt": "3D model of {{name}}", "controls": "3D zoom controls", "zoomIn": "Zoom in", "zoomOut": "Zoom out",
+    "loadingModel": "Loading 3D dish model…",
+    "fallback": "3D model not available yet — showing the dish photo.",
+    "mode2Title": "Place dish on your table (Mode 2)",
+    "mode2Intro": "Tap Start camera and point your phone at the printed ZAAD marker card on the table. Move closer or walk around to inspect the dish.",
+    "startCamera": "Start camera AR", "stopCamera": "Stop camera",
+    "startingCamera": "Opening camera and loading table tracker…",
+    "pointAtMarker": "Point camera at the printed ZAAD marker card on the table…",
+    "trackingActive": "Anchored on table: {{name}}",
+    "markerTimeout": "Marker card not found yet. Keep the card flat and well-lit, or switch to 3D View.",
+    "httpsRequired": "Mobile camera AR requires HTTPS. Open this app over an HTTPS link (or localhost) and try again.",
+    "targetMissing": "Could not reach the marker tracking file. Check your internet connection or use 3D View.",
+    "startFailed": "Camera AR couldn't start (permission denied or unsupported). Switched back to 3D View.",
+    "stopped": "Camera stopped.",
+    "printMarkerCard": "Open printable marker card (PDF)",
+    "switchToMode1": "Use 3D View",
+    "gestureHintMode1": "Mode 1 · Drag to rotate · Pinch or tap +/− to zoom",
+    "gestureHintMode2": "Mode 2 · Point camera at the flat printed marker card on the table",
+    "gestureHintMode2Tracking": "Mode 2 · Walk around the table · Drag to spin · Pinch to resize"
   },
   "scan": {
     "title": "Scan a dish", "body": "Point your camera at the ZAAD QR code on your table.",
     "enable": "Enable camera", "looking": "Looking for a ZAAD QR code…",
     "blocked": "Camera access is blocked. Enter the dish code printed under the QR instead.",
     "unsupported": "This browser can't open the camera. Enter the dish code printed under the QR instead.",
-    "code": "Dish code", "codePlaceholder": "e.g. grilled-chicken-bowl", "open": "Open",
-    "notFound": "No dish found for this code."
+    "code": "Dish or table code", "codePlaceholder": "e.g. classic-cheese-burger or ZAAD-TABLE-01", "open": "Open",
+    "notFound": "No dish found for this code.",
+    "qrCardTitle": "Test QR codes (scan or tap)",
+    "qrCardBody": "Point another phone or your webcam at this QR code, or tap Open to test immediately.",
+    "qrTable": "Table Menu", "qrBurger": "Classic Burger (3D/AR)", "qrPizza": "Pepperoni Pizza (3D/AR)",
+    "testOpen": "Open selected QR"
   },
   "aria": {
     "ask": "Ask ARIA", "askAbout": "Is the {{name}} safe for me?", "subtitle": "Your food assistant",
