@@ -12,7 +12,7 @@ import { useApp, useUser } from '../../app/AppState'
 import { useTasteMemory } from '../../app/useTasteMemory'
 import AdvisoryNote from '../../ui/AdvisoryNote'
 import { localPicks } from '../../lib/recommend'
-import { api, type Dish } from '../../lib/api'
+import { api, isLiveApi, type Dish } from '../../lib/api'
 import { capitalise, dishName, formatNumber } from '../../lib/format'
 import { getDishSafety } from '../../safety/dishSafety'
 import { speak, useVoiceInput } from '../voice/useVoiceInput'
@@ -35,7 +35,7 @@ export default function AriaScreen() {
   const navigate = useNavigate()
   const location = useLocation()
   const user = useUser()
-  const { menu, remaining, favourites, toggleFavourite, prefs } = useApp()
+  const { safetyFor, menu, remaining, favourites, toggleFavourite, prefs } = useApp()
   const taste = useTasteMemory()
   const lang = i18n.language
   const first = user.name.split(' ')[0]
@@ -60,7 +60,7 @@ export default function AriaScreen() {
       // A dish named in the question is answered locally with the safety engine.
       const named = menu.find((d) => q.toLowerCase().includes(d.name.toLowerCase()) || q.includes(d.nameUr))
       let reply: Msg
-      if (named) {
+      if (!isLiveApi && named) {
         const s = getDishSafety(named, user)
         reply = { id: 0, from: 'aria', text: t(`aria.about.${s.result}`, { name: dishName(named, lang) }), dishIds: [named.id], kind: 'answer' }
       } else {
@@ -70,6 +70,7 @@ export default function AriaScreen() {
           reply = { id: 0, from: 'aria', text: res.reply, dishIds: res.dishIds, cardReasons, kind: 'picks', question: q }
         } catch {
           // Fallback: the ARIA service timed out (> 3s) or is down, so pick on the device with the same safety engine.
+          if (isLiveApi) throw new Error('ARIA unavailable')
           const picks = localPicks(menu, { user, remaining, likedCategories: taste.categories, question: q })
           if (!picks.length) throw new Error('no picks')
           reply = { id: 0, from: 'aria', text: t('aria.fallback'), dishIds: picks.map((d) => d.id), kind: 'picks', question: q, fallback: true }
@@ -102,7 +103,8 @@ export default function AriaScreen() {
   const reasonText = useReasonText()
 
   const renderDish = (m: Msg) => (d: Dish) => {
-    const s = getDishSafety(d, user)
+    const s = safetyFor(d)
+    if (!s || (m.kind === 'picks' && s.result !== 'SAFE')) return null
     return (
       <div key={d.id} className="stack-2">
         {s.result !== 'SAFE' && <AllergenBanner result={s.result} message={bannerText(d, s.result)} />}

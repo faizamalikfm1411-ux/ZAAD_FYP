@@ -34,6 +34,7 @@
   "category": { "all": "All", "pakistani": "Pakistani Food", "fast-food": "Fast Food", "desserts": "Desserts" },
   "filters": { "light": "Light (under 500 kcal)" },
   "auth": {
+    "passwordServiceUnavailable": "Password changes and resets are unavailable on this server.",
     "signInTitle": "Login to your account", "signInBody": "Welcome back — your next meal is a tap away",
     "signUpTitle": "Create your account", "signUpBody": "Sign up to order your favourite food from ZAAD",
     "fullName": "Full name", "namePlaceholder": "Enter full name",
@@ -82,7 +83,8 @@
     "menuError": "We couldn't load the menu."
   },
   "voice": { "listening": "Listening…", "start": "Speak to ARIA", "stop": "Stop listening" },
-  "picks": {"emptyTitle": "No picks right now", "emptyBody": "No dish on the menu is free of your allergens and within today's calories. Ask ARIA for ideas.", "askAria": "Ask ARIA for something else"},
+  "picks": {
+    "unavailable": "Recommendations are currently unavailable.","emptyTitle": "No picks right now", "emptyBody": "No dish on the menu is free of your allergens and within today's calories. Ask ARIA for ideas.", "askAria": "Ask ARIA for something else"},
   "favourites": {
     "add": "Add {{name}} to favourites", "remove": "Remove {{name}} from favourites", "safe": "Safe for me",
     "insight": "You often pick {{category}} dishes. ARIA uses this to suggest what you'll like.",
@@ -90,7 +92,7 @@
   },
   "safety": {
     "SAFE": "SAFE", "CAUTION": "CAUTION", "DANGER": "DANGER", "UNAVAILABLE": "UNAVAILABLE",
-    "unavailableMessage": "We can't check this dish because the restaurant hasn't shared its ingredient list. Ask staff about allergens before you order.",
+    "unavailableMessage": "Guardian could not confirm the allergen status for this dish. Ask the restaurant staff before ordering.",
     "menuAdvisory": "Allergen results are advisory and based on the ingredients each restaurant lists. Always confirm allergens and cross-contact with restaurant staff.",
     "advisory": "Advisory only. Confirm allergens and cross-contact with restaurant staff.",
     "safeMessage": "No declared allergens found in this dish.",
@@ -111,6 +113,9 @@
     "findAnother": "Find another dish"
   },
   "intake": {
+    "unavailable": "Calorie evaluation is unavailable. Close and reopen to retry.",
+    "confirmError": "The server did not confirm this meal. Try again.",
+    "undoError": "The server did not confirm the undo. Try again.",
     "title": "Add to today's intake?", "body": "Only dishes you confirm are counted towards your daily goal.",
     "eaten": "Eaten today", "after": "After this", "left": "Left", "percent": "{{pct}}% of daily goal",
     "yes": "Yes, I ate this", "no": "Not yet", "added": "{{name}} added to today.", "undo": "Undo"

@@ -1,9 +1,8 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Dish } from '../lib/api'
+import { api, isLiveApi, type AriaDishCard, type Dish } from '../lib/api'
 import { formatNumber } from '../lib/format'
 import { recommendationReason } from '../lib/recommend'
-import { getDishSafety } from '../safety/dishSafety'
 import { useApp, useUser } from './AppState'
 import { useTasteMemory } from './useTasteMemory'
 
@@ -14,13 +13,39 @@ import { useTasteMemory } from './useTasteMemory'
  */
 export function usePicks() {
   const user = useUser()
-  const { menu, remaining } = useApp()
-  return useMemo(
-    () => menu
-      .filter((d) => getDishSafety(d, user).result === 'SAFE' && d.calories <= Math.max(remaining, 0))
-      .sort((a, b) => (user.dietType === 'muscle-gain' ? b.protein - a.protein : a.calories - b.calories)),
-    [menu, user, remaining],
-  )
+  const { menu, remaining, safetyFor, token } = useApp()
+  const { i18n } = useTranslation()
+  const language = i18n.language
+  const [server, setServer] = useState<{ user: typeof user; language: string; remaining: number; cards: AriaDishCard[] | null } | null>(null)
+  useEffect(() => {
+    if (!isLiveApi || !token) return
+    let active = true
+    api.ariaProactive(language).then((res) => {
+      if (active) setServer({ user, language, remaining, cards: res?.dishCards ?? null })
+    })
+    return () => { active = false }
+  }, [user, language, token, remaining])
+  return useMemo(() => {
+    const reasons = new Map<string, string>()
+    if (isLiveApi) {
+      if (server?.user !== user || server.language !== language || server.remaining !== remaining) {
+        return { picks: [], reasons, status: 'loading' }
+      }
+      if (!server.cards) return { picks: [], reasons, status: 'unavailable' }
+      const picks: Dish[] = []
+      for (const card of server.cards) {
+        const dish = menu.find((d) => d.id === card.dishId)
+        if (dish && safetyFor(dish)?.result === 'SAFE' && !reasons.has(dish.id)) {
+          picks.push(dish)
+          reasons.set(dish.id, card.reason)
+        }
+      }
+      return { picks, reasons, status: 'ready' }
+    }
+    const picks = menu.filter((d) => safetyFor(d)?.result === 'SAFE' && d.calories <= Math.max(remaining, 0))
+      .sort((a, b) => user.dietType === 'muscle-gain' ? b.protein - a.protein : a.calories - b.calories)
+    return { picks, reasons, status: 'ready' }
+  }, [menu, user, remaining, server, language, safetyFor])
 }
 
 /** The one-line, translated reason a dish was picked (FR-REC-09). */

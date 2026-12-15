@@ -53,25 +53,22 @@ export type AllergyCheckResponse = {
 }
 
 export type IntakeTodayResponse = {
-  day?: string
-  consumedKcal?: number
-  remainingKcal?: number
-  dailyCalorieGoal?: number
-  consumed?: Array<{ confirmationId: string; dishId: string; calories: number }>
+  dailyGoal: number
+  consumedTotal: number
+  remaining: number
+  entries: Array<{ confirmationId: string; dishId: string; calories: number }>
 }
 
 export type IntakeEvaluateResponse = {
-  status: string
-  remainingAfter?: number | null
-  dietFlags?: string[]
+  dishId: string
+  status: 'FITS' | 'OVER_BUDGET' | 'UNAVAILABLE'
+  remaining: number
+  remainingAfter: number | null
+  consumedTotal: number
+  flags: string[]
 }
 
-export type IntakeConfirmResponse = {
-  applied?: boolean
-  consumedKcal?: number
-  remainingKcal?: number
-  remaining?: number
-}
+export type IntakeConfirmResponse = IntakeTodayResponse & { applied: boolean }
 
 export type AriaDishCard = { dishId: string; reason: string }
 
@@ -260,7 +257,8 @@ export function getAuthToken() {
 }
 
 async function request<T>(url: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
-  const { timeoutMs, ...fetchInit } = init ?? {}
+  const { timeoutMs = isLiveApi ? 45000 : undefined, ...fetchInit } = init ?? {}
+  const tokenAtRequest = authToken
   const controller = timeoutMs ? new AbortController() : undefined
   const timer = timeoutMs ? window.setTimeout(() => controller?.abort(), timeoutMs) : undefined
   try {
@@ -275,7 +273,7 @@ async function request<T>(url: string, init?: RequestInit & { timeoutMs?: number
       signal: controller?.signal ?? fetchInit.signal,
     })
     if (!response.ok) {
-      if (response.status === 401 && isLiveApi && authToken) {
+      if (response.status === 401 && isLiveApi && authToken && tokenAtRequest === authToken) {
         authToken = null
         unauthorizedHandler?.()
       }
@@ -345,10 +343,10 @@ export const api = {
   },
 
   forgotPassword: (email: string) =>
-    isLiveApi ? Promise.resolve({ sent: true }) : post<{ sent: boolean }>('/api/v1/auth/forgot-password', { email }),
+    isLiveApi ? Promise.reject(new Error('password_service_unavailable')) : post<{ sent: boolean }>('/api/v1/auth/forgot-password', { email }),
 
   changePassword: (current: string, next: string) =>
-    isLiveApi ? Promise.resolve({ changed: true }) : post<{ changed: boolean }>('/api/v1/auth/change-password', { current, next }),
+    isLiveApi ? Promise.reject(new Error('password_service_unavailable')) : post<{ changed: boolean }>('/api/v1/auth/change-password', { current, next }),
 
   async profile(): Promise<Profile> {
     if (!isLiveApi) return request<Profile>('/api/v1/profile/me')

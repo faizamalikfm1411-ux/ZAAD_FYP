@@ -8,7 +8,6 @@ import { Tag } from '../../ui/Controls'
 import { useApp, useUser } from '../../app/AppState'
 import { useTasteMemory } from '../../app/useTasteMemory'
 import { formatList, formatNumber } from '../../lib/format'
-import { getDishSafety } from '../../safety/dishSafety'
 
 /**
  * 14 Greeting — shown after sign-in and after onboarding.
@@ -19,10 +18,10 @@ export default function GreetingScreen() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const user = useUser()
-  const { favourites, toggleFavourite, remaining } = useApp()
+  const { safetyFor, favourites, toggleFavourite, remaining } = useApp()
   const taste = useTasteMemory()
   const firstName = user.name.split(' ')[0]
-  const lastLoved = taste.dishes.find((d) => getDishSafety(d, user).result !== 'DANGER')
+  const lastLoved = taste.dishes.find((d) => safetyFor(d)?.result === 'SAFE')
   const firstTime = taste.isEmpty
   const allergenNames = user.allergens.map((a) => t(`allergen.${a}`).toLowerCase())
 
@@ -67,7 +66,7 @@ export default function GreetingScreen() {
             <DishCard
               dish={lastLoved}
               layout="horizontal"
-              status={getDishSafety(lastLoved, user).result}
+              status={safetyFor(lastLoved)?.result}
               favourite={favourites.includes(lastLoved.id)}
               onToggleFavourite={() => toggleFavourite(lastLoved.id)}
               onOpen={() => navigate(`/dish/${lastLoved.id}`)}

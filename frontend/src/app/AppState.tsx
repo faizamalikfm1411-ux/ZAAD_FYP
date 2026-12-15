@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api, apiBaseUrl, isLiveApi, setAuthToken, setUnauthorizedHandler, type Dish, type Profile } from '../lib/api'
+import { useMenuGuardian } from '../safety/useMenuGuardian'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { api, apiBaseUrl, isLiveApi, setAuthToken, setUnauthorizedHandler, type Dish, type IntakeTodayResponse, type Profile } from '../lib/api'
 
 export type Theme = 'light' | 'dark' | 'system'
 export type IntakeEntry = { id: string; dishId: string; calories: number; at: number }
@@ -41,6 +42,7 @@ function load(): Persisted {
 }
 
 type AppState = Persisted & {
+  safetyFor: ReturnType<typeof useMenuGuardian>
   menu: Dish[]
   menuStatus: 'loading' | 'ready' | 'error'
   consumed: number
@@ -51,8 +53,8 @@ type AppState = Persisted & {
   signOut: () => void
   updateProfile: (patch: Partial<Profile>) => Promise<void>
   toggleFavourite: (dishId: string) => void
-  logIntake: (dish: Dish) => IntakeEntry
-  undoIntake: (entryId: string) => void
+  logIntake: (dish: Dish, key: string) => Promise<IntakeEntry>
+  undoIntake: (entryId: string) => Promise<void>
   setTheme: (theme: Theme) => void
   setPref: (key: keyof Prefs, value: boolean) => void
   reloadMenu: () => void
@@ -68,6 +70,17 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   })
   const [menu, setMenu] = useState<Dish[]>([])
   const [menuStatus, setMenuStatus] = useState<AppState['menuStatus']>(isLiveApi && !state.token ? 'ready' : 'loading')
+
+  const safetyFor = useMenuGuardian(menu, state.user, state.token)
+  const intakeRevision = useRef(0)
+
+  const applyIntake = useCallback((summary: IntakeTodayResponse, token: string | null) => {
+    const entries = summary.entries.map((e) => ({
+      id: e.confirmationId, dishId: e.dishId, calories: e.calories, at: Date.now(),
+    }))
+    setState((s) => s.token === token ? { ...s, intake: { day: today(), entries } } : s)
+    return entries
+  }, [])
 
   useEffect(() => {
     setAuthToken(state.token, state.user ? { email: state.user.email, name: state.user.name } : undefined)
@@ -111,26 +124,15 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
   }, [state.token])
   useEffect(reloadMenu, [reloadMenu])
 
-  // In live mode, sync today's confirmed intake (and re-push profile if an in-memory dev server restarted).
   useEffect(() => {
-    if (!isLiveApi || !state.token) return
+    if (!isLiveApi || !state.token || !state.user?.profileComplete) return
+    const revision = intakeRevision.current
     let active = true
-    api.intakeToday().then((res) => {
-      if (!active || !res?.consumed) return
-      const entries: IntakeEntry[] = res.consumed.map((item) => ({
-        id: item.confirmationId,
-        dishId: item.dishId,
-        calories: item.calories,
-        at: Date.now(),
-      }))
-      setState((s) => ({ ...s, intake: { day: res.day ?? today(), entries } }))
-    }).catch(() => {
-      if (active && state.user?.profileComplete) {
-        void api.updateProfile({}, state.user).catch(() => { /* backend may be pre-PR-#66 */ })
-      }
-    })
+    api.intakeToday().then((summary) => {
+      if (active && summary && revision === intakeRevision.current) applyIntake(summary, state.token)
+    }).catch(() => { /* Keep the last confirmed snapshot until the next successful read or write. */ })
     return () => { active = false }
-  }, [state.token, state.user])
+  }, [state.token, state.user, applyIntake])
 
   const signIn = useCallback(async (email: string, password: string) => {
     const res = await api.login(email, password)
@@ -174,21 +176,30 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     }))
   }, [])
 
-  const logIntake = useCallback((dish: Dish) => {
-    const entry: IntakeEntry = { id: crypto.randomUUID(), dishId: dish.id, calories: dish.calories, at: Date.now() }
+  const logIntake = useCallback(async (dish: Dish, key: string) => {
+    if (isLiveApi) {
+      const summary = await api.confirmIntake(dish.id, key)
+      if (!summary?.entries.some((e) => e.confirmationId === key && e.dishId === dish.id)) {
+        throw new Error('Missing confirmed intake entry')
+      }
+      intakeRevision.current++
+      return applyIntake(summary, state.token).find((e) => e.id === key)!
+    }
+    const entry = { id: key, dishId: dish.id, calories: dish.calories, at: Date.now() }
     setState((s) => ({ ...s, intake: { day: today(), entries: [...s.intake.entries, entry] } }))
-    if (isLiveApi) {
-      void api.confirmIntake(dish.id, entry.id).catch(() => { /* tolerate pre-PR-#66 staging */ })
-    }
     return entry
-  }, [])
+  }, [applyIntake, state.token])
 
-  const undoIntake = useCallback((entryId: string) => {
-    setState((s) => ({ ...s, intake: { ...s.intake, entries: s.intake.entries.filter((e) => e.id !== entryId) } }))
+  const undoIntake = useCallback(async (entryId: string) => {
     if (isLiveApi) {
-      void api.undoIntake(entryId).catch(() => { /* tolerate pre-PR-#66 staging */ })
+      const summary = await api.undoIntake(entryId)
+      if (!summary || summary.entries.some((e) => e.confirmationId === entryId)) throw new Error('Undo unconfirmed')
+      intakeRevision.current++
+      applyIntake(summary, state.token)
+      return
     }
-  }, [])
+    setState((s) => ({ ...s, intake: { ...s.intake, entries: s.intake.entries.filter((e) => e.id !== entryId) } }))
+  }, [applyIntake, state.token])
 
   const setTheme = useCallback((theme: Theme) => setState((s) => ({ ...s, theme })), [])
   const setPref = useCallback((key: keyof Prefs, value: boolean) => setState((s) => ({ ...s, prefs: { ...s.prefs, [key]: value } })), [])
@@ -197,10 +208,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     const consumed = state.intake.entries.reduce((sum, e) => sum + e.calories, 0)
     const goal = state.user?.calorieGoal ?? 2000
     return {
-      ...state, menu, menuStatus, consumed, remaining: goal - consumed,
+      ...state, safetyFor, menu, menuStatus, consumed, remaining: goal - consumed,
       signIn, signInWithGoogle, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu,
     }
-  }, [state, menu, menuStatus, signIn, signInWithGoogle, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu])
+  }, [state, safetyFor, menu, menuStatus, signIn, signInWithGoogle, register, signOut, updateProfile, toggleFavourite, logIntake, undoIntake, setTheme, setPref, reloadMenu])
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }

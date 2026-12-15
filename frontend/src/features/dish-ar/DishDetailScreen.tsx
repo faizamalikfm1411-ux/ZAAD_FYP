@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import AllergenBanner from '../../ui/AllergenBanner'
@@ -8,62 +8,33 @@ import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { BackButton, BudgetBar } from '../../ui/Controls'
 import IntakeSheet from './IntakeSheet'
-import { useApp, useUser } from '../../app/AppState'
-import { api, isLiveApi } from '../../lib/api'
+import { useDishBudget } from './useDishBudget'
+import { useApp } from '../../app/AppState'
 import { capitalise, dishIngredients, dishName, formatIngredients, formatList, formatNumber, formatPrice } from '../../lib/format'
-import { getDishSafety, matchingIngredients, safeAlternative, type SafetyResult } from '../../safety/dishSafety'
+import { matchingIngredients } from '../../safety/dishSafety'
 
 /** 05/06 Dish detail — SAFE and CAUTION show nutrition and actions; DANGER blocks the dish; CAUTION requires acknowledgement (NFR-UI-09). */
 export default function DishDetailScreen() {
   const { dishId } = useParams()
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const user = useUser()
-  const { menu, menuStatus, favourites, toggleFavourite, consumed } = useApp()
+  const { menu, menuStatus, safetyFor, reloadMenu, favourites, toggleFavourite } = useApp()
   const [sheet, setSheet] = useState(false)
   const [ackDishId, setAckDishId] = useState<string | null>(null)
-  const [serverVerdict, setServerVerdict] = useState<{ dishId: string; status: SafetyResult; matched: string[]; reasons: string[] } | null>(null)
   const lang = i18n.language
   const cautionAcknowledged = Boolean(dishId && ackDishId === dishId)
 
-  useEffect(() => {
-    if (!isLiveApi || !dishId) return
-    let active = true
-    api.checkAllergy(dishId).then((res) => {
-      if (!active || !res || res.dishId !== dishId) return
-      const matched = Array.from(new Set((res.matches ?? []).map((m) => m.allergenId)))
-      setServerVerdict({ dishId, status: res.status, matched, reasons: res.reasons ?? [] })
-    }).catch(() => { /* fall back to local TS engine while staging is pre-PR-#66 */ })
-    return () => { active = false }
-  }, [dishId])
-
-  if (menuStatus !== 'ready') return <p className="splash">{t('common.loading')}</p>
   const dish = menu.find((d) => d.id === dishId)
+  const verdict = dish && safetyFor(dish)
+  const budget = useDishBudget(dish, verdict?.result === 'SAFE' || verdict?.result === 'CAUTION', sheet)
+  if (menuStatus === 'error') return <Button onClick={reloadMenu}>{t('common.retry')}</Button>
+  if (menuStatus !== 'ready') return <p className="splash">{t('common.loading')}</p>
   if (!dish) return <Navigate to="/home" replace />
-
-  const localSafety = getDishSafety(dish, user)
-  // Authoritative server verdict when live; if server only lacked a synced profile (no_profile)
-  // while the user has a complete local profile and dish has ingredients, use the local v0.5.0 Guardian.
-  const activeServer = serverVerdict?.dishId === dish.id ? serverVerdict : null
-  const ignoreNoProfile =
-    activeServer?.status === 'UNAVAILABLE' &&
-    activeServer.reasons.includes('no_profile') &&
-    dish.ingredients.length > 0 &&
-    user.profileComplete
-  const result: SafetyResult =
-    localSafety.result === 'DANGER' || activeServer?.status === 'DANGER'
-      ? 'DANGER'
-      : ignoreNoProfile
-      ? localSafety.result
-      : activeServer?.status ?? localSafety.result
-  const matched = activeServer?.matched.length ? activeServer.matched : localSafety.matched
+  if (!verdict) return <p className="splash" role="status">{t('common.loading')}</p>
+  const { result, matched } = verdict
   const canOpenActions = result === 'SAFE' || (result === 'CAUTION' && cautionAcknowledged)
   const name = dishName(dish, lang)
   const fav = favourites.includes(dish.id)
-  const goal = user.calorieGoal
-  const fits = consumed + dish.calories <= goal
-  const share = Math.round((dish.calories / goal) * 100)
-
   const favButton = (
     <button type="button" className={`icon-btn icon-btn-float ${fav ? 'is-fav' : ''}`} aria-pressed={fav} aria-label={fav ? t('favourites.remove', { name }) : t('favourites.add', { name })} onClick={() => toggleFavourite(dish.id)}>
       <Icon src={fav ? icons.heartFilled : icons.heart} size={20} mode={fav ? 'original' : 'tint'} />
@@ -79,7 +50,8 @@ export default function DishDetailScreen() {
   )
 
   if (result === 'DANGER') {
-    const alt = safeAlternative(dish, menu, user)
+    const eligible = menu.filter((item) => item.id !== dish.id && safetyFor(item)?.result === 'SAFE')
+    const alt = eligible.find((item) => item.category === dish.category) ?? eligible[0]
     const reasons = formatList(matched.map((a) => {
       const hits = matchingIngredients(dish, a)
       return hits.length ? `${t(`allergen.${a}`).toLowerCase()} (${hits.join(', ')})` : t(`allergen.${a}`).toLowerCase()
@@ -149,6 +121,7 @@ export default function DishDetailScreen() {
           {meta}
         </div>
         <AllergenBanner result={result} message={bannerMessage} />
+        {result === 'UNAVAILABLE' && <Button variant="ghost" onClick={reloadMenu}>{t('common.retry')}</Button>}
         {result === 'CAUTION' && !cautionAcknowledged && (
           <div className="card stack-2" role="region" aria-label={t('safety.CAUTION')}>
             <p className="t-body-sm text-secondary">{t('dish.cautionAckPrompt')}</p>
@@ -165,15 +138,17 @@ export default function DishDetailScreen() {
             <div><p className="t-h3">{t('dish.grams', { count: dish.fat })}</p><p className="t-caption text-secondary">{t('dish.fat')}</p></div>
           </div>
           <hr className="divider" />
-          <p className={`t-label icon-heading ${fits ? '' : 'text-error'}`}>
+        {budget ? <>
+          <p className={`t-label icon-heading ${budget.fits ? '' : 'text-error'}`}>
             <Icon src={icons.flameAccent} size={16} className="text-accent" />
-            {fits ? t('dish.fits', { share, goal: formatNumber(goal, lang) }) : t('dish.over', { kcal: formatNumber(consumed + dish.calories - goal, lang) })}
+            {budget.fits ? t('dish.fits', { share: Math.round(budget.added / budget.goal * 100), goal: formatNumber(budget.goal, lang) }) : t('dish.over', { kcal: formatNumber(-budget.left, lang) })}
           </p>
-          <BudgetBar consumed={consumed} adding={dish.calories} goal={goal} label={t('dish.budgetLabel')} />
+          <BudgetBar consumed={budget.consumed} adding={budget.added} goal={budget.goal} label={t('dish.budgetLabel')} />
           <div className="budget-legend t-caption text-secondary">
-            <span>{t('dish.legendEaten', { eaten: formatNumber(consumed, lang), dish: formatNumber(dish.calories, lang) })}</span>
-            <span>{t('dish.legendGoal', { goal: formatNumber(goal, lang) })}</span>
+            <span>{t('dish.legendEaten', { eaten: formatNumber(budget.consumed, lang), dish: formatNumber(budget.added, lang) })}</span>
+            <span>{t('dish.legendGoal', { goal: formatNumber(budget.goal, lang) })}</span>
           </div>
+        </> : <p role="status">{t(budget === undefined ? 'common.loading' : 'intake.unavailable')}</p>}
         </section>
 
         <section className="card stack-2">
@@ -195,7 +170,7 @@ export default function DishDetailScreen() {
           </>
         )}
       </div>
-      <IntakeSheet dish={dish} open={sheet} onClose={() => setSheet(false)} />
+      <IntakeSheet key={dish.id} dish={dish} budget={budget} open={sheet && canOpenActions} onClose={() => setSheet(false)} />
     </main>
   )
 }

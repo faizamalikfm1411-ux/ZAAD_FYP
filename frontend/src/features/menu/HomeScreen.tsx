@@ -11,7 +11,6 @@ import { useApp, useUser } from '../../app/AppState'
 import { usePicks } from '../../app/usePicks'
 import { CATEGORIES, LIGHT_KCAL } from '../../lib/options'
 import { formatNumber } from '../../lib/format'
-import { getDishSafety } from '../../safety/dishSafety'
 import { useVoiceInput } from '../voice/useVoiceInput'
 import type { Category } from '../../lib/api'
 
@@ -20,16 +19,16 @@ export default function HomeScreen() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
   const user = useUser()
-  const { menu, menuStatus, reloadMenu, favourites, toggleFavourite, remaining } = useApp()
+  const { safetyFor, menu, menuStatus, reloadMenu, favourites, toggleFavourite, remaining } = useApp()
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<Category | 'all'>('all')
   const [light, setLight] = useState(false)
   const voice = useVoiceInput((text) => setQuery(text))
 
-  const visible = useMemo(() => menu.filter((d) => getDishSafety(d, user).result !== 'DANGER'), [menu, user])
+  const visible = useMemo(() => menu.filter((d) => (safetyFor(d)?.result ?? 'UNAVAILABLE') !== 'DANGER'), [menu, safetyFor])
   const hiddenCount = menu.length - visible.length
 
-  const allPicks = usePicks()
+  const { picks: allPicks } = usePicks()
   const picks = allPicks.slice(0, 5)
 
   const q = query.trim().toLowerCase()
@@ -40,7 +39,7 @@ export default function HomeScreen() {
   )
 
   const card = (layout: 'vertical' | 'horizontal') => (d: (typeof menu)[number]) => (
-    <DishCard key={d.id} dish={d} layout={layout} status={getDishSafety(d, user).result} favourite={favourites.includes(d.id)} onToggleFavourite={() => toggleFavourite(d.id)} onOpen={() => navigate(`/dish/${d.id}`)} />
+    <DishCard key={d.id} dish={d} layout={layout} status={(safetyFor(d)?.result ?? 'UNAVAILABLE')} favourite={favourites.includes(d.id)} onToggleFavourite={() => toggleFavourite(d.id)} onOpen={() => navigate(`/dish/${d.id}`)} />
   )
 
   return (

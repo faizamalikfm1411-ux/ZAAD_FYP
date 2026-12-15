@@ -7,10 +7,9 @@ import Button from '../../ui/Button'
 import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import IntakeSheet from './IntakeSheet'
-import { useApp, useUser } from '../../app/AppState'
-import { api, isLiveApi } from '../../lib/api'
+import { useDishBudget } from './useDishBudget'
+import { useApp } from '../../app/AppState'
 import { capitalise, dishIngredients, dishName, formatNumber, formatPrice } from '../../lib/format'
-import { getDishSafety, type SafetyResult } from '../../safety/dishSafety'
 import { speak } from '../voice/useVoiceInput'
 import type { MarkerArPhase } from './MarkerArViewer'
 import { BudgetBar } from '../../ui/Controls'
@@ -30,11 +29,11 @@ export default function ArViewScreen() {
   const location = useLocation()
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const user = useUser()
-  const { menu, menuStatus, prefs, consumed } = useApp()
+  const { menu, menuStatus, reloadMenu, safetyFor, prefs } = useApp()
 
-  const initialAck = Boolean((location.state as { cautionAcknowledged?: boolean } | null)?.cautionAcknowledged)
-  const [cautionAcknowledged, setCautionAcknowledged] = useState(initialAck)
+  const [ackDishId, setAckDishId] = useState<string | undefined>(() =>
+    location.state?.cautionAcknowledged ? dishId : undefined)
+  const cautionAcknowledged = ackDishId === dishId
   const [mode, setMode] = useState<ArRenderMode>('mode1')
   const [modelReadyFor, setModelReadyFor] = useState<string | null>(null)
   const [modelFailedFor, setModelFailedFor] = useState<string | null>(null)
@@ -43,7 +42,6 @@ export default function ArViewScreen() {
   const [sheet, setSheet] = useState(false)
   const [nutritionOpen, setNutritionOpen] = useState(false)
   const [ingredientsOpen, setIngredientsOpen] = useState(false)
-  const [serverStatus, setServerStatus] = useState<{ dishId: string; status: SafetyResult; reasons: string[] } | null>(null)
   const viewer = useRef<HTMLElement>(null)
 
   const dish = menu.find((d) => d.id === dishId)
@@ -51,24 +49,20 @@ export default function ArViewScreen() {
   const modelReady = Boolean(dish && modelReadyFor === dish.id)
   const modelFailed = !hasModel || Boolean(dish && modelFailedFor === dish.id)
 
-  useEffect(() => {
-    if (!isLiveApi || !dishId) return
-    let active = true
-    api.checkAllergy(dishId).then((res) => {
-      if (active && res && res.dishId === dishId) setServerStatus({ dishId, status: res.status, reasons: res.reasons ?? [] })
-    }).catch(() => { /* keep local TS safety engine verdict */ })
-    return () => { active = false }
-  }, [dishId])
+  const result = dish && safetyFor(dish)?.result
+  const canRender = dish?.hasAR && (result === 'SAFE' || (result === 'CAUTION' && cautionAcknowledged))
+
+  const budget = useDishBudget(dish, !!canRender, sheet)
 
   useEffect(() => {
-    if (!hasModel || !dish) return
+    if (!canRender || !hasModel || !dish) return
     const id = dish.id
     void import('@google/model-viewer').catch(() => setModelFailedFor(id))
-  }, [hasModel, dish])
+  }, [canRender, hasModel, dish])
 
   // Bind load/error listeners and 3.5-second load timeout on <model-viewer> (SRS UC-03 E1).
   useEffect(() => {
-    if (mode !== 'mode1' || !hasModel || modelFailed || !dish) return
+    if (!canRender || mode !== 'mode1' || !hasModel || modelFailed || !dish) return
     const el = viewer.current
     if (!el) return
     const id = dish.id
@@ -85,24 +79,13 @@ export default function ArViewScreen() {
       el.removeEventListener('load', onLoad)
       el.removeEventListener('error', onFail)
     }
-  }, [dish, mode, hasModel, modelFailed])
+  }, [canRender, dish, mode, hasModel, modelFailed])
 
+  if (menuStatus === 'error') return <Button onClick={reloadMenu}>{t('common.retry')}</Button>
   if (menuStatus !== 'ready') return <p className="splash">{t('common.loading')}</p>
   if (!dish) return <Navigate to="/home" replace />
 
-  const localSafety = getDishSafety(dish, user)
-  const activeServer = serverStatus?.dishId === dish.id ? serverStatus : null
-  const ignoreNoProfile =
-    activeServer?.status === 'UNAVAILABLE' &&
-    activeServer.reasons.includes('no_profile') &&
-    dish.ingredients.length > 0 &&
-    user.profileComplete
-  const result: SafetyResult =
-    localSafety.result === 'DANGER' || activeServer?.status === 'DANGER'
-      ? 'DANGER'
-      : ignoreNoProfile
-      ? localSafety.result
-      : activeServer?.status ?? localSafety.result
+  if (!result) return <p className="splash" role="status">{t('common.loading')}</p>
 
   // DANGER and UNAVAILABLE never open AR view (SRS FR-ALG-06, NFR-SAFE-02, S3-HM-15 Frame #25).
   if (result === 'DANGER' || result === 'UNAVAILABLE' || !dish.hasAR) {
@@ -110,10 +93,6 @@ export default function ArViewScreen() {
   }
 
   const name = dishName(dish, i18n.language)
-  const goal = user.calorieGoal
-  const after = consumed + dish.calories
-  const fits = after <= goal
-
   // Direct URL visit to a CAUTION dish still requires explicit acknowledgement (NFR-UI-09).
   if (result === 'CAUTION' && !cautionAcknowledged) {
     return (
@@ -121,7 +100,7 @@ export default function ArViewScreen() {
         <div className="ar-gate-card card stack-3">
           <h1 className="t-h3">{name}</h1>
           <p className="t-body-sm text-secondary">{t('dish.cautionAckPrompt')}</p>
-          <Button block variant="dark" onClick={() => setCautionAcknowledged(true)}>{t('dish.understand')}</Button>
+          <Button block variant="dark" onClick={() => setAckDishId(dish.id)}>{t('dish.understand')}</Button>
           <Button block variant="ghost" onClick={() => navigate(`/dish/${dish.id}`, { replace: true })}>{t('common.back')}</Button>
         </div>
       </main>
@@ -282,16 +261,18 @@ export default function ArViewScreen() {
           <div><p className="t-h3">{t('dish.grams', { count: dish.fat })}</p><p className="t-caption text-secondary">{t('dish.fat')}</p></div>
         </div>
         <hr className="divider" />
-        <p className={`t-label ${fits ? '' : 'text-error'}`}>
-          {fits
-            ? t('dish.fits', { share: Math.round((dish.calories / goal) * 100), goal: formatNumber(goal, i18n.language) })
-            : t('dish.over', { kcal: formatNumber(after - goal, i18n.language) })}
+        {budget ? <>
+        <p className={`t-label ${budget.fits ? '' : 'text-error'}`}>
+          {budget.fits
+            ? t('dish.fits', { share: Math.round((budget.added / budget.goal) * 100), goal: formatNumber(budget.goal, i18n.language) })
+            : t('dish.over', { kcal: formatNumber(-budget.left, i18n.language) })}
         </p>
-        <BudgetBar consumed={consumed} adding={dish.calories} goal={goal} label={t('dish.budgetLabel')} />
+        <BudgetBar consumed={budget.consumed} adding={budget.added} goal={budget.goal} label={t('dish.budgetLabel')} />
         <div className="budget-legend t-caption text-secondary">
-          <span>{t('dish.legendEaten', { eaten: formatNumber(consumed, i18n.language), dish: formatNumber(dish.calories, i18n.language) })}</span>
-          <span>{t('dish.legendGoal', { goal: formatNumber(goal, i18n.language) })}</span>
+          <span>{t('dish.legendEaten', { eaten: formatNumber(budget.consumed, i18n.language), dish: formatNumber(budget.added, i18n.language) })}</span>
+          <span>{t('dish.legendGoal', { goal: formatNumber(budget.goal, i18n.language) })}</span>
         </div>
+        </> : <p role="status">{t(budget === undefined ? 'common.loading' : 'intake.unavailable')}</p>}
         <AdvisoryNote />
         <Button block variant="dark" onClick={() => setNutritionOpen(false)}>{t('common.close')}</Button>
       </BottomSheet>
@@ -311,7 +292,7 @@ export default function ArViewScreen() {
         <Button block variant="dark" onClick={() => setIngredientsOpen(false)}>{t('common.close')}</Button>
       </BottomSheet>
 
-      <IntakeSheet dish={dish} open={sheet} onClose={() => setSheet(false)} />
+      <IntakeSheet key={dish.id} dish={dish} budget={budget} open={sheet} onClose={() => setSheet(false)} />
     </main>
   )
 }
