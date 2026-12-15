@@ -418,3 +418,68 @@ def test_valid_bilingual_dish_without_matching_allergen_is_safe(api):
     assert body["status"] == "SAFE"
     assert body["blocked"] is False
     assert all(i["risk"] == "SAFE" for i in body["ingredients"])
+
+
+def test_malformed_non_list_ingredients_does_not_500_or_return_safe(api, monkeypatch):
+    headers = login_headers(api)
+    dish = {
+        "id": "non-list-ing",
+        "ingredients": 123,
+        "ingredientsUr": "not-a-list",
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    res = check(api, headers, "non-list-ing")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "UNAVAILABLE"
+    assert body["ingredients"] == []
+
+
+def test_non_string_ingredient_item_not_emitted_as_safe(api, monkeypatch):
+    headers = login_headers(api)
+    dish = {
+        "id": "non-str-item",
+        "ingredients": ["milk", 123, ""],
+        "ingredientsUr": [],
+        "allergens": [],
+        "traces": [],
+        "updatedAt": now().isoformat(),
+        "lifecycleState": "live",
+    }
+    monkeypatch.setitem(
+        api.app.dependency_overrides,
+        deps.get_dish_store,
+        lambda: type("S", (), {"get": staticmethod(lambda _id: dish)})(),
+    )
+    res = check(api, headers, "non-str-item")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["status"] == "DANGER"
+    assert [i["ingredient"] for i in body["ingredients"]] == ["milk"]
+    assert body["ingredients"][0]["risk"] == "DANGER"
+
+
+def test_bilingual_parallel_english_ingredient_marked_danger_when_urdu_matches(api):
+    headers = login_headers(api)
+    stores.upsert_dish(
+        make_dish(
+            dish_id="bi-sync",
+            ingredients=["rice", "white sauce"],
+            ingredients_ur=["چاول", "دودھ"],
+        )
+    )
+    body = check(api, headers, "bi-sync").json()
+    assert body["status"] == "DANGER"
+    risks = {i["ingredient"]: i for i in body["ingredients"]}
+    assert risks["دودھ"]["risk"] == "DANGER"
+    assert risks["white sauce"]["risk"] == "DANGER"
+    assert "dairy" in risks["white sauce"]["allergenIds"]
+    assert risks["rice"]["risk"] == "SAFE"

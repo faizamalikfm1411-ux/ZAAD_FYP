@@ -19,11 +19,34 @@ class AllergyCheckRequest(BaseModel):
 
 
 def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
+    """Build per-ingredient risk entries, syncing parallel EN/UR pairs without crashing on malformed inputs."""
+    raw_en = dish.get("ingredients")
+    raw_ur = dish.get("ingredientsUr")
+    en_list = raw_en if isinstance(raw_en, list) else []
+    ur_list = raw_ur if isinstance(raw_ur, list) else []
+
+    def _ids_for(raw: object) -> list[str]:
+        if not isinstance(raw, str):
+            return []
+        key = _norm(raw)
+        if not key:
+            return []
+        return sorted({m["allergenId"] for m in matches if m["ingredient"] == key})
+
+    en_ids = [_ids_for(item) for item in en_list]
+    ur_ids = [_ids_for(item) for item in ur_list]
+    parallel = len(en_list) == len(ur_list) and len(en_list) > 0
+
     out = []
-    combined = list(dish.get("ingredients") or []) + list(dish.get("ingredientsUr") or [])
-    for raw in combined:
-        key = _norm(raw) if isinstance(raw, str) else ""
-        ids = sorted({m["allergenId"] for m in matches if key and m["ingredient"] == key})
+    for idx, raw in enumerate(en_list):
+        if not isinstance(raw, str) or not _norm(raw):
+            continue
+        ids = sorted(set(en_ids[idx]) | set(ur_ids[idx])) if parallel else en_ids[idx]
+        out.append({"ingredient": raw, "risk": "DANGER" if ids else "SAFE", "allergenIds": ids})
+    for idx, raw in enumerate(ur_list):
+        if not isinstance(raw, str) or not _norm(raw):
+            continue
+        ids = sorted(set(en_ids[idx]) | set(ur_ids[idx])) if parallel else ur_ids[idx]
         out.append({"ingredient": raw, "risk": "DANGER" if ids else "SAFE", "allergenIds": ids})
     return out
 

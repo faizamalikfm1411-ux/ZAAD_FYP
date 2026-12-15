@@ -102,7 +102,7 @@ Error handlers are registered in `backend/app/errors.py` via `register_error_han
   - Through `app.api.deps.data_status()`, any dish with `lifecycleState != "live"` is marked `"unverified"`, causing `POST /allergy/check` to return **`UNAVAILABLE`** with `reasons: ["unverified_data"]` and `requiresStaffConfirmation: true` (never `SAFE`), unless a confirmed allergen match triggers **`DANGER`** (`DANGER > UNAVAILABLE`).
 - **Unknown `trace_flags`:**
   - Known flat `trace_flags` (in `rules["traceFlags"]`) expand conservatively across the customer's declared allergens (`CAUTION` when user has allergens; `SAFE` when `allergens` is `[]`).
-  - Any unknown `trace_flags` value fails closed to **`UNAVAILABLE`** with **`reasons: ["invalid_dish_data"]`** and `requiresStaffConfirmation: true`, **even when the customer's `allergens` list is `[]`**.
+  - Any unknown `trace_flags` value fails closed to **`UNAVAILABLE`** with **`reasons: ["invalid_dish_data"]`** and `requiresStaffConfirmation: true`, **even when the customer's `allergens` list is `[]`**, unless a confirmed allergen match triggers **`DANGER`** (`DANGER > UNAVAILABLE`).
   - `backend/tests/test_seed.py` verifies that every `trace_flags` value in every `backend/seed/dishes*.json` file exists in `shared/rules/safety-rules.json` (dish seed fixtures must follow the `dishes*.json` naming convention so non-dish fixtures like `demo_profile.test.json` are excluded).
 - **Malformed / unreadable MongoDB records:**
   - `stores.list_dishes()` logs and skips unreadable dish documents instead of crashing `/menu`.
@@ -189,7 +189,7 @@ The following components are **not** included in `integration/canonical-backend`
 
 Neither TypeScript engine v0.5.0 parity mirror is complete on `main` yet (tracked under `S2-HM-10`). Before merging them to `main`:
 
-1. **Sync rules to `v0.5.0`:** Copy `shared/rules/safety-rules.json` (`v0.5.0`) into `frontend/src/data/rules.json` (currently an ad-hoc 11-allergen subset without `rulesVersion`).
+1. **Adapt or replace frontend rules consumer for `v0.5.0`:** `frontend/src/safety/allergen-engine/index.ts` expects `{ allergens, hiddenNames, traceWords }`, which differs in structure from `shared/rules/safety-rules.json` (`v0.5.0`). Adapt or replace the frontend rules consumer rather than blindly copying `safety-rules.json` over `frontend/src/data/rules.json` (currently an ad-hoc 11-allergen subset without `rulesVersion`).
 2. **Match Python `0c28683` Urdu normalization in `frontend/src/safety/allergen-engine/index.ts`:**
    - Replace ZWNJ (`\u200c`) with a space in `norm()` (`text.replace(/\u200c/g, ' ').trim().toLowerCase().replace(/\s+/g, ' ')`) so **`C74`** passes.
    - Replace `\\u0600-\\u06FF` with `UR_WORD = '\\u0610-\\u061A\\u0620-\\u065F\\u066E-\\u06D3\\u06D5-\\u06FF'` in `buildTermIndex()` so Urdu punctuation (`، ؛ ؟ ۔`) acts as a word boundary and **`C75`** passes.
@@ -199,6 +199,11 @@ Neither TypeScript engine v0.5.0 parity mirror is complete on `main` yet (tracke
    - Add a frontend `dataStatus(dish, now)` helper mirroring `backend/app/api/deps.py:data_status()` (returning `'unverified'` for malformed dishes, `lifecycleState !== 'live'`, missing/invalid `updatedAt`, or future `updatedAt > now + 1 day`; `'stale'` when older than 30 days; else `'verified'`), keeping `DANGER > UNAVAILABLE` precedence when an allergen matches.
    - Retire legacy `frontend/src/safety/dishSafety.ts` (which now maps `DATA_UNAVAILABLE` to `UNAVAILABLE` for missing/empty inputs, but still lacks `lifecycleState`/staleness checks and `v0.5.0` Urdu/rules parity).
 5. **Run Vitest dual-runner:** Verify `npx vitest run` passes all **80** shared cases (`C01`–`C80`, including `C46` = `DANGER`, `C74`, `C75`) plus unit tests for unknown `traceFlags` with `allergens: []` and `lifecycleState: 'draft'`. (`calorie-engine/index.ts` needs no `v0.5.0` rules change.)
+
+### Open Bilingual & Vocabulary Notes
+- **Bilingual ingredient-risk sync (`backend/app/api/allergy.py`):** When `ingredients` and `ingredientsUr` have equal non-zero length, `_ingredient_risks()` marks both parallel entries `DANGER` with the union of matched `allergenIds` so an English ingredient is never shown as `SAFE` when its Urdu counterpart triggered `DANGER`.
+- **Empty `ingredients_ur` lifecycle policy (open decision):** `backend/app/schemas.py` (`Dish`) and `backend/seed/dishes.test.json` currently allow `ingredients_ur: []`; requiring non-empty `ingredients_ur` for `live` dishes requires a team-lead lifecycle/schema decision before changing `data_status()` or `Dish`.
+- **Shared Guardian vocabulary gap (`گندم` vs `آٹا`):** In frozen `shared/rules/safety-rules.json` (`v0.5.0`), `gluten` includes `"آٹا"` (`DANGER`) and `"ڈیورم گندم"` but not bare `"گندم"` (returns `SAFE`). Updating `safety-rules.json` requires Khansa Farooq's approval.
 
 ---
 
