@@ -14,11 +14,13 @@ FRESH = datetime.now(timezone.utc)
 OLD = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 
-def dish(id, ings, allergens=(), flags=(), cal=500, updated=None):
+def dish(id, ings, allergens=(), flags=(), cal=500, updated=None, ings_ur=None):
+    ur = list(ings_ur) if ings_ur is not None else ["اجزاء"] * len(ings)
     return Dish(id=id, name=LocalizedText(en=id, ur=""), description=LocalizedText(en="", ur=""), ingredients=list(ings),
-                allergen_ids=list(allergens), trace_flags=list(flags),
-                nutrition=Nutrition(calories_kcal=cal, protein_g=20, carbs_g=50, fat_g=10, sugar_g=5),
-                category="Pakistani Food", thumbnail_url="", poster_url="", glb_url="", updated_at=updated or FRESH)
+                ingredients_ur=ur, allergen_ids=list(allergens), trace_flags=list(flags),
+                nutrition=Nutrition(calories_kcal=cal, protein_g=20, carbs_g=50, fat_g=10, fiber_g=2, sugar_g=5),
+                category="Pakistani Food", thumbnail_url="", poster_url="", glb_url="", lifecycle_state="live",
+                updated_at=updated or FRESH)
 
 
 def profile(uid, allergens, goal=2000, diet="maintenance", complete=True):

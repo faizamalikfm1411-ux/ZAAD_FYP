@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "count": 68,
+  "count": 84,
   "cases": [
     {
       "id": "C01",
@@ -522,6 +522,10 @@
           [
             "gluten",
             "flour"
+          ],
+          [
+            "gluten",
+            "wheat"
           ]
         ],
         "traces": [],
@@ -1259,7 +1263,7 @@
     },
     {
       "id": "C46",
-      "description": "KNOWN GAP #21: soybean is not in the rules yet",
+      "description": "soybean direct name (closed register #21 in S3-KF-14)",
       "input": {
         "dish": {
           "ingredients": [
@@ -1274,8 +1278,13 @@
         }
       },
       "expect": {
-        "status": "SAFE",
-        "matches": [],
+        "status": "DANGER",
+        "matches": [
+          [
+            "soy",
+            "soybean"
+          ]
+        ],
         "traces": [],
         "reasons": []
       }
@@ -1913,6 +1922,442 @@
       "expect": {
         "status": "SAFE",
         "matches": [],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C69",
+      "description": "direct name plural: prawns is shellfish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "prawns",
+            "rice"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "shellfish"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "shellfish",
+            "prawn"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C70",
+      "description": "direct name: crab is shellfish",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "crab meat"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "shellfish"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "shellfish",
+            "crab"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C71",
+      "description": "direct name plural: soybeans is soy",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "roasted soybeans"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "soy",
+            "soybean"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C72",
+      "description": "Urdu ingredient: soybean oil",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "سویا بین کا تیل"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "soy",
+            "سویا بین"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C73",
+      "description": "Urdu ingredient: crab",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "کیکڑا"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "shellfish"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "shellfish",
+            "کیکڑا"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C74",
+      "description": "Urdu ZWNJ compound ingredient: peanut",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "مونگ‌پھلی"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "nuts"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "nuts",
+            "مونگ پھلی"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C75",
+      "description": "Urdu comma-separated ingredients: flour before Urdu comma",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "آٹا، مکھن"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "آٹا"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C76",
+      "description": "Roman-Urdu hidden name: atta is gluten",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "whole wheat atta"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "atta"
+          ],
+          [
+            "gluten",
+            "wheat"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C77",
+      "description": "Roman-Urdu hidden name: til is sesame",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "til chutney"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "sesame"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "sesame",
+            "til"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C78",
+      "description": "missing dataStatus with empty profile is UNAVAILABLE, never SAFE",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": null
+        },
+        "profile": {
+          "allergens": []
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "unverified_data"
+        ]
+      }
+    },
+    {
+      "id": "C79",
+      "description": "stale data with empty profile is UNAVAILABLE, never SAFE",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "rice"
+          ],
+          "dataStatus": "stale"
+        },
+        "profile": {
+          "allergens": []
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "stale_data"
+        ]
+      }
+    },
+    {
+      "id": "C80",
+      "description": "missing ingredients with empty profile is UNAVAILABLE, never SAFE",
+      "input": {
+        "dish": {
+          "ingredients": [],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": []
+        }
+      },
+      "expect": {
+        "status": "UNAVAILABLE",
+        "matches": [],
+        "traces": [],
+        "reasons": [
+          "missing_ingredients"
+        ]
+      }
+    },
+    {
+      "id": "C81",
+      "description": "Urdu ingredient: wheat (gandum) is gluten",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "گندم"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "گندم"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C82",
+      "description": "Urdu ZWNJ compound ingredient: wheat (gandum)",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "گندم‌روٹی"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "گندم"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C83",
+      "description": "Urdu comma-separated ingredients: wheat (gandum) with Urdu punctuation",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "چاول، گندم۔"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "گندم"
+          ]
+        ],
+        "traces": [],
+        "reasons": []
+      }
+    },
+    {
+      "id": "C84",
+      "description": "direct name: wheat is gluten",
+      "input": {
+        "dish": {
+          "ingredients": [
+            "wheat"
+          ],
+          "dataStatus": "verified"
+        },
+        "profile": {
+          "allergens": [
+            "gluten"
+          ]
+        }
+      },
+      "expect": {
+        "status": "DANGER",
+        "matches": [
+          [
+            "gluten",
+            "wheat"
+          ]
+        ],
         "traces": [],
         "reasons": []
       }

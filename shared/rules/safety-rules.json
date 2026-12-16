@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "rulesVersion": "0.4.0",
+  "rulesVersion": "0.6.0",
   "contentStatus": "v1",
   "riskLevels": [
     "SAFE",
@@ -79,7 +79,8 @@
         "seitan": "سیٹن",
         "malt": "مالٹ",
         "flour": "آٹا",
-        "bread": "ڈبل روٹی"
+        "bread": "ڈبل روٹی",
+        "wheat": "گندم"
       },
       "hiddenNames": [
         "semolina",
@@ -91,7 +92,8 @@
       ],
       "directNames": [
         "flour",
-        "bread"
+        "bread",
+        "wheat"
       ]
     },
     {
@@ -195,14 +197,19 @@
       "namesUr": {
         "prawn paste": "جھینگے کا پیسٹ",
         "shrimp": "جھینگا",
-        "crab extract": "کیکڑے کا عرق"
+        "crab extract": "کیکڑے کا عرق",
+        "prawn": "جھینگا",
+        "crab": "کیکڑا"
       },
       "hiddenNames": [
         "prawn paste",
         "shrimp",
         "crab extract"
       ],
-      "directNames": []
+      "directNames": [
+        "prawn",
+        "crab"
+      ]
     },
     {
       "id": "soy",
@@ -212,7 +219,8 @@
         "soy lecithin": "سویا لیسیتھن",
         "edamame": "ایڈامامے",
         "tofu": "ٹوفو",
-        "soy sauce": "سویا ساس"
+        "soy sauce": "سویا ساس",
+        "soybean": "سویا بین"
       },
       "hiddenNames": [
         "soy lecithin",
@@ -220,7 +228,9 @@
         "tofu",
         "soy sauce"
       ],
-      "directNames": []
+      "directNames": [
+        "soybean"
+      ]
     },
     {
       "id": "sesame",

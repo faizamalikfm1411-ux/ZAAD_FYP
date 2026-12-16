@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     llm_provider: str = "none"  # none | gemini
     llm_model: str = ""
     gemini_api_key: str = ""
+    cors_origins: str = "http://localhost:5173"
 
     model_config = SettingsConfigDict(env_file=".env")
 

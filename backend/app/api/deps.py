@@ -12,9 +12,12 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
 from functools import lru_cache
+import re
 from typing import Protocol
 from zoneinfo import ZoneInfo
 
+from fastapi import HTTPException
+from pydantic import ValidationError
 from pymongo.errors import DuplicateKeyError
 
 from app import stores
@@ -71,10 +74,13 @@ class InMemoryIntakeStore:
 def dish_to_engine(d) -> dict:
     """Faiza's Dish model (app.schemas) -> the dict shape the Guardian and calorie code use."""
     n = d.nutrition
-    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "ingredients": list(d.ingredients),
+    return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "category": d.category,
+            "ingredients": list(d.ingredients),
+            "ingredientsUr": list(d.ingredients_ur),
             "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
             "calories": n.calories_kcal, "protein": n.protein_g, "carbs": n.carbs_g, "fat": n.fat_g,
-            "sugar": n.sugar_g, "updatedAt": d.updated_at.isoformat()}
+            "fiber": n.fiber_g, "sugar": n.sugar_g, "lifecycleState": d.lifecycle_state,
+            "updatedAt": d.updated_at.isoformat()}
 
 
 def profile_to_engine(p) -> dict | None:
@@ -86,13 +92,35 @@ def profile_to_engine(p) -> dict | None:
 
 class StoreDishes:
     def get(self, dish_id):
-        d = stores.get_dish(dish_id)
+        try:
+            d = stores.get_dish(dish_id)
+        except ValidationError:
+            # An unreadable record must never look SAFE, nor lose confirmed allergen evidence (DANGER > UNAVAILABLE).
+            raw = stores.get_dish_raw(dish_id)
+            if not isinstance(raw, dict):
+                return {"id": dish_id, "ingredients": [], "ingredientsUr": [], "allergens": [],
+                        "traces": [], "updatedAt": None, "malformed": True}
+            raw_traces = raw.get("traces", [])
+            raw_flags = raw.get("trace_flags") if "trace_flags" in raw else raw.get("traceFlags", [])
+            return {
+                "id": dish_id,
+                "ingredients": raw.get("ingredients"),
+                "ingredientsUr": raw.get("ingredients_ur") if "ingredients_ur" in raw else raw.get("ingredientsUr"),
+                "allergens": raw.get("allergen_ids") if "allergen_ids" in raw else raw.get("allergens", []),
+                "traceFlags": raw_flags if isinstance(raw_flags, list) else [],
+                "traces": raw_traces if isinstance(raw_traces, list) else [],
+                "updatedAt": None,
+                "malformed": True,
+            }
         return None if d is None else dish_to_engine(d)
 
 
 class StoreProfiles:
     def get(self, user_id):
-        p = stores.get_profile(user_id)
+        try:
+            p = stores.get_profile(user_id)
+        except ValidationError:
+            return None
         return None if p is None else profile_to_engine(p)
 
 
@@ -149,13 +177,100 @@ def get_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+_SUPPORTED_SCHEMA_VERSION = 1
+
+_REQUIRED_RISK_CONDITIONS = {
+    "confirmed_match",
+    "data_missing_stale_or_unverified",
+    "trace_or_cross_contact_flag",
+    "no_match_no_trace",
+}
+
+
+def _is_non_empty_str(value: object) -> bool:
+    return isinstance(value, str) and bool(value.strip())
+
+
+def _is_non_empty_str_list(value: object) -> bool:
+    return isinstance(value, list) and all(_is_non_empty_str(item) for item in value)
+
+
+def _validate_rules(rules: object) -> dict:
+    if not isinstance(rules, dict):
+        raise ValueError("rules must be a JSON object")
+    schema_version = rules.get("schemaVersion")
+    if type(schema_version) is not int or schema_version != _SUPPORTED_SCHEMA_VERSION:
+        raise ValueError("schemaVersion missing or unsupported")
+    if not _is_non_empty_str(rules.get("rulesVersion")):
+        raise ValueError("rulesVersion missing or invalid")
+    allergens = rules.get("allergens")
+    if not isinstance(allergens, list) or not allergens:
+        raise ValueError("allergens missing or invalid")
+    for a in allergens:
+        if not isinstance(a, dict):
+            raise ValueError("allergens entry must be an object")
+        if not _is_non_empty_str(a.get("id")) or not _is_non_empty_str(a.get("nameEn")):
+            raise ValueError("allergens id or nameEn missing or invalid")
+        name_ur = a.get("nameUr")
+        if name_ur is not None and not _is_non_empty_str(name_ur):
+            raise ValueError("allergens nameUr invalid")
+        names_ur = a.get("namesUr")
+        if not isinstance(names_ur, dict) or not all(
+            _is_non_empty_str(k) and _is_non_empty_str(v) for k, v in names_ur.items()
+        ):
+            raise ValueError("allergens namesUr missing or invalid")
+        direct_names = a.get("directNames")
+        hidden_names = a.get("hiddenNames")
+        if not _is_non_empty_str_list(direct_names) or not _is_non_empty_str_list(hidden_names):
+            raise ValueError("allergens directNames or hiddenNames invalid")
+    trace_flags = rules.get("traceFlags")
+    if not isinstance(trace_flags, list) or not trace_flags or not all(
+        _is_non_empty_str(f) for f in trace_flags
+    ):
+        raise ValueError("traceFlags missing or invalid")
+    risk_rules = rules.get("riskRules")
+    if not isinstance(risk_rules, list) or not risk_rules or not all(
+        isinstance(r, dict)
+        and isinstance(r.get("condition"), str)
+        and isinstance(r.get("blocked"), bool)
+        and isinstance(r.get("requiresStaffConfirmation"), bool)
+        for r in risk_rules
+    ):
+        raise ValueError("riskRules missing or invalid")
+    if not _REQUIRED_RISK_CONDITIONS.issubset({r["condition"] for r in risk_rules}):
+        raise ValueError("riskRules missing required conditions")
+    matching = rules.get("matching")
+    if not isinstance(matching, dict):
+        raise ValueError("matching missing or invalid")
+    plural_suffixes = matching.get("pluralSuffixes")
+    if not _is_non_empty_str_list(plural_suffixes):
+        raise ValueError("matching.pluralSuffixes missing or invalid")
+    try:
+        re.compile("|".join(plural_suffixes))
+    except re.error as exc:
+        raise ValueError("matching.pluralSuffixes contains invalid regex") from exc
+    return rules
+
+
 @lru_cache(maxsize=1)
-def get_rules() -> dict:
+def _load_rules() -> dict:
     return load_default_rules()
+
+
+def get_rules() -> dict:
+    try:
+        return _validate_rules(_load_rules())
+    except (OSError, ValueError, KeyError) as exc:
+        # No rules means no verdict. Never fall back to an empty rule set.
+        raise HTTPException(status_code=503, detail="rules_unavailable") from exc
 
 
 def data_status(dish: dict, now: datetime) -> str:
     """'verified' | 'stale' | 'unverified'. Missing or unparseable updatedAt is never verified."""
+    if dish.get("malformed"):
+        return "unverified"
+    if dish.get("lifecycleState", "live") != "live":
+        return "unverified"
     raw = dish.get("updatedAt")
     try:
         ts = datetime.fromisoformat(str(raw).replace("Z", "+00:00"))

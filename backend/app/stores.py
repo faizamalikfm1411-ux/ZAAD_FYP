@@ -1,6 +1,12 @@
 
+import logging
+
+from pydantic import ValidationError
+
 from app.db import get_db
 from app.schemas import Dish, Profile, User
+
+log = logging.getLogger("zaad")
 
 
 class DuplicateEmailError(ValueError):
@@ -17,14 +23,24 @@ def ensure_indexes() -> None:
 
 # ---- dishes ----
 
+def get_dish_raw(dish_id: str) -> dict | None:
+    return get_db().dishes.find_one({"id": dish_id}, {"_id": 0})
+
+
 def get_dish(dish_id: str) -> Dish | None:
-    doc = get_db().dishes.find_one({"id": dish_id}, {"_id": 0})
+    doc = get_dish_raw(dish_id)
     return Dish(**doc) if doc else None
 
 
 def list_dishes() -> list[Dish]:
     docs = get_db().dishes.find({}, {"_id": 0})
-    return [Dish(**d) for d in docs]
+    dishes: list[Dish] = []
+    for d in docs:
+        try:
+            dishes.append(Dish(**d))
+        except ValidationError as exc:
+            log.warning("Skipping unreadable dish record %r: %s", d.get("id"), exc)
+    return dishes
 
 
 def upsert_dish(dish: Dish) -> None:
