@@ -177,25 +177,54 @@
 .toast-action { border: 0; background: none; color: var(--brand-primary); cursor: pointer; }
 
 /* ---------- 08 AR view ---------- */
-.ar-screen { position: relative; min-height: 100svh; overflow: hidden; background: var(--camera-bg, #333); }
+.ar-screen { position: relative; min-height: 100svh; overflow: hidden; background: var(--camera-bg, #222); }
+.ar-screen.is-mode2 { background: #000; }
 .ar-feed { position: absolute; inset: 0; }
-.ar-table { position: absolute; inset: 50% 0 0; background: var(--camera-table, #454545); }
-.ar-model { position: absolute; inset: 22% 0 28%; width: 100%; height: auto; --poster-color: transparent; background: transparent; }
-.ar-plate { position: absolute; top: 48%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 250px; height: 150px; border-radius: 50%; background: #fff; box-shadow: 0 8px 16px #0004; }
+.ar-table { position: absolute; inset: 50% 0 0; background: var(--camera-table, #383838); }
+.ar-model { position: absolute; inset: 20% 0 30%; width: 100%; height: auto; --poster-color: transparent; background: transparent; z-index: 2; }
+.ar-plate { position: absolute; top: 46%; left: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: 250px; height: 150px; border-radius: 50%; background: #fff; box-shadow: 0 8px 16px #0004; z-index: 2; }
 .ar-plate img { width: 160px; height: 90px; object-fit: cover; border-radius: 50%; }
-.ar-marker { position: absolute; left: 50%; top: 71%; transform: translateX(-50%); width: 64px; height: 64px; border-radius: var(--radius-sm); background: #fff; opacity: .8; }
+.ar-marker { position: absolute; left: 50%; top: 68%; transform: translateX(-50%); width: 64px; height: 64px; border-radius: var(--radius-sm); background: #fff; opacity: .75; }
 .ar-corner { position: absolute; }
-.ar-corner.tl { top: 39%; left: 13%; } .ar-corner.tr { top: 39%; right: 13%; }
-.ar-corner.br { top: 72%; right: 13%; } .ar-corner.bl { top: 72%; left: 13%; }
-.ar-top { position: absolute; top: calc(var(--space-2) + env(safe-area-inset-top)); inset-inline: var(--grid-margin); display: flex; align-items: center; justify-content: space-between; }
+.ar-corner.tl { top: 38%; left: 13%; } .ar-corner.tr { top: 38%; right: 13%; }
+.ar-corner.br { top: 69%; right: 13%; } .ar-corner.bl { top: 69%; left: 13%; }
+.ar-zoom-controls { position: absolute; right: var(--grid-margin); top: 46%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; gap: var(--space-2); }
+.ar-zoom-controls .icon-btn { width: 44px; height: 44px; font-size: 20px; font-weight: 700; }
+
+/* Mode 2 MindAR live camera layer */
+.ar-marker-stage { position: absolute; inset: 0; z-index: 1; overflow: hidden; touch-action: none; }
+.ar-mindar-host { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ar-mindar-host a-scene, .ar-mindar-scene { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; z-index: 2 !important; }
+.ar-mindar-host video { position: absolute !important; inset: 0 !important; width: 100% !important; height: 100% !important; object-fit: cover !important; z-index: 1 !important; }
+.ar-marker-prompt { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 120px var(--grid-margin) 220px; background: radial-gradient(circle at 50% 40%, #2d2d2d, #141414); }
+.ar-marker-card { width: min(100%, 380px); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--elevation-3); text-align: center; }
+.ar-marker-links { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.ar-link-btn { border: 0; background: none; padding: 0; cursor: pointer; }
+.ar-reticle { position: absolute; top: 44%; left: 50%; width: 210px; height: 210px; transform: translate(-50%, -50%); z-index: 4; border: 2px dashed rgba(255, 200, 61, 0.9); border-radius: 20px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.18); }
+.ar-marker-hud { position: absolute; top: calc(114px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 8; display: inline-flex; align-items: center; gap: 8px; max-width: calc(100% - 32px); padding: 8px 12px; border-radius: var(--radius-full); background: rgba(20, 20, 20, 0.84); color: #fff; backdrop-filter: blur(8px); }
+.ar-track-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #ffb81c; }
+.ar-track-dot.is-live { background: #22c55e; }
+.ar-hud-action { min-height: 32px; padding: 4px 10px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: var(--radius-full); background: rgba(255, 255, 255, 0.12); color: #fff; cursor: pointer; white-space: nowrap; }
+
+.ar-top { position: absolute; top: calc(var(--space-2) + env(safe-area-inset-top)); inset-inline: var(--grid-margin); z-index: 10; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ar-mode-switch { display: inline-flex; align-items: center; gap: 4px; padding: 4px; border-radius: var(--radius-full); background: rgba(255, 255, 255, 0.94); box-shadow: var(--elevation-2); }
+[data-theme='dark'] .ar-mode-switch { background: rgba(28, 28, 28, 0.94); }
+.ar-mode-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 8px 12px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--text-secondary); cursor: pointer; white-space: nowrap; }
+.ar-mode-btn.is-active { background: var(--surface-inverse); color: var(--text-inverse); }
 .ar-mode { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border-radius: var(--radius-full); background: var(--surface-base); color: var(--text-primary); }
-.ar-safe { position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; padding: var(--space-2) var(--space-3); border: 1px solid; border-radius: var(--radius-full); white-space: nowrap; }
+.ar-safe { position: absolute; top: calc(68px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 9; display: inline-flex; align-items: center; gap: 6px; max-width: calc(100% - 32px); padding: var(--space-2) var(--space-3); border: 1px solid; border-radius: var(--radius-full); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ar-safe.is-safe { background: var(--status-success-bg); border-color: var(--status-success-border); color: var(--status-success-text); }
 .ar-safe.is-unavailable { background: var(--status-neutral-bg); border-color: var(--border-default); color: var(--status-neutral-text); }
 .ar-safe.is-caution { background: var(--status-warning-bg); border-color: var(--status-warning-border); color: var(--status-warning-text); }
-.ar-note { position: absolute; top: calc(112px + env(safe-area-inset-top)); inset-inline: var(--grid-margin); text-align: center; color: #fff; opacity: .85; }
-.ar-panel { position: absolute; bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); inset-inline: var(--grid-margin); display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--elevation-3); }
-.ar-panel .btn { min-width: 0; }
+.ar-note { position: absolute; top: calc(114px + env(safe-area-inset-top)); inset-inline: var(--grid-margin); z-index: 8; text-align: center; color: #fff; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); }
+.ar-panel { position: absolute; bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); inset-inline: var(--grid-margin); z-index: 10; display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--elevation-3); }
+.ar-panel .btn { min-width: 0; min-height: 44px; }
+.ar-gesture-hint { margin: 0; }
+.ar-actions-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.ar-ing-chip { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 12px; border-radius: var(--radius-full); border: 1px solid var(--border-subtle); background: var(--surface-muted); color: var(--text-primary); }
+.ar-ing-chip.is-risky { background: var(--status-warning-bg); border-color: var(--status-warning-border); color: var(--status-warning-text); }
+.ar-gate-screen { display: grid; place-items: center; padding: var(--grid-margin); }
+.ar-gate-card { width: min(100%, 380px); }
 
 /* ---------- 09 Scan ---------- */
 .viewfinder { position: relative; height: 280px; overflow: hidden; border-radius: var(--radius-lg); background: #292929; }
@@ -208,6 +237,10 @@
 .code-row { display: flex; align-items: flex-start; gap: var(--space-2); }
 .code-row .field { flex: 1; min-width: 0; }
 .code-row > .btn { margin-top: 22px; }
+.qr-preview-box { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: #fff; border: 1px solid var(--border-subtle); }
+.qr-preview-img { width: 180px; height: 180px; image-rendering: pixelated; }
+.ar-ing-chip.is-selected { background: var(--surface-inverse); border-color: var(--surface-inverse); color: var(--text-inverse); cursor: pointer; }
+.google-gis-slot { display: flex; justify-content: center; min-height: 44px; }
 
 /* ---------- 11 Favourites ---------- */
 .insight { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-inverse); color: var(--text-inverse); }

@@ -5,6 +5,7 @@ import DishCard from '../../ui/DishCard'
 import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { BackButton } from '../../ui/Controls'
+import { isLiveApi } from '../../lib/api'
 import { useApp } from '../../app/AppState'
 import { usePicks, useReasonText } from '../../app/usePicks'
 
@@ -13,7 +14,7 @@ export default function PicksScreen() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const { menuStatus, favourites, toggleFavourite } = useApp()
-  const picks = usePicks()
+  const { picks, reasons, status } = usePicks()
   const reasonText = useReasonText()
 
   return (
@@ -36,7 +37,7 @@ export default function PicksScreen() {
                 dish={d}
                 layout="vertical"
                 status="SAFE"
-                reason={reasonText(d)}
+                reason={isLiveApi ? reasons.get(d.id) : reasonText(d)}
                 favourite={favourites.includes(d.id)}
                 onToggleFavourite={() => toggleFavourite(d.id)}
                 onOpen={() => navigate(`/dish/${d.id}`)}
@@ -47,8 +48,8 @@ export default function PicksScreen() {
       ) : (
         <div className="empty stack-2">
           <Icon src={icons.sparkle} size={32} className="text-tertiary" />
-          <p className="t-h4">{t('picks.emptyTitle')}</p>
-          <p className="t-body text-secondary">{t('picks.emptyBody')}</p>
+          <p className="t-h4">{t(status === 'loading' ? 'common.loading' : status === 'unavailable' ? 'picks.unavailable' : 'picks.emptyTitle')}</p>
+          {status === 'ready' && <p className="t-body text-secondary">{t('picks.emptyBody')}</p>}
         </div>
       ))}
       <Link to="/aria" className="link t-label icon-heading"><Icon src={icons.sparkle} size={16} className="text-accent" />{t('picks.askAria')}</Link>

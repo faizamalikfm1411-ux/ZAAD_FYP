@@ -6,9 +6,8 @@ import Chip from '../../ui/Chip'
 import Icon from '../../ui/Icon'
 import { icons } from '../../ui/icons'
 import { Tag, type TagTone } from '../../ui/Controls'
-import { useApp, useUser } from '../../app/AppState'
+import { useApp } from '../../app/AppState'
 import { dishName, formatPrice } from '../../lib/format'
-import { getDishSafety } from '../../safety/dishSafety'
 import type { Category } from '../../lib/api'
 import { CATEGORIES } from '../../lib/options'
 
@@ -19,12 +18,11 @@ type Filter = 'all' | 'safe' | Category
 export default function FavouritesScreen() {
   const { t, i18n } = useTranslation()
   const navigate = useNavigate()
-  const user = useUser()
-  const { menu, favourites, toggleFavourite } = useApp()
+  const { safetyFor, menu, favourites, toggleFavourite } = useApp()
   const [filter, setFilter] = useState<Filter>('all')
   const saved = menu.filter((d) => favourites.includes(d.id))
   const shown = saved.filter((d) =>
-    filter === 'all' ? true : filter === 'safe' ? getDishSafety(d, user).result === 'SAFE' : d.category === filter,
+    filter === 'all' ? true : filter === 'safe' ? (safetyFor(d)?.result ?? 'UNAVAILABLE') === 'SAFE' : d.category === filter,
   )
   const topCategory = Object.entries(saved.reduce<Record<string, number>>((acc, d) => ({ ...acc, [d.category]: (acc[d.category] ?? 0) + 1 }), {}))
     .sort((a, b) => b[1] - a[1])[0]?.[0]
@@ -56,7 +54,7 @@ export default function FavouritesScreen() {
       )}
       <ul className="fav-list">
         {shown.map((d) => {
-          const result = getDishSafety(d, user).result
+          const result = (safetyFor(d)?.result ?? 'UNAVAILABLE')
           const name = dishName(d, i18n.language)
           return (
             <li key={d.id} className="fav-row">

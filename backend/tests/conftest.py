@@ -1,10 +1,14 @@
 from datetime import datetime, timezone
 
+import mongomock
 import pytest
 from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
+from app import stores
 from app.api import allergy_router, deps, intake_router
+from app.config import settings
+from app.main import app as main_app
 
 NOW = datetime(2026, 11, 22, 12, 0, tzinfo=timezone.utc)
 FRESH, OLD = "2026-11-20T10:00:00Z", "2026-09-01T10:00:00Z"
@@ -51,3 +55,17 @@ def make_client():
         app.dependency_overrides[deps.get_now] = lambda: NOW
         return TestClient(app)
     return _make
+
+
+@pytest.fixture
+def db(monkeypatch):
+    database = mongomock.MongoClient().zaad
+    monkeypatch.setattr(stores, "get_db", lambda: database)
+    return database
+
+
+@pytest.fixture
+def api(db, monkeypatch):
+    monkeypatch.setattr(settings, "jwt_secret", "test-secret-for-zaad-auth-tests-32-bytes")
+    with TestClient(main_app) as client:
+        yield client

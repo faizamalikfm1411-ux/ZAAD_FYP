@@ -54,8 +54,14 @@
   /* ARIA chat: a centred conversation column. */
   .aria-screen { width: min(100%, 820px); margin-inline: auto; border-inline: 1px solid var(--border-subtle); }
 
-  /* AR: the dish panel stays a compact card. */
-  .ar-panel { inset-inline: auto; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 440px); }
+  /* AR: keep top bar, zoom controls and dish panel balanced on tablet & desktop. */
+  .ar-top { width: min(calc(100% - 48px), 960px); inset-inline: 0; margin-inline: auto; }
+  .ar-panel { inset-inline: auto; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 480px); }
+  .ar-zoom-controls { right: max(var(--space-6), calc(50% - 460px)); }
+  .ar-corner.tl { left: max(13%, calc(50% - 260px)); }
+  .ar-corner.tr { right: max(13%, calc(50% - 260px)); }
+  .ar-corner.br { right: max(13%, calc(50% - 260px)); }
+  .ar-corner.bl { left: max(13%, calc(50% - 260px)); }
 
   .aria-fab { inset-inline-end: var(--space-6); bottom: calc(64px + var(--space-6) + env(safe-area-inset-bottom)); }
   .toast { bottom: var(--space-6); }
@@ -113,7 +119,8 @@
   }
   .dish-hero, .dish-hero.is-blocked {
     grid-column: 1; grid-row: 1 / span 3; position: sticky; top: var(--space-6); align-self: start;
-    height: calc(100svh - 48px); max-height: 760px; overflow: hidden; border-radius: var(--radius-xl);
+    height: min(calc(100svh - 48px), 580px); overflow: hidden; border-radius: var(--radius-xl);
+    background: var(--surface-muted);
   }
   .dish-sheet, .dish-sheet.is-blocked { grid-column: 2; grid-row: 1 / span 2; width: auto; margin: 0; padding: 0 0 var(--space-6); border-radius: 0; }
   .dish-screen > .action-bar { grid-column: 2; grid-row: 3; width: auto; margin: 0; padding-inline: 0; }
