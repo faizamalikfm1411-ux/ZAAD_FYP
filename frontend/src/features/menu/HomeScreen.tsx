@@ -28,7 +28,7 @@ export default function HomeScreen() {
   const visible = useMemo(() => menu.filter((d) => (safetyFor(d)?.result ?? 'UNAVAILABLE') !== 'DANGER'), [menu, safetyFor])
   const hiddenCount = menu.length - visible.length
 
-  const { picks: allPicks } = usePicks()
+  const { picks: allPicks, greeting } = usePicks()
   const picks = allPicks.slice(0, 5)
 
   const q = query.trim().toLowerCase()
@@ -58,7 +58,7 @@ export default function HomeScreen() {
 
       <div className="home-body">
         <div className="stack-1">
-          <p className="t-body text-secondary">{t('home.greeting', { name: user.name.split(' ')[0] })}</p>
+          <p className="t-body text-secondary">{greeting || t('home.greeting', { name: user.name.split(' ')[0] })}</p>
           <h1 className="t-h1">{t('home.title')}</h1>
         </div>
 

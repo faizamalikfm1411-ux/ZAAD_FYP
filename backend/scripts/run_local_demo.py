@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sys
 import uuid
 from datetime import datetime, timezone
@@ -23,15 +24,19 @@ REPO_ROOT = BACKEND_DIR.parent
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
-os.environ.setdefault("JWT_SECRET", "zaad-local-demo-jwt-secret-key-at-least-32-bytes")
-os.environ.setdefault("CORS_ORIGINS", "http://localhost:5173,https://localhost:5173,http://127.0.0.1:5173")
-os.environ.setdefault("MEMORY_STORE", "mongo")
+from app.config import settings  # noqa: E402
+
+if not settings.jwt_secret.strip():
+    if settings.mongodb_uri.strip():
+        raise RuntimeError("Set JWT_SECRET before connecting to live MongoDB.")
+    settings.jwt_secret = secrets.token_urlsafe(32)
+if "cors_origins" not in settings.model_fields_set:
+    settings.cors_origins = "http://localhost:5173,https://localhost:5173,http://127.0.0.1:5173"
 
 import mongomock  # noqa: E402
 import uvicorn  # noqa: E402
 
 from app import auth, db, stores  # noqa: E402
-from app.config import settings  # noqa: E402
 from app.main import app  # noqa: E402
 from app.schemas import Dish, Profile, User  # noqa: E402
 

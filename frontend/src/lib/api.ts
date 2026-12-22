@@ -294,6 +294,12 @@ const post = <T>(url: string, body: unknown, timeoutMs?: number) =>
   request<T>(url, { method: 'POST', body: JSON.stringify(body), timeoutMs })
 
 export const api = {
+  recordConsumption(dishId: string, key: string) {
+    return request<{ stored: boolean }>(`${apiBaseUrl}/events`, {
+      method: 'POST', headers: { 'Idempotency-Key': key },
+      body: JSON.stringify({ type: 'consumed', dishId, occurredAt: new Date().toISOString() }),
+    })
+  },
   async login(email: string, password: string): Promise<AuthResponse> {
     if (!isLiveApi) return post<AuthResponse>('/api/v1/auth/login', { email, password })
     const auth = await post<{ token: string; profileComplete: boolean }>(`${apiBaseUrl}/auth/login`, { email, password })

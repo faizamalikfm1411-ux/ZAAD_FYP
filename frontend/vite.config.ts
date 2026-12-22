@@ -9,6 +9,20 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig(({ mode }) => {
   const useHttps = mode === 'https' || process.env.VITE_HTTPS === 'true'
   return {
+    ...(mode === 'backend' ? {
+      define: {
+        'import.meta.env.VITE_ENABLE_MOCKS': JSON.stringify('false'),
+        'import.meta.env.VITE_API_URL': JSON.stringify('/zaad-api'),
+      },
+      server: {
+        proxy: {
+          '/zaad-api': {
+            target: 'http://127.0.0.1:8000',
+            rewrite: (path: string) => path.replace(/^\/zaad-api/, ''),
+          },
+        },
+      },
+    } : {}),
     base: process.env.VITE_BASE ?? '/',
     plugins: [
       react(),

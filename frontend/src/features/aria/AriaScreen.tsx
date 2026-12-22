@@ -1,3 +1,4 @@
+import fallbackCopy from '../../../../shared/rules/fallback-messages.json'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
@@ -79,7 +80,7 @@ export default function AriaScreen() {
       setMessages((m) => [...m, { ...reply, id: m.length }])
       if (prefs.voiceGuidance && voice.supported) speak(reply.text, lang)
     } catch {
-      setMessages((m) => [...m, { id: m.length, from: 'aria', text: t('aria.error') }])
+      setMessages((m) => [...m, { id: m.length, from: 'aria', text: isLiveApi ? fallbackCopy.messages.no_safe_dish[lang === 'ur' ? 'ur' : 'en'] : t('aria.error') }])
     } finally {
       setBusy(false)
     }

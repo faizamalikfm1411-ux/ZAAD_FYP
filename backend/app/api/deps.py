@@ -76,7 +76,7 @@ def dish_to_engine(d) -> dict:
     """Faiza's Dish model (app.schemas) -> the dict shape the Guardian and calorie code use."""
     n = d.nutrition
     return {"id": d.id, "nameEn": d.name.en, "nameUr": d.name.ur, "category": d.category,
-            "ingredients": list(d.ingredients),
+            "ingredients": list(d.ingredients), "ingredientsUr": list(d.ingredients_ur),
             "allergens": list(d.allergen_ids), "traceFlags": list(d.trace_flags),
             "calories": n.calories_kcal, "protein": n.protein_g, "carbs": n.carbs_g, "fat": n.fat_g,
             "fiber": n.fiber_g, "sugar": n.sugar_g, "lifecycleState": d.lifecycle_state,

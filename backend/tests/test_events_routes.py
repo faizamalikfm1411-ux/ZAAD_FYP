@@ -1,4 +1,32 @@
+from datetime import datetime, timezone
+import pytest
 from app import stores
+from app.schemas import Dish, LocalizedText, Nutrition
+
+
+@pytest.fixture(autouse=True)
+def live_event_dish(db, monkeypatch):
+    from app.memory.store import MongoFingerprintStore
+    monkeypatch.setattr("app.routes_events.get_fingerprint_store", lambda: MongoFingerprintStore(db))
+    text = LocalizedText(en="Rice", ur="Test")
+    stores.upsert_dish(Dish(
+        id="d1", name=text, description=text, ingredients=["rice"],
+        allergen_ids=[], trace_flags=[], category="Pakistani Food",
+        nutrition=Nutrition(calories_kcal=100, protein_g=2, carbs_g=20, fat_g=1, fiber_g=1, sugar_g=0),
+        thumbnail_url="https://example.com/t.jpg", poster_url="https://example.com/p.jpg",
+        glb_url="https://example.com/m.glb", lifecycle_state="live", updated_at=datetime.now(timezone.utc),
+    ))
+
+
+def test_reject_unusable_events(api, db):
+    headers = login(api)
+    def send(**changes):
+        return api.post("/events", json={**GOOD, **changes}, headers=headers)
+    assert send(occurredAt="2026-11-30T12:00:00").status_code == 422
+    assert send(dishId="absent").status_code == 404
+    db.dishes.update_one({"id": "d1"}, {"$set": {"lifecycle_state": "draft"}})
+    assert send().status_code == 404
+    assert db.events.count_documents({}) == 0
 
 GOOD = {"type": "viewed", "dishId": "d1", "occurredAt": "2026-11-30T12:00:00Z"}
 FALLBACK = {"reason": "timeout", "endpoint": "/aria/message",
@@ -28,6 +56,7 @@ def test_event_is_stored_for_the_logged_in_user(api, db):
     assert r.json() == {"stored": True}
     doc = db.events.find_one({})
     assert db.events.count_documents({}) == 1
+    assert db.taste_fingerprints.count_documents({"user_id": doc["user_id"]}) == 1
     assert doc["type"] == "viewed"
     assert doc["dish_id"] == "d1"
     assert doc["user_id"] == db.users.find_one({"email": "a@example.com"})["id"]

@@ -86,7 +86,7 @@
     "category": "Desserts",
     "thumbnail_url": "/dishes/gulab-jamun.png",
     "poster_url": "/dishes/gulab-jamun.png",
-    "glb_url": "",
+    "glb_url": "/models/gulab_jamun.glb",
     "lifecycle_state": "live"
   }
 ]

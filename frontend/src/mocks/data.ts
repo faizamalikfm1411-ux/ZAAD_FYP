@@ -24,6 +24,7 @@ export const mockUser: Profile = {
 const REAL_MODELS: Record<string, string> = {
   'classic-cheese-burger': asset('models/burger_classic.glb'),
   'pepperoni-pizza': asset('models/pizza_pepperoni.glb'),
+  'gulab-jamun': asset('models/gulab_jamun.glb'),
 }
 
 const d = (dish: Omit<Dish, 'modelUrl' | 'hasAR'> & { hasAR?: boolean }): Dish => ({

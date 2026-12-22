@@ -20,9 +20,11 @@ class AllergyCheckRequest(BaseModel):
 
 def _ingredient_risks(dish: dict, matches: list[dict]) -> list[dict]:
     out = []
-    for raw in dish.get("ingredients") or []:
-        key = _norm(raw) if isinstance(raw, str) else ""
-        ids = sorted({m["allergenId"] for m in matches if key and m["ingredient"] == key})
+    translations = dish.get("ingredientsUr") or []
+    for index, raw in enumerate(dish.get("ingredients") or []):
+        names = [raw, *translations[index:index + 1]]
+        keys = {_norm(name) for name in names if isinstance(name, str) and name.strip()}
+        ids = sorted({m["allergenId"] for m in matches if m["ingredient"] in keys})
         out.append({"ingredient": raw, "risk": "DANGER" if ids else "SAFE", "allergenIds": ids})
     return out
 
@@ -44,7 +46,14 @@ def guardian_result(dish: dict, engine_profile: dict | None, rules: dict, now: d
                 for a in (engine_profile or {}).get("allergens") or []
                 if a in known
             ]
-    engine_dish = {"ingredients": dish.get("ingredients"), "allergens": dish.get("allergens", []),
+    ingredients = dish.get("ingredients")
+    translations = dish.get("ingredientsUr")
+    if translations:
+        if not isinstance(ingredients, list) or not isinstance(translations, list) or len(ingredients) != len(translations):
+            ingredients = []
+        else:
+            ingredients = [*ingredients, *translations]
+    engine_dish = {"ingredients": ingredients, "allergens": dish.get("allergens", []),
                    "traces": traces, "dataStatus": deps.data_status(dish, now)}
     return evaluate_dish(engine_dish, engine_profile, rules)
 

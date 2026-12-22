@@ -48,6 +48,21 @@ def test_menu_requires_a_token_in_the_shared_error_shape(api):
     }
 
 
+def test_guardian_checks_urdu_only_match():
+    from app.api.allergy import guardian_result, _ingredient_risks
+    from app.api.deps import dish_to_engine
+    from app.guardian import load_default_rules
+    now = datetime.now(timezone.utc)
+    dish = make_dish("ur-only", now, ur=["\u062f\u0648\u062f\u06be", "chicken"])
+    dish.allergen_ids = []
+    row = dish_to_engine(dish)
+    result = guardian_result(row, {"allergens": ["dairy"]}, load_default_rules(), now)
+    assert result["status"] == "DANGER"
+    risks = _ingredient_risks(row, result["matches"])
+    assert len(risks) == 2
+    assert risks[0]["allergenIds"] == ["dairy"]
+
+
 def test_dish_requires_a_token(api):
     assert api.get("/dishes/anything").status_code == 401
 

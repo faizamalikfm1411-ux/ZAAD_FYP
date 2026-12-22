@@ -71,9 +71,10 @@ export default function ArViewScreen() {
     const onFail = () => setModelFailedFor(id)
     el.addEventListener('load', onLoad)
     el.addEventListener('error', onFail)
+    // Allow cold <model-viewer> chunk + 1-2 MB GLB download before falling back to photo (SRS UC-03 E1).
     const timer = window.setTimeout(() => {
       if (!loaded) setModelFailedFor(id)
-    }, 3500)
+    }, 8000)
     return () => {
       window.clearTimeout(timer)
       el.removeEventListener('load', onLoad)
@@ -141,8 +142,14 @@ export default function ArViewScreen() {
             alt: t('ar.modelAlt', { name }),
             'camera-controls': true,
             'auto-rotate': true,
+            'auto-rotate-delay': '0',
+            'rotation-per-second': '24deg',
+            'camera-orbit': '0deg 58deg auto',
+            'environment-image': 'neutral',
+            'tone-mapping': 'commerce',
             'shadow-intensity': '1',
-            exposure: '1',
+            'shadow-softness': '1',
+            exposure: '1.12',
             'touch-action': 'pan-y',
           })}
           {(modelFailed || !hasModel) && (

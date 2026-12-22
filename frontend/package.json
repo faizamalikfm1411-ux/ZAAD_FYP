@@ -5,10 +5,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:backend": "vite --mode backend --port 5173 --strictPort",
     "dev:https": "vite --mode https --host",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "test": "vitest run",
+    "test": "vitest run --configLoader runner",
     "preview": "vite preview"
   },
   "dependencies": {

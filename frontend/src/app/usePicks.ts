@@ -16,12 +16,12 @@ export function usePicks() {
   const { menu, remaining, safetyFor, token } = useApp()
   const { i18n } = useTranslation()
   const language = i18n.language
-  const [server, setServer] = useState<{ user: typeof user; language: string; remaining: number; cards: AriaDishCard[] | null } | null>(null)
+  const [server, setServer] = useState<{ user: typeof user; language: string; remaining: number; greeting?: string; cards: AriaDishCard[] | null } | null>(null)
   useEffect(() => {
     if (!isLiveApi || !token) return
     let active = true
     api.ariaProactive(language).then((res) => {
-      if (active) setServer({ user, language, remaining, cards: res?.dishCards ?? null })
+      if (active) setServer({ user, language, remaining, greeting: res?.greeting?.trim(), cards: res?.dishCards ?? null })
     })
     return () => { active = false }
   }, [user, language, token, remaining])
@@ -40,7 +40,7 @@ export function usePicks() {
           reasons.set(dish.id, card.reason)
         }
       }
-      return { picks, reasons, status: 'ready' }
+      return { picks, reasons, greeting: server.greeting, status: 'ready' }
     }
     const picks = menu.filter((d) => safetyFor(d)?.result === 'SAFE' && d.calories <= Math.max(remaining, 0))
       .sort((a, b) => user.dietType === 'muscle-gain' ? b.protein - a.protein : a.calories - b.calories)

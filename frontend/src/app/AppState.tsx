@@ -182,6 +182,7 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
       if (!summary?.entries.some((e) => e.confirmationId === key && e.dishId === dish.id)) {
         throw new Error('Missing confirmed intake entry')
       }
+      void api.recordConsumption(dish.id, key).catch(() => console.warn('Taste memory event unavailable'))
       intakeRevision.current++
       return applyIntake(summary, state.token).find((e) => e.id === key)!
     }
